@@ -18,7 +18,11 @@ bun run check
 
 ## Environment
 
-Ambient `.env` loading from the working directory is disabled (`env = false` in `bunfig.toml` and `--no-env-file` in `bun run start`). Pass configuration explicitly in the process environment:
+Copy `.env.example` to `.env` (gitignored) and fill in your values; `bun run start` autoloads `.env` from the working directory:
+
+```sh
+cp .env.example .env
+```
 
 - `WORLD_LIBRARY_BASE_URL` - Library Host base `http://` or `https://` URL (overridable via `--base-url`).
 - `WORLD_LIBRARY_API_KEY` - Membership Key sent only to `/dyn/api/fast_download.json` (never accepted on argv, never sent to Download Servers, and redacted from all output and errors).

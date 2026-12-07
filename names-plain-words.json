@@ -29,6 +29,10 @@
       "reason": "Plain English verb for removing an uncommitted temporary file"
     },
     {
+      "word": "env",
+      "reason": "Standard convention for environment variable files (.env, .env.example)"
+    },
+    {
       "word": "failure",
       "reason": "Plain English noun for a failed result arm"
     },

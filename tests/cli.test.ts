@@ -217,44 +217,41 @@ describe("the-world-library CLI process seam", () => {
     });
   });
 
-  test("ignores stray cwd .env files because bunfig sets env = false (with explicit env positive control)", async () => {
+  test("autoloads .env from the working directory and refuses when absent", async () => {
     const server = startServer(() =>
       Response.json({
-        download_url: "https://dl.example/from-env.pdf",
+        download_url: "https://dl.example/from-dotenv.pdf",
         account_fast_download_info: null,
       }),
     );
     const cwd = newFolder("cli-dotenv-");
     writeFileSync(join(cwd, "bunfig.toml"), readFileSync(repoBunfig, "utf8"));
+
+    const withoutDotEnv = await runCliProcess({
+      argv: ["resolve", PAYLOAD_MD5, "--json"],
+      cwd,
+    });
+    expect(withoutDotEnv.signalCode).toBeNull();
+    expect(withoutDotEnv.exitCode).toBe(3);
+    expect(parseJson(withoutDotEnv.stdout)).toMatchObject({
+      result: { causeCode: "DOMAIN_LIBRARY_CONFIG_MISSING" },
+    });
+
     writeFileSync(
       join(cwd, ".env"),
       `WORLD_LIBRARY_BASE_URL=${server.url.origin}\nWORLD_LIBRARY_API_KEY=${SECRET_KEY}\n`,
     );
 
-    const withoutExplicitEnv = await runCliProcess({
+    const withDotEnv = await runCliProcess({
       argv: ["resolve", PAYLOAD_MD5, "--json"],
       cwd,
     });
-    expect(withoutExplicitEnv.signalCode).toBeNull();
-    expect(withoutExplicitEnv.exitCode).toBe(3);
-    expect(parseJson(withoutExplicitEnv.stdout)).toMatchObject({
-      result: { causeCode: "DOMAIN_LIBRARY_CONFIG_MISSING" },
-    });
-
-    const withExplicitEnv = await runCliProcess({
-      argv: ["resolve", PAYLOAD_MD5, "--json"],
-      cwd,
-      envOverrides: {
-        WORLD_LIBRARY_BASE_URL: server.url.origin,
-        WORLD_LIBRARY_API_KEY: SECRET_KEY,
-      },
-    });
-    expect(withExplicitEnv.signalCode).toBeNull();
-    expect(withExplicitEnv.exitCode).toBe(0);
-    expect(parseJson(withExplicitEnv.stdout)).toMatchObject({
+    expect(withDotEnv.signalCode).toBeNull();
+    expect(withDotEnv.exitCode).toBe(0);
+    expect(parseJson(withDotEnv.stdout)).toMatchObject({
       result: {
         causeCode: "SUCCESS_UNCHANGED",
-        data: { download_url: "https://dl.example/from-env.pdf" },
+        data: { download_url: "https://dl.example/from-dotenv.pdf" },
       },
     });
   });
