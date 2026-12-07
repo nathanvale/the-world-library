@@ -102,6 +102,21 @@ describe("catalog search input parsers and bounded JSON reader", () => {
         files: [
           { name: "sample_meta.xml", md5: PDF_MD5, size: "1234" },
           { name: "cover.jpg", md5: EPUB_MD5, size: "456" },
+          {
+            name: "book_encrypted.pdf",
+            md5: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            size: "9000",
+          },
+          {
+            name: "book_lcp.epub",
+            md5: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            size: "4200",
+          },
+          {
+            name: "book_djvu.txt",
+            md5: "cccccccccccccccccccccccccccccccc",
+            size: "1100",
+          },
           { name: "book.pdf", md5: PDF_MD5.toUpperCase(), size: "9000" },
           { name: "duplicate.pdf", md5: PDF_MD5, size: "9000" },
           { name: "book.epub", md5: EPUB_MD5, size: 4200 },

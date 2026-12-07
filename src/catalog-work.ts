@@ -407,8 +407,18 @@ function parseOpenAlexDocs(body: unknown): CatalogSourceRecord[] {
   return out;
 }
 
+const EXCLUDED_ARCHIVE_SUFFIXES = [
+  "_encrypted.pdf",
+  "_lcp.epub",
+  "_lcp.pdf",
+  "_djvu.txt",
+] as const;
+
 function bookFormatForFileName(fileName: string): string | undefined {
   const lower = fileName.toLowerCase();
+  if (EXCLUDED_ARCHIVE_SUFFIXES.some((suffix) => lower.endsWith(suffix))) {
+    return undefined;
+  }
   for (const [extension, format] of BOOK_EXTENSIONS) {
     if (lower.endsWith(extension)) return format;
   }

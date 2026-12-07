@@ -234,6 +234,12 @@ describe("search command through agent-cli-kernel", () => {
       req.url.startsWith(crossrefServer.url.origin),
     );
     expect(crossrefReq?.url).toContain("mailto=reader%40example.org");
+    const iaSearchReq = seenRequests.find((req) =>
+      req.url.includes("/advancedsearch.php"),
+    );
+    expect(new URL(iaSearchReq?.url ?? "").searchParams.get("q")).toBe(
+      "(dune) AND mediatype:texts",
+    );
 
     const md5Only = await runSearch(
       ["search", "dune", "--only-with-md5", "--json"],
@@ -338,7 +344,10 @@ describe("search command through agent-cli-kernel", () => {
 
     const olServer = startServer(() =>
       Response.json({
-        docs: [{ key: "/works/OL1W", title: "Book 1", ia: ["item_1"] }],
+        docs: [
+          { key: "/works/OL1W", title: "Book 1", ia: ["item_1"] },
+          { key: "/works/OL2W", title: "OL Exclusive", ia: ["ol_only_item"] },
+        ],
       }),
     );
 
@@ -365,7 +374,7 @@ describe("search command through agent-cli-kernel", () => {
 
     expect(result.exitCode).toBe(0);
     expect(peakEnrichments).toBeLessThanOrEqual(2);
-    expect(enrichedIds).toEqual(["item_1", "item_2", "item_3", "item_4"]);
+    expect(enrichedIds).toEqual(["item_1", "ol_only_item", "item_2", "item_3"]);
   });
 
   test("degrades gracefully with source_errors when some sources fail or exceed byte cap", async () => {

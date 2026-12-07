@@ -1,5 +1,9 @@
 import { command, commonCauses } from "agent-cli-kernel";
-import { catalogWorkResult, rankCatalogWorks } from "./catalog-rank.ts";
+import {
+  catalogWorkResult,
+  rankCatalogWorks,
+  searchArchiveIdentifiers,
+} from "./catalog-rank.ts";
 import {
   type CatalogSourceHosts,
   catalogSourceHosts,
@@ -150,23 +154,6 @@ function parseCatalogSourceList(
     if (!out.includes(matched)) out.push(matched);
   }
   return { ok: true, value: out };
-}
-
-function uniqueArchiveIdsFrom(
-  records: readonly CatalogSourceRecord[],
-  maxCount: number,
-): ArchiveIdentifier[] {
-  const out: ArchiveIdentifier[] = [];
-  const seen = new Set<string>();
-  for (const record of records) {
-    for (const archiveId of record.archiveIds) {
-      if (seen.has(archiveId.value)) continue;
-      seen.add(archiveId.value);
-      out.push(archiveId);
-      if (out.length >= maxCount) return out;
-    }
-  }
-  return out;
 }
 
 async function enrichArchiveManifestations(options: {
@@ -345,7 +332,7 @@ async function runCatalogSearch(
     };
   }
 
-  const archiveIds = uniqueArchiveIdsFrom(records, limit.value.value);
+  const archiveIds = searchArchiveIdentifiers(records, limit.value.value);
   const enriched = await enrichArchiveManifestations({
     archiveIds,
     origin: origins["internet-archive"],

@@ -161,7 +161,10 @@ function buildOriginUrl(origin: string, pathname: string): URL {
 const sourceUrlBuilders: Readonly<Record<CatalogSource, SourceUrlBuilder>> = {
   "internet-archive": ({ origin, query, limit }) => {
     const url = buildOriginUrl(origin, "/advancedsearch.php");
-    url.searchParams.set("q", query);
+    const scopedQuery = /\bmediatype:/i.test(query)
+      ? query
+      : `(${query}) AND mediatype:texts`;
+    url.searchParams.set("q", scopedQuery);
     url.searchParams.set("output", "json");
     url.searchParams.set("rows", String(limit));
     url.searchParams.set("page", "1");

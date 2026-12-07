@@ -1,4 +1,5 @@
 import type {
+  ArchiveIdentifier,
   CatalogManifestation,
   CatalogSource,
   CatalogSourceRecord,
@@ -186,4 +187,32 @@ export function catalogWorkResult(work: CatalogWork) {
     urls: [...work.urls],
     rrf_score: work.rrfScore,
   };
+}
+
+export function searchArchiveIdentifiers(
+  records: readonly CatalogSourceRecord[],
+  maxCount: number,
+): ArchiveIdentifier[] {
+  const openLibraryFirst: ArchiveIdentifier[] = [];
+  const otherFirst: ArchiveIdentifier[] = [];
+  for (const record of records) {
+    const primary = record.archiveIds[0];
+    if (primary === undefined) continue;
+    if (record.source === "open-library") openLibraryFirst.push(primary);
+    else otherFirst.push(primary);
+  }
+  const out: ArchiveIdentifier[] = [];
+  const seen = new Set<string>();
+  const tryPush = (archiveId: ArchiveIdentifier | undefined): boolean => {
+    if (archiveId === undefined || seen.has(archiveId.value)) return false;
+    seen.add(archiveId.value);
+    out.push(archiveId);
+    return out.length >= maxCount;
+  };
+  const maxPairs = Math.max(openLibraryFirst.length, otherFirst.length);
+  for (let index = 0; index < maxPairs; index += 1) {
+    if (tryPush(openLibraryFirst[index])) return out;
+    if (tryPush(otherFirst[index])) return out;
+  }
+  return out;
 }
