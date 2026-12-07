@@ -1,1 +1,92 @@
-{ "words": [] }
+{
+  "words": [
+    {
+      "word": "argument",
+      "reason": "General CLI term for positional arguments"
+    },
+    {
+      "word": "byte",
+      "reason": "Standard unit of measure for file size"
+    },
+    {
+      "word": "cause",
+      "reason": "General agent-cli-kernel term for a command result cause row"
+    },
+    {
+      "word": "cli",
+      "reason": "General abbreviation for command-line interface"
+    },
+    {
+      "word": "commit",
+      "reason": "Plain English verb for atomically committing a staged file"
+    },
+    {
+      "word": "create",
+      "reason": "Plain English factory verb"
+    },
+    {
+      "word": "discard",
+      "reason": "Plain English verb for removing an uncommitted temporary file"
+    },
+    {
+      "word": "failure",
+      "reason": "Plain English noun for a failed result arm"
+    },
+    {
+      "word": "inspect",
+      "reason": "Plain English read-only inspection verb"
+    },
+    {
+      "word": "kind",
+      "reason": "Plain English noun for a discriminated union tag"
+    },
+    {
+      "word": "millisecond",
+      "reason": "Standard unit of measure for timeout duration"
+    },
+    {
+      "word": "name",
+      "reason": "Plain English noun for a filename"
+    },
+    {
+      "word": "option",
+      "reason": "General CLI term for named options"
+    },
+    {
+      "word": "parse",
+      "reason": "Plain English validation and parsing verb"
+    },
+    {
+      "word": "read",
+      "reason": "Plain English verb for reading a file digest"
+    },
+    {
+      "word": "redact",
+      "reason": "Plain English verb for scrubbing sensitive values from text"
+    },
+    {
+      "word": "resolve",
+      "reason": "Plain English verb for resolving a link or target path"
+    },
+    {
+      "word": "result",
+      "reason": "Plain English noun for a function return union"
+    },
+    {
+      "word": "signal",
+      "reason": "Standard Web API AbortSignal term for cancellation and timeouts"
+    },
+    {
+      "word": "stage",
+      "reason": "Plain English verb for writing a file to a temporary sibling path"
+    },
+    {
+      "word": "station",
+      "reason": "General agent-cli-kernel term for a declared command outcome"
+    },
+    {
+      "word": "word",
+      "reason": "Plain English noun for shared station configuration fields"
+    }
+  ]
+}

@@ -1,10 +1,7 @@
-import { commands } from "./commands.ts";
-import { contractFor, runProcess } from "agent-cli-kernel";
+import { runProcess } from "agent-cli-kernel";
+import { createLibraryCli } from "./commands.ts";
 
-const contract = contractFor({
-  cli: "the-world-library",
-  commands,
-  installedAddons: [],
-});
-
-await runProcess(contract)(process.argv.slice(2));
+if (import.meta.main) {
+  const { contract, setup } = createLibraryCli({ env: process.env });
+  await runProcess(contract, setup)(process.argv.slice(2));
+}
