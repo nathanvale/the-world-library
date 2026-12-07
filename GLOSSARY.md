@@ -58,4 +58,32 @@ _Avoid_: Drop path, save location
 A recorded download operation that did not reach a confirmed finish, blocking conflicting writes to the same Destination Path until inspected or cleared. See also **Destination Path**.
 _Avoid_: Stuck job, orphan
 
+**Catalog Source**:
+An external bibliographic API queried during a Catalog Search (such as Internet Archive, Open Library, Gutendex, Crossref, or OpenAlex). See also **Catalog Search**, **Catalog Work**.
+_Avoid_: Provider, scraper
+
+**Catalog Search**:
+A stateless metasearch across selected Catalog Sources that normalizes, links, ranks, and enriches bibliographic hits into Catalog Works. See also **Catalog Source**, **Catalog Work**.
+_Avoid_: Federated lookup
+
+**Catalog Work**:
+A deduplicated bibliographic work returned by a Catalog Search, combining metadata, cross-source identifiers, and any resolved Manifestations. See also **Catalog Search**, **Manifestation**.
+_Avoid_: Hit, item
+
+**Manifestation**:
+A concrete downloadable file format (such as PDF or EPUB) attached to a Catalog Work, carrying a verified Record Digest. Part of a **Catalog Work**. See also **Record Digest**.
+_Avoid_: Format copy, attachment
+
+**Archive Identifier**:
+The unique item identifier in Internet Archive used to fetch file metadata and enrich a Catalog Work with Manifestations. See also **Catalog Work**, **Manifestation**.
+_Avoid_: Slug, ia-key
+
+**Search Query**:
+A non-empty free-text query string supplied by the caller to run a Catalog Search. Part of a **Catalog Search**.
+_Avoid_: Prompt, keyword
+
+**Search Limit**:
+A bounded positive integer capping per-source hits and metadata enrichments in a Catalog Search. Part of a **Catalog Search**.
+_Avoid_: Page size, top-k
+
 ## Words that need a qualifier

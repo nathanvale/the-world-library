@@ -255,4 +255,37 @@ describe("the-world-library CLI process seam", () => {
       },
     });
   });
+
+  test("search refuses blank query with exit 3 and invalid --source with exit 2", async () => {
+    const cwd = newFolder("cli-search-");
+
+    const blank = await runCliProcess({
+      argv: ["search", "   ", "--json"],
+      cwd,
+    });
+    expect({
+      signalCode: blank.signalCode,
+      exitCode: blank.exitCode,
+      stderr: blank.stderr,
+    }).toEqual({ signalCode: null, exitCode: 3, stderr: "" });
+    expect(parseJson(blank.stdout)).toMatchObject({
+      result: {
+        commandIdentity: "the-world-library.search",
+        causeCode: "DOMAIN_LIBRARY_INVALID_INPUT",
+      },
+    });
+
+    const badSource = await runCliProcess({
+      argv: ["search", "dune", "--source", "nope", "--json"],
+      cwd,
+    });
+    expect({
+      signalCode: badSource.signalCode,
+      exitCode: badSource.exitCode,
+      stderr: badSource.stderr,
+    }).toEqual({ signalCode: null, exitCode: 2, stderr: "" });
+    expect(parseJson(badSource.stdout)).toMatchObject({
+      result: { causeCode: "USAGE_INVALID_INVOCATION" },
+    });
+  });
 });

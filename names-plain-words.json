@@ -61,6 +61,10 @@
       "reason": "Plain English validation and parsing verb"
     },
     {
+      "word": "rank",
+      "reason": "Plain English verb for ordering search results"
+    },
+    {
       "word": "read",
       "reason": "Plain English verb for reading a file digest"
     },
@@ -75,6 +79,10 @@
     {
       "word": "result",
       "reason": "Plain English noun for a function return union"
+    },
+    {
+      "word": "run",
+      "reason": "Plain English verb for executing a search"
     },
     {
       "word": "signal",

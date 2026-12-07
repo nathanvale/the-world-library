@@ -4,6 +4,8 @@ import type { JsonValue } from "agent-cli-kernel";
 import { changing, command, commonCauses, contractFor } from "agent-cli-kernel";
 import { stateAddon } from "agent-cli-kernel/addons/state";
 import { xdgBaseFolder } from "agent-cli-kernel/xdg-base";
+import { createCatalogSearch } from "./catalog-search.ts";
+import type { CatalogSourceHosts } from "./catalog-sources.ts";
 import {
   type Milliseconds,
   parseMembershipKey,
@@ -59,6 +61,11 @@ type LibraryCliHost = {
   readonly stateRoot?: string | undefined;
   readonly apiTimeoutMs?: Milliseconds | undefined;
   readonly downloadTimeoutMs?: Milliseconds | undefined;
+  readonly searchTimeoutMs?: Milliseconds | undefined;
+  readonly searchOrigins?: Partial<CatalogSourceHosts> | undefined;
+  readonly enrichmentConcurrency?: number | undefined;
+  readonly maxSearchBytes?: number | undefined;
+  readonly maxMetadataBytes?: number | undefined;
 };
 
 type SharedRequestInput = {
@@ -411,7 +418,6 @@ function buildDownloadCommand(
           },
         );
       }
-
       if (outcome.proof.transactionState === "unchanged") {
         return context.result(
           {
@@ -425,7 +431,6 @@ function buildDownloadCommand(
           },
         );
       }
-
       if (outcome.proof.transactionState !== "completed") {
         return context.result(
           {
@@ -439,7 +444,6 @@ function buildDownloadCommand(
           },
         );
       }
-
       return context.result(
         { commandIdentity: downloadIdentity, causeCode: completedSuccess },
         {
@@ -463,11 +467,20 @@ export function createLibraryCli(host: LibraryCliHost) {
     root: resolveStateRoot(host),
     report: pendingIdentity,
   });
-  const status = buildStatusCommand();
-  const pending = buildPendingCommand(state);
-  const resolveCommand = buildResolveCommand(host);
-  const download = buildDownloadCommand(host, state);
-  const commandList = [status, pending, resolveCommand, download] as const;
+  const commandList = [
+    buildStatusCommand(),
+    buildPendingCommand(state),
+    createCatalogSearch({
+      env: host.env,
+      origins: host.searchOrigins,
+      searchTimeoutMs: host.searchTimeoutMs,
+      enrichmentConcurrency: host.enrichmentConcurrency,
+      maxSearchBytes: host.maxSearchBytes,
+      maxMetadataBytes: host.maxMetadataBytes,
+    }),
+    buildResolveCommand(host),
+    buildDownloadCommand(host, state),
+  ] as const;
   const contract = contractFor({
     cli: cliName,
     commands: commandList,
@@ -478,9 +491,7 @@ export function createLibraryCli(host: LibraryCliHost) {
   return {
     commands: commandList,
     contract,
-    setup: {
-      emergencyRecord: state.emergencyRecord,
-    },
+    setup: { emergencyRecord: state.emergencyRecord },
   };
 }
 

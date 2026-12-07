@@ -10,6 +10,7 @@ Source packet: `https://github.com/nathanvale/the-world-library`
 bun install --frozen-lockfile
 bun run start -- --help
 bun run start -- status
+bun run start -- search "<query>" [--source internet-archive] [--limit 5] [--only-with-md5] [--json]
 bun run start -- resolve <md5> [--path-index <n>] [--domain-index <n>] [--base-url <url>] [--json]
 bun run start -- download <md5> --out <path> [--path-index <n>] [--domain-index <n>] [--base-url <url>] [--overwrite] [--json]
 bun run start -- pending [--json]
@@ -27,6 +28,7 @@ cp .env.example .env
 - `WORLD_LIBRARY_BASE_URL` - Library Host base `http://` or `https://` URL (overridable via `--base-url`).
 - `WORLD_LIBRARY_API_KEY` - Membership Key sent only to `/dyn/api/fast_download.json` (never accepted on argv, never sent to Download Servers, and redacted from all output and errors).
 - `WORLD_LIBRARY_STATE_DIR` - Optional override for the local state folder used by `download` and `pending`.
+- `WORLD_LIBRARY_MAILTO` - Optional contact email sent in `User-Agent` and `mailto` for Crossref/OpenAlex Polite Pool during `search`.
 
 ## Adding a command
 
