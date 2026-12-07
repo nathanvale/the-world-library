@@ -2,6 +2,7 @@
 
 The kernel's skills are installed under `.agents/skills/` (and linked under `.claude/skills/`). Read the matching skill before working:
 
+- Run the end-to-end catalog search, link resolution, and verified download workflow: read `.agents/skills/library-search/SKILL.md`.
 - Write commands on the agent-cli-kernel package: read `.agents/skills/agent-cli-kernel/SKILL.md`.
 - Prove that a CLI built on agent-cli-kernel really works, the way a user meets it: read `.agents/skills/verify-cli/SKILL.md`.
 
