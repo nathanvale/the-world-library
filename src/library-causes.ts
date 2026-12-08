@@ -6,7 +6,6 @@ import type { StageLibraryFileFailure } from "./library-file.ts";
 const pendingIdentity = "the-world-library.pending";
 const resolveIdentity = "the-world-library.resolve";
 const downloadIdentity = "the-world-library.download";
-const searchIdentity = "the-world-library.search";
 
 const unchangedSuccess =
   "SUCCESS_UNCHANGED" as const satisfies keyof typeof commonCauses;
@@ -115,6 +114,7 @@ export const libraryCauses = {
   DOMAIN_LIBRARY_REDIRECT_REFUSED: refusedDomainRow,
   DOMAIN_LIBRARY_UPSTREAM_REFUSED: refusedDomainRow,
   DOMAIN_LIBRARY_NETWORK_FAILED: refusedDomainRow,
+  DOMAIN_LIBRARY_RECORD_NOT_FOUND: refusedDomainRow,
   DOMAIN_LIBRARY_DESTINATION_EXISTS: refusedDomainRow,
   DOMAIN_LIBRARY_DIGEST_MISMATCH: refusedDomainRow,
   DOMAIN_LIBRARY_STATE_UNAVAILABLE: handoffRefusedRow,
@@ -307,51 +307,6 @@ export function pendingStations() {
         },
       },
       independentObservable: `${pendingIdentity}:state-unavailable`,
-    }),
-  ] as const;
-}
-
-export function searchStations() {
-  return [
-    station(libraryCauses, {
-      ...stationWords,
-      commandIdentity: searchIdentity,
-      causeCode: unchangedSuccess,
-      trigger:
-        "At least one catalog source answered and results were ranked and returned.",
-      repairAction: null,
-      guidance: { next: { kind: "done" } },
-      independentObservable: `${searchIdentity}:completed`,
-    }),
-    station(libraryCauses, {
-      ...stationWords,
-      commandIdentity: searchIdentity,
-      causeCode: "DOMAIN_LIBRARY_INVALID_INPUT",
-      trigger: "The search query or limit is invalid.",
-      repairAction:
-        "Pass a non-empty search query and a --limit integer between 1 and 20.",
-      guidance: {
-        next: {
-          kind: "instruction",
-          text: "Fix the search query or --limit and rerun search.",
-        },
-      },
-      independentObservable: `${searchIdentity}:invalid-input`,
-    }),
-    station(libraryCauses, {
-      ...stationWords,
-      commandIdentity: searchIdentity,
-      causeCode: "DOMAIN_LIBRARY_UPSTREAM_REFUSED",
-      trigger: "Every selected catalog source failed or timed out.",
-      repairAction:
-        "Check network connectivity or retry with a specific --source.",
-      guidance: {
-        next: {
-          kind: "instruction",
-          text: "Inspect the failed catalog sources and retry search.",
-        },
-      },
-      independentObservable: `${searchIdentity}:all-sources-failed`,
     }),
   ] as const;
 }

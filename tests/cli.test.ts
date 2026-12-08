@@ -256,7 +256,7 @@ describe("the-world-library CLI process seam", () => {
     });
   });
 
-  test("search refuses blank query with exit 3 and invalid --source with exit 2", async () => {
+  test("search refuses blank query with exit 3 and invalid --limit with exit 2", async () => {
     const cwd = newFolder("cli-search-");
 
     const blank = await runCliProcess({
@@ -275,16 +275,16 @@ describe("the-world-library CLI process seam", () => {
       },
     });
 
-    const badSource = await runCliProcess({
-      argv: ["search", "dune", "--source", "nope", "--json"],
+    const badLimit = await runCliProcess({
+      argv: ["search", "dune", "--limit", "99", "--json"],
       cwd,
     });
     expect({
-      signalCode: badSource.signalCode,
-      exitCode: badSource.exitCode,
-      stderr: badSource.stderr,
+      signalCode: badLimit.signalCode,
+      exitCode: badLimit.exitCode,
+      stderr: badLimit.stderr,
     }).toEqual({ signalCode: null, exitCode: 2, stderr: "" });
-    expect(parseJson(badSource.stdout)).toMatchObject({
+    expect(parseJson(badLimit.stdout)).toMatchObject({
       result: { causeCode: "USAGE_INVALID_INVOCATION" },
     });
   });

@@ -58,32 +58,36 @@ _Avoid_: Drop path, save location
 A recorded download operation that did not reach a confirmed finish, blocking conflicting writes to the same Destination Path until inspected or cleared. See also **Destination Path**.
 _Avoid_: Stuck job, orphan
 
-**Catalog Source**:
-An external bibliographic API queried during a Catalog Search (such as Internet Archive, Open Library, Gutendex, Crossref, or OpenAlex). See also **Catalog Search**, **Catalog Work**.
-_Avoid_: Provider, scraper
+**Catalog Index**:
+The read-only Elasticsearch search cluster (`aarecords__*`) queried during a Catalog Search and Catalog Record lookup. See also **Catalog Search**, **Catalog Record**.
+_Avoid_: Cluster, shard-store
 
 **Catalog Search**:
-A stateless metasearch across selected Catalog Sources that normalizes, links, ranks, and enriches bibliographic hits into Catalog Works. See also **Catalog Source**, **Catalog Work**.
+A stateless read-only metadata query against the Catalog Index that matches free-text queries and optional filters into Catalog Records without downloading file bytes. See also **Catalog Index**, **Catalog Record**.
 _Avoid_: Federated lookup
 
-**Catalog Work**:
-A deduplicated bibliographic work returned by a Catalog Search, combining metadata, cross-source identifiers, and any resolved Manifestations. See also **Catalog Search**, **Manifestation**.
+**Catalog Record**:
+A normalized bibliographic metadata document returned from the Catalog Index (`file_unified_data`), carrying display metadata and standard identifiers without file bytes or download links. See also **Catalog Index**, **Catalog Record Identifier**.
 _Avoid_: Hit, item
 
-**Manifestation**:
-A concrete downloadable file format (such as PDF or EPUB) attached to a Catalog Work, carrying a verified Record Digest. Part of a **Catalog Work**. See also **Record Digest**.
-_Avoid_: Format copy, attachment
-
-**Archive Identifier**:
-The unique item identifier in Internet Archive used to fetch file metadata and enrich a Catalog Work with Manifestations. See also **Catalog Work**, **Manifestation**.
-_Avoid_: Slug, ia-key
+**Catalog Record Identifier**:
+The canonical document identifier of a Catalog Record in the Catalog Index (for example `md5:<32-hex>`). See also **Catalog Record**, **Record Digest**.
+_Avoid_: Slug, doc-key
 
 **Search Query**:
 A non-empty free-text query string supplied by the caller to run a Catalog Search. Part of a **Catalog Search**.
 _Avoid_: Prompt, keyword
 
 **Search Limit**:
-A bounded positive integer capping per-source hits and metadata enrichments in a Catalog Search. Part of a **Catalog Search**.
+A bounded positive integer capping the number of Catalog Records returned by a Catalog Search. Part of a **Catalog Search**.
 _Avoid_: Page size, top-k
+
+**Search Offset**:
+A bounded non-negative integer skipping leading Catalog Records for pagination in a Catalog Search. Part of a **Catalog Search**.
+_Avoid_: Cursor, skip
+
+**MCP Server**:
+The read-only Model Context Protocol server exposing Catalog Search and Catalog Record lookup over Streamable HTTP or standard input and output. See also **Catalog Search**, **Catalog Record**.
+_Avoid_: Tool bridge, proxy
 
 ## Words that need a qualifier

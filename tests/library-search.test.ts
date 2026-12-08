@@ -61,21 +61,11 @@ function readFirstMd5(data: unknown): string {
   if (typeof first !== "object" || first === null) {
     throw new Error("Expected first search result object.");
   }
-  const manifestations: unknown = Object.hasOwn(first, "manifestations")
-    ? Reflect.get(first, "manifestations")
-    : undefined;
-  if (!Array.isArray(manifestations) || manifestations.length === 0) {
-    throw new Error("Expected at least one manifestation.");
-  }
-  const item: unknown = manifestations[0];
-  if (typeof item !== "object" || item === null) {
-    throw new Error("Expected manifestation object.");
-  }
-  const md5: unknown = Object.hasOwn(item, "md5")
-    ? Reflect.get(item, "md5")
+  const md5: unknown = Object.hasOwn(first, "md5")
+    ? Reflect.get(first, "md5")
     : undefined;
   if (typeof md5 !== "string") {
-    throw new Error("Expected string md5 on manifestation.");
+    throw new Error("Expected string md5 on catalog record.");
   }
   return md5;
 }
@@ -85,36 +75,31 @@ describe("end-to-end search -> resolve -> download -> pending pipeline", () => {
     const nonAuthRequests: string[] = [];
     const libraryHostRequests: URL[] = [];
 
-    const iaServer = startServer((request) => {
+    const indexServer = startServer((request) => {
       nonAuthRequests.push(request.url);
-      const url = new URL(request.url);
-      if (url.pathname === "/advancedsearch.php") {
-        return Response.json({
-          response: {
-            docs: [
-              {
-                identifier: "frankenstein_1818",
-                title: "Frankenstein",
-                creator: "Mary Shelley",
-                year: "1818",
-              },
-            ],
-          },
-        });
-      }
-      if (url.pathname === "/metadata/frankenstein_1818") {
-        return Response.json({
-          files: [
-            { name: "frankenstein_meta.xml", md5: BOOK_MD5, size: "50" },
+      return Response.json({
+        took: 3,
+        hits: {
+          total: { value: 1, relation: "eq" },
+          hits: [
             {
-              name: "frankenstein_1818.epub",
-              md5: BOOK_MD5,
-              size: String(BOOK_BYTES.byteLength),
+              _id: `md5:${BOOK_MD5}`,
+              _score: 10.2,
+              _source: {
+                id: `md5:${BOOK_MD5}`,
+                file_unified_data: {
+                  title_best: "Frankenstein",
+                  author_best: "Mary Shelley",
+                  year_best: "1818",
+                  extension_best: "epub",
+                  filesize_best: BOOK_BYTES.byteLength,
+                  identifiers_unified: { md5: [BOOK_MD5] },
+                },
+              },
             },
           ],
-        });
-      }
-      return new Response("not found", { status: 404 });
+        },
+      });
     });
 
     const downloadServer = startServer((request) => {
@@ -150,7 +135,7 @@ describe("end-to-end search -> resolve -> download -> pending pipeline", () => {
         WORLD_LIBRARY_API_KEY: SECRET_KEY,
       },
       stateRoot,
-      searchOrigins: { "internet-archive": iaServer.url.origin },
+      indexOrigin: indexServer.url.origin,
     });
     const run = async (argv: readonly string[]) => {
       const ran = await runInProcess(cli.contract, cli.setup)(argv);
@@ -163,9 +148,8 @@ describe("end-to-end search -> resolve -> download -> pending pipeline", () => {
     const searched = await run([
       "search",
       "mary shelley frankenstein",
-      "--source",
-      "internet-archive",
-      "--only-with-md5",
+      "--extension",
+      "epub",
       "--json",
     ]);
     expect(searched.exitCode).toBe(0);
@@ -209,7 +193,7 @@ describe("end-to-end search -> resolve -> download -> pending pipeline", () => {
     for (const req of libraryHostRequests) {
       expect(req.searchParams.get("key")).toBe(SECRET_KEY);
     }
-    expect(nonAuthRequests.length).toBeGreaterThanOrEqual(3);
+    expect(nonAuthRequests.length).toBeGreaterThanOrEqual(2);
     for (const url of nonAuthRequests) {
       expect(url).not.toContain(SECRET_KEY);
     }

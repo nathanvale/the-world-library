@@ -4,8 +4,7 @@ import type { JsonValue } from "agent-cli-kernel";
 import { changing, command, commonCauses, contractFor } from "agent-cli-kernel";
 import { stateAddon } from "agent-cli-kernel/addons/state";
 import { xdgBaseFolder } from "agent-cli-kernel/xdg-base";
-import { createCatalogSearch } from "./catalog-search.ts";
-import type { CatalogSourceHosts } from "./catalog-sources.ts";
+import { createCatalogRecord, createCatalogSearch } from "./catalog-search.ts";
 import {
   type Milliseconds,
   parseMembershipKey,
@@ -62,10 +61,9 @@ type LibraryCliHost = {
   readonly apiTimeoutMs?: Milliseconds | undefined;
   readonly downloadTimeoutMs?: Milliseconds | undefined;
   readonly searchTimeoutMs?: Milliseconds | undefined;
-  readonly searchOrigins?: Partial<CatalogSourceHosts> | undefined;
-  readonly enrichmentConcurrency?: number | undefined;
-  readonly maxSearchBytes?: number | undefined;
-  readonly maxMetadataBytes?: number | undefined;
+  readonly indexOrigin?: string | undefined;
+  readonly indexName?: string | undefined;
+  readonly maxIndexResponseBytes?: number | undefined;
 };
 
 type SharedRequestInput = {
@@ -467,17 +465,18 @@ export function createLibraryCli(host: LibraryCliHost) {
     root: resolveStateRoot(host),
     report: pendingIdentity,
   });
+  const indexHost = {
+    env: host.env,
+    indexOrigin: host.indexOrigin,
+    indexName: host.indexName,
+    searchTimeoutMs: host.searchTimeoutMs,
+    maxResponseBytes: host.maxIndexResponseBytes,
+  };
   const commandList = [
     buildStatusCommand(),
     buildPendingCommand(state),
-    createCatalogSearch({
-      env: host.env,
-      origins: host.searchOrigins,
-      searchTimeoutMs: host.searchTimeoutMs,
-      enrichmentConcurrency: host.enrichmentConcurrency,
-      maxSearchBytes: host.maxSearchBytes,
-      maxMetadataBytes: host.maxMetadataBytes,
-    }),
+    createCatalogSearch(indexHost),
+    createCatalogRecord(indexHost),
     buildResolveCommand(host),
     buildDownloadCommand(host, state),
   ] as const;
