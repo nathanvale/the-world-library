@@ -242,9 +242,19 @@ function resolveIndexTarget(
   };
 }
 
+function normalizeLanguageFilter(raw: string): string {
+  const trimmed = raw.trim();
+  const dash = trimmed.indexOf("-");
+  if (dash < 0) return trimmed.toLowerCase();
+  return `${trimmed.slice(0, dash).toLowerCase()}${trimmed.slice(dash)}`;
+}
+
 function buildFilters(request: CatalogIndexSearchRequest): object[] {
   const filters: object[] = [];
-  const language = request.language?.trim().toLowerCase();
+  const language =
+    request.language === undefined
+      ? ""
+      : normalizeLanguageFilter(request.language);
   if (language) {
     filters.push({
       term: { "search_only_fields.search_most_likely_language_code": language },
@@ -288,6 +298,7 @@ function buildSearchPayload(
           {
             multi_match: {
               query: query.value,
+              type: "cross_fields",
               fields: [
                 "search_only_fields.search_title^4",
                 "search_only_fields.search_author^3",

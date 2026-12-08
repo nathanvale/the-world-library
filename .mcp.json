@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "the-world-library": {
+      "type": "http",
+      "url": "${WORLD_LIBRARY_MCP_URL:-https://library.myagentdojo.com/mcp}",
+      "headers": {
+        "Authorization": "Bearer ${WORLD_LIBRARY_MCP_KEY}"
+      }
+    }
+  }
+}

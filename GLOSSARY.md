@@ -87,7 +87,7 @@ A bounded non-negative integer skipping leading Catalog Records for pagination i
 _Avoid_: Cursor, skip
 
 **MCP Server**:
-The read-only Model Context Protocol server exposing Catalog Search and Catalog Record lookup over Streamable HTTP or standard input and output. See also **Catalog Search**, **Catalog Record**.
+The Streamable HTTP Model Context Protocol server exposing Catalog Search, Catalog Record lookup, Pending Download inspection, Fast Download Link resolution, Library File downloads, and signed file delivery. See also **Catalog Search**, **Catalog Record**, **Pending Download**, **Fast Download Link**, **Library File**.
 _Avoid_: Tool bridge, proxy
 
 ## Words that need a qualifier

@@ -1,5 +1,4 @@
-import type { CatalogIndexHost } from "../src/catalog-index.ts";
-import { runMcpRequest, runMcpServer } from "../src/mcp-server.ts";
+import { runMcpRequest } from "../src/mcp-server.ts";
 
 const DEFAULT_MCP_HOST = "127.0.0.1";
 const DEFAULT_MCP_PORT = 8787;
@@ -22,42 +21,20 @@ function parsePort(raw: string | undefined): number {
   return parsed;
 }
 
-async function writeStdoutLine(line: string): Promise<void> {
-  await Bun.write(Bun.stdout, `${line}\n`);
-}
-
 async function runMain(argv: readonly string[]): Promise<void> {
   const transport = parseCliFlag(argv, "--transport") ?? "http";
-  const indexOrigin = parseCliFlag(argv, "--index-url");
-  const host: CatalogIndexHost = {
-    env: process.env,
-    indexOrigin,
-  };
-  if (transport === "stdio") {
-    const controller = new AbortController();
-    const stop = () => {
-      controller.abort();
-    };
-    process.on("SIGINT", stop);
-    process.on("SIGTERM", stop);
-    try {
-      await runMcpServer({
-        host,
-        input: Bun.stdin.stream(),
-        writeLine: writeStdoutLine,
-        signal: controller.signal,
-      });
-    } finally {
-      process.off("SIGINT", stop);
-      process.off("SIGTERM", stop);
-    }
-    return;
-  }
   if (transport !== "http") {
     throw new Error(
-      `Unsupported MCP transport: ${transport}. Expected http or stdio.`,
+      `Unsupported MCP transport: ${transport}. Only Streamable HTTP (http) is supported.`,
     );
   }
+  const indexOrigin = parseCliFlag(argv, "--index-url");
+  const stateRoot = parseCliFlag(argv, "--state-dir");
+  const host = {
+    env: process.env,
+    indexOrigin,
+    stateRoot,
+  };
   const hostname =
     parseCliFlag(argv, "--host") ??
     process.env.WORLD_LIBRARY_MCP_HOST ??

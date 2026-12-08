@@ -144,6 +144,21 @@ function mapCatalogHit(rawHit: unknown): CatalogRecord | undefined {
   };
 }
 
+export function catalogSearchResult(record: CatalogRecord): JsonValue {
+  return {
+    id: record.id,
+    md5: record.md5,
+    title: record.title,
+    author: record.author,
+    year: record.year,
+    languages: [...record.languages],
+    extension: record.extension,
+    filesize_bytes: record.filesizeBytes,
+    content_type: record.contentType,
+    score: record.score,
+  };
+}
+
 export function catalogRecordResult(record: CatalogRecord): JsonValue {
   return {
     id: record.id,

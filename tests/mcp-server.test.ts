@@ -1,14 +1,43 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { runMcpRequest, runMcpServer } from "../src/mcp-server.ts";
+import { realpathSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { createDestinationLink } from "../src/destination-path.ts";
+import { runMcpRequest } from "../src/mcp-server.ts";
+import { testFolder } from "./support/test-folder.ts";
 
 const activeServers: Array<{ stop(closeActiveConnections?: boolean): void }> =
   [];
+const tempFolders: string[] = [];
 
 afterEach(() => {
   while (activeServers.length > 0) {
     activeServers.pop()?.stop(true);
   }
+  while (tempFolders.length > 0) {
+    const folder = tempFolders.pop();
+    if (folder !== undefined) {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  }
 });
+
+function newFolder(prefix: string): string {
+  const folder = testFolder(prefix);
+  tempFolders.push(folder);
+  return folder;
+}
+
+function startServer(
+  fetchHandler: (request: Request) => Response | Promise<Response>,
+) {
+  const server = Bun.serve({
+    port: 0,
+    hostname: "127.0.0.1",
+    fetch: fetchHandler,
+  });
+  activeServers.push(server);
+  return server;
+}
 
 const sampleHit = {
   _index: "aarecords__5",
@@ -19,11 +48,15 @@ const sampleHit = {
     file_unified_data: {
       title_best: "Rhythms of the brain",
       author_best: "Gyorgy Buzsaki",
+      publisher_best: "Oxford University Press",
+      edition_varia_best: "1st ed.",
       year_best: "2006",
       language_codes: ["en"],
       extension_best: "pdf",
       filesize_best: 5692773,
       content_type_best: "book_nonfiction",
+      stripped_description_best:
+        "Long bibliographic description returned only in get_catalog_record.",
       identifiers_unified: {
         md5: ["003ae617fbaba357b52f2f0c2b6a21dd"],
         isbn13: ["9780195301069"],
@@ -32,38 +65,46 @@ const sampleHit = {
   },
 };
 
-function startFixtureIndex() {
-  const server = Bun.serve({
-    port: 0,
-    hostname: "127.0.0.1",
-    fetch: async (request) => {
-      const text = await request.text();
-      if (text.includes("md5:missing")) {
-        return Response.json({ hits: { total: { value: 0 }, hits: [] } });
-      }
-      return Response.json({
-        took: 4,
-        hits: { total: { value: 1, relation: "eq" }, hits: [sampleHit] },
-      });
-    },
+function startFixtureIndex(onBody?: (body: unknown) => void) {
+  return startServer(async (request) => {
+    const text = await request.text();
+    onBody?.(JSON.parse(text));
+    if (text.includes("md5:missing")) {
+      return Response.json({ hits: { total: { value: 0 }, hits: [] } });
+    }
+    return Response.json({
+      took: 4,
+      hits: { total: { value: 1, relation: "eq" }, hits: [sampleHit] },
+    });
   });
-  activeServers.push(server);
-  return server;
 }
 
-describe("read-only catalog MCP server", () => {
-  test("serves Streamable HTTP health, initialize, tools/list, and tools/call", async () => {
-    const indexServer = startFixtureIndex();
-    const mcpServer = Bun.serve({
-      hostname: "127.0.0.1",
-      port: 0,
-      fetch: (request) =>
-        runMcpRequest(request, {
-          env: {},
-          indexOrigin: indexServer.url.origin,
-        }),
+async function callMcp(
+  origin: string,
+  body: Record<string, unknown>,
+  headers?: Record<string, string>,
+): Promise<unknown> {
+  const response = await fetch(`${origin}/mcp`, {
+    method: "POST",
+    headers: { "content-type": "application/json", ...headers },
+    body: JSON.stringify(body),
+  });
+  expect(response.status).toBe(200);
+  return response.json();
+}
+
+describe("MCP server contract and auth", () => {
+  test("serves initialize instructions, tool annotations, tightened schemas, compact search, and full record detail", async () => {
+    let lastIndexBody: unknown;
+    const indexServer = startFixtureIndex((body) => {
+      lastIndexBody = body;
     });
-    activeServers.push(mcpServer);
+    const mcpServer = startServer((request) =>
+      runMcpRequest(request, {
+        env: {},
+        indexOrigin: indexServer.url.origin,
+      }),
+    );
 
     const health = await fetch(`${mcpServer.url.origin}/health`);
     expect(health.status).toBe(200);
@@ -74,19 +115,17 @@ describe("read-only catalog MCP server", () => {
     });
     expect(preflight.status).toBe(204);
     expect(preflight.headers.get("access-control-allow-origin")).toBe("*");
+    expect(preflight.headers.get("access-control-allow-headers")).toContain(
+      "Authorization",
+    );
 
-    const init = await fetch(`${mcpServer.url.origin}/mcp`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        jsonrpc: "2.0",
-        id: 1,
-        method: "initialize",
-        params: { protocolVersion: "2025-03-26" },
-      }),
+    const initReply = await callMcp(mcpServer.url.origin, {
+      jsonrpc: "2.0",
+      id: 1,
+      method: "initialize",
+      params: { protocolVersion: "2025-03-26" },
     });
-    expect(init.status).toBe(200);
-    expect(await init.json()).toMatchObject({
+    expect(initReply).toMatchObject({
       jsonrpc: "2.0",
       id: 1,
       result: {
@@ -94,6 +133,8 @@ describe("read-only catalog MCP server", () => {
         serverInfo: { name: "the-world-library" },
       },
     });
+    expect(JSON.stringify(initReply)).toContain("search_catalog");
+    expect(JSON.stringify(initReply)).toContain("get_catalog_record");
 
     const notified = await fetch(`${mcpServer.url.origin}/mcp`, {
       method: "POST",
@@ -105,32 +146,77 @@ describe("read-only catalog MCP server", () => {
     });
     expect(notified.status).toBe(202);
 
-    const listed = await fetch(`${mcpServer.url.origin}/mcp`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list" }),
+    const listed = await callMcp(mcpServer.url.origin, {
+      jsonrpc: "2.0",
+      id: 2,
+      method: "tools/list",
     });
-    expect(await listed.json()).toMatchObject({
+    expect(listed).toMatchObject({
       id: 2,
       result: {
-        tools: [{ name: "search_catalog" }, { name: "get_catalog_record" }],
+        tools: [
+          {
+            name: "search_catalog",
+            annotations: {
+              readOnlyHint: true,
+              idempotentHint: true,
+              openWorldHint: false,
+            },
+            inputSchema: {
+              properties: {
+                language: { pattern: "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$" },
+                extension: { pattern: "^[a-z0-9]+$" },
+              },
+            },
+            outputSchema: { type: "object" },
+          },
+          {
+            name: "get_catalog_record",
+            annotations: {
+              readOnlyHint: true,
+              idempotentHint: true,
+              openWorldHint: false,
+            },
+            outputSchema: { type: "object" },
+          },
+          {
+            name: "list_pending_downloads",
+            annotations: { readOnlyHint: true, idempotentHint: true },
+            outputSchema: { type: "object" },
+          },
+          {
+            name: "resolve_fast_download",
+            annotations: { readOnlyHint: true, openWorldHint: true },
+            outputSchema: { type: "object" },
+          },
+          {
+            name: "download_library_file",
+            annotations: { readOnlyHint: false, openWorldHint: true },
+            outputSchema: { type: "object" },
+          },
+        ],
       },
     });
+    expect(JSON.stringify(listed)).toContain("book_nonfiction");
+    expect(JSON.stringify(listed)).not.toContain('"base_url"');
 
-    const searched = await fetch(`${mcpServer.url.origin}/mcp`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        jsonrpc: "2.0",
-        id: 3,
-        method: "tools/call",
-        params: {
-          name: "search_catalog",
-          arguments: { query: "Rhythms of the brain", limit: 3 },
-        },
-      }),
+    const searched = await callMcp(mcpServer.url.origin, {
+      jsonrpc: "2.0",
+      id: 3,
+      method: "tools/call",
+      params: {
+        name: "search_catalog",
+        arguments: { query: "Buzsaki Rhythms of the brain", limit: 3 },
+      },
     });
-    expect(await searched.json()).toMatchObject({
+    expect(lastIndexBody).toMatchObject({
+      query: {
+        bool: {
+          must: [{ multi_match: { type: "cross_fields" } }],
+        },
+      },
+    });
+    expect(searched).toMatchObject({
       id: 3,
       result: {
         isError: false,
@@ -145,22 +231,48 @@ describe("read-only catalog MCP server", () => {
         },
       },
     });
+    const searchedText = JSON.stringify(searched);
+    expect(searchedText).not.toContain("Oxford University Press");
+    expect(searchedText).not.toContain("Long bibliographic description");
+    expect(searchedText).not.toContain("9780195301069");
 
-    const missing = await fetch(`${mcpServer.url.origin}/mcp`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
+    expect(
+      await callMcp(mcpServer.url.origin, {
         jsonrpc: "2.0",
         id: 4,
+        method: "tools/call",
+        params: {
+          name: "get_catalog_record",
+          arguments: { id: "md5:003ae617fbaba357b52f2f0c2b6a21dd" },
+        },
+      }),
+    ).toMatchObject({
+      id: 4,
+      result: {
+        isError: false,
+        structuredContent: {
+          record: {
+            publisher: "Oxford University Press",
+            description:
+              "Long bibliographic description returned only in get_catalog_record.",
+            identifiers: { isbn13: ["9780195301069"] },
+          },
+        },
+      },
+    });
+
+    expect(
+      await callMcp(mcpServer.url.origin, {
+        jsonrpc: "2.0",
+        id: 5,
         method: "tools/call",
         params: {
           name: "get_catalog_record",
           arguments: { id: "md5:missing" },
         },
       }),
-    });
-    expect(await missing.json()).toMatchObject({
-      id: 4,
+    ).toMatchObject({
+      id: 5,
       result: {
         isError: true,
         structuredContent: { kind: "not-found" },
@@ -168,55 +280,102 @@ describe("read-only catalog MCP server", () => {
     });
   });
 
-  test("handles newline-delimited JSON-RPC over stdio including chunked frames and EOF tail", async () => {
-    const indexServer = startFixtureIndex();
-    const lines = [
-      JSON.stringify({ jsonrpc: "2.0", id: "a", method: "ping" }),
-      JSON.stringify({
-        jsonrpc: "2.0",
-        id: "b",
-        method: "tools/call",
-        params: {
-          name: "get_catalog_record",
-          arguments: { id: "md5:003ae617fbaba357b52f2f0c2b6a21dd" },
-        },
+  test("enforces Bearer auth on POST /mcp when WORLD_LIBRARY_MCP_KEY is set while keeping /health open", async () => {
+    const expectedKey = "test-mcp-bearer-key-value";
+    const mcpServer = startServer((request) =>
+      runMcpRequest(request, {
+        env: { WORLD_LIBRARY_MCP_KEY: expectedKey },
       }),
-    ].join("\n");
-    const bytes = new TextEncoder().encode(lines);
-    const midpoint = Math.floor(bytes.byteLength / 2);
-    const input = new ReadableStream<Uint8Array>({
-      start(controller) {
-        controller.enqueue(bytes.subarray(0, midpoint));
-        controller.enqueue(bytes.subarray(midpoint));
-        controller.close();
-      },
-    });
-    const output: string[] = [];
+    );
 
-    await runMcpServer({
-      host: { env: {}, indexOrigin: indexServer.url.origin },
-      input,
-      writeLine: (line) => {
-        output.push(line);
-        return Promise.resolve();
-      },
-    });
+    const health = await fetch(`${mcpServer.url.origin}/health`);
+    expect(health.status).toBe(200);
 
-    expect(output).toHaveLength(2);
-    expect(JSON.parse(output[0] ?? "")).toEqual({
+    const missing = await fetch(`${mcpServer.url.origin}/mcp`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }),
+    });
+    expect(missing.status).toBe(401);
+    expect(missing.headers.get("www-authenticate")).toContain("Bearer");
+
+    const wrong = await fetch(`${mcpServer.url.origin}/mcp`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: "Bearer wrong-key",
+      },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 2, method: "ping" }),
+    });
+    expect(wrong.status).toBe(401);
+
+    expect(
+      await callMcp(
+        mcpServer.url.origin,
+        { jsonrpc: "2.0", id: 3, method: "ping" },
+        { authorization: `Bearer ${expectedKey}` },
+      ),
+    ).toEqual({
       jsonrpc: "2.0",
-      id: "a",
+      id: 3,
       result: {},
     });
-    expect(JSON.parse(output[1] ?? "")).toMatchObject({
-      jsonrpc: "2.0",
-      id: "b",
-      result: {
-        isError: false,
-        structuredContent: {
-          record: { id: "md5:003ae617fbaba357b52f2f0c2b6a21dd" },
+  });
+
+  test("serves signed GET /files/<subpath> downloads and rejects missing, tampered, expired, or escaping requests", async () => {
+    const expectedKey = "test-mcp-signed-file-key";
+    const downloadRoot = realpathSync(newFolder("mcp-signed-files-"));
+    const samplePath = join(downloadRoot, "sample.pdf");
+    writeFileSync(samplePath, "signed-pdf-bytes");
+
+    const mcpServer = startServer((request) =>
+      runMcpRequest(request, {
+        env: {
+          WORLD_LIBRARY_MCP_KEY: expectedKey,
+          WORLD_LIBRARY_DOWNLOAD_DIR: downloadRoot,
         },
-      },
+      }),
+    );
+
+    const signedUrl = await createDestinationLink({
+      publicOrigin: mcpServer.url.origin,
+      rootDir: downloadRoot,
+      savedPath: samplePath,
+      signingKey: expectedKey,
     });
+    expect(signedUrl).toBeDefined();
+    if (signedUrl === undefined) return;
+
+    const ok = await fetch(signedUrl);
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get("content-type")).toBe("application/pdf");
+    expect(ok.headers.get("content-disposition")).toContain(
+      'filename="sample.pdf"',
+    );
+    expect(await ok.text()).toBe("signed-pdf-bytes");
+
+    const unauth = await fetch(`${mcpServer.url.origin}/files/sample.pdf`);
+    expect(unauth.status).toBe(401);
+
+    const tampered = await fetch(`${signedUrl.slice(0, -1)}0`);
+    expect(tampered.status).toBe(401);
+
+    const expiredUrl = await createDestinationLink({
+      publicOrigin: mcpServer.url.origin,
+      rootDir: downloadRoot,
+      savedPath: samplePath,
+      signingKey: expectedKey,
+      nowMs: Date.now() - 3_600_000,
+    });
+    expect(expiredUrl).toBeDefined();
+    if (expiredUrl === undefined) return;
+    const expired = await fetch(expiredUrl);
+    expect(expired.status).toBe(401);
+
+    const bearer = await fetch(`${mcpServer.url.origin}/files/sample.pdf`, {
+      headers: { authorization: `Bearer ${expectedKey}` },
+    });
+    expect(bearer.status).toBe(200);
+    expect(await bearer.text()).toBe("signed-pdf-bytes");
   });
 });
