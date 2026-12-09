@@ -1,0 +1,53 @@
+[tasks."mcp:start"]
+description = "Run the Streamable HTTP MCP server locally (inject secrets via credentials exec)"
+run = "bun run scripts/mcp-server.ts --host \"${WORLD_LIBRARY_MCP_HOST:-127.0.0.1}\" --port \"${WORLD_LIBRARY_MCP_PORT:-8787}\""
+
+[tasks."mcp:health"]
+description = "Check the remote or configured MCP server /health endpoint"
+run = """
+URL="${WORLD_LIBRARY_MCP_URL:-https://books-mcp.nathanvale.com/mcp}"
+BASE="${URL%/mcp}"
+curl -fsS "$BASE/health"
+echo ""
+"""
+
+[tasks."mcp:verify"]
+description = "Verify /health (200), unauth /mcp (401), and authenticated tools/list (200)"
+run = """
+set -eu
+URL="${WORLD_LIBRARY_MCP_URL:-https://books-mcp.nathanvale.com/mcp}"
+BASE="${URL%/mcp}"
+
+echo "1. GET $BASE/health"
+curl -fsS "$BASE/health"
+echo ""
+
+echo "2. Unauthenticated POST $URL (expect 401)"
+UNAUTH_CODE="$(curl -s -o /dev/null -w '%{http_code}' -X POST "$URL" \
+  -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}')"
+echo "HTTP $UNAUTH_CODE"
+test "$UNAUTH_CODE" = "401"
+
+echo "3. Authenticated tools/list"
+if [ -z "${WORLD_LIBRARY_MCP_KEY:-}" ]; then
+  echo "WORLD_LIBRARY_MCP_KEY is not set. Run via: /usr/local/bin/credentials exec --label <label> --program /opt/homebrew/bin/mise -- run mcp:verify" >&2
+  exit 1
+fi
+curl -fsS -X POST "$URL" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' \
+  -H "Authorization: Bearer $WORLD_LIBRARY_MCP_KEY" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+echo ""
+"""
+
+[tasks."mcp:restart"]
+description = "Restart the launchd MCP server on the server host and verify local /health"
+run = """
+set -eu
+launchctl kickstart -k "gui/$(id -u)/com.user.world-library-mcp"
+sleep 2
+curl -fsS "http://${WORLD_LIBRARY_MCP_HOST:-127.0.0.1}:${WORLD_LIBRARY_MCP_PORT:-8787}/health"
+echo ""
+"""

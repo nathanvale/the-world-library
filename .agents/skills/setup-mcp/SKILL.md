@@ -14,7 +14,7 @@ This repository commits a project-scoped [`.mcp.json`](../../../.mcp.json) point
   "mcpServers": {
     "the-world-library": {
       "type": "http",
-      "url": "${WORLD_LIBRARY_MCP_URL:-https://library.myagentdojo.com/mcp}",
+      "url": "${WORLD_LIBRARY_MCP_URL:-https://books-mcp.nathanvale.com/mcp}",
       "headers": {
         "Authorization": "Bearer ${WORLD_LIBRARY_MCP_KEY}"
       }
@@ -29,8 +29,9 @@ Never hardcode `WORLD_LIBRARY_MCP_KEY` or `WORLD_LIBRARY_API_KEY` into `.mcp.jso
 
 - **Claude Code / VS Code**: Auto-discovers `.mcp.json` at the repo root (VS Code also reads `.vscode/mcp.json`). Export `WORLD_LIBRARY_MCP_KEY` in the shell environment before launching the harness, then approve the workspace trust / MCP prompt.
 - **Cursor**: Mirror `.mcp.json` into `.cursor/mcp.json` keeping `${WORLD_LIBRARY_MCP_KEY}` in the environment.
-- **Antigravity**: Register the single remote HTTP entry in `~/.gemini/config/mcp_config.json` (`url` + `headers.Authorization`).
-- **Codex / other harnesses**: Register the same Streamable HTTP URL (`https://library.myagentdojo.com/mcp`, or `$WORLD_LIBRARY_MCP_URL`) and `Authorization: Bearer $WORLD_LIBRARY_MCP_KEY` header in that harness's MCP configuration.
+- **Antigravity**: Register the single remote HTTP entry in `~/.gemini/config/mcp_config.json` (`url` + `headers.Authorization`). Restart Antigravity after editing `mcp_config.json` so active sessions pick up the change.
+- **Codex / other harnesses**: Register the same Streamable HTTP URL (`https://books-mcp.nathanvale.com/mcp`, or `$WORLD_LIBRARY_MCP_URL`) and `Authorization: Bearer $WORLD_LIBRARY_MCP_KEY` header in that harness's MCP configuration.
+- **Secret delivery**: Prefer injecting `WORLD_LIBRARY_MCP_KEY` through `/usr/local/bin/credentials exec` (`agent-credentials`) rather than storing plaintext keys in `.env`.
 
 ## 2. Downloading files to any client machine
 
@@ -41,10 +42,17 @@ Never hardcode `WORLD_LIBRARY_MCP_KEY` or `WORLD_LIBRARY_API_KEY` into `.mcp.jso
 
 ## 3. Verify readiness
 
-Confirm health, auth enforcement, and the `tools/list` handshake (without printing secret values):
+Confirm health, auth enforcement, and the `tools/list` handshake using the `mise` tasks in `.config/mise.toml` (without printing secret values):
 
 ```sh
-URL="${WORLD_LIBRARY_MCP_URL:-https://library.myagentdojo.com/mcp}"
+mise run mcp:health
+/usr/local/bin/credentials exec --label <mcp-key-label> --program /opt/homebrew/bin/mise -- run mcp:verify
+```
+
+Or run the checks directly with `curl`:
+
+```sh
+URL="${WORLD_LIBRARY_MCP_URL:-https://books-mcp.nathanvale.com/mcp}"
 BASE="${URL%/mcp}"
 
 curl -sf "$BASE/health"

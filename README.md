@@ -41,12 +41,56 @@ cp .env.example .env
 - `WORLD_LIBRARY_INDEX_NAME` - Elasticsearch index pattern to query (default `aarecords__*`).
 - `WORLD_LIBRARY_MCP_HOST` - Bind host for Streamable HTTP MCP server (default `127.0.0.1`).
 - `WORLD_LIBRARY_MCP_PORT` - Bind port for Streamable HTTP MCP server (default `8787`).
-- `WORLD_LIBRARY_MCP_URL` - Remote Streamable HTTP MCP endpoint used by `.mcp.json` (default `https://library.myagentdojo.com/mcp`).
+- `WORLD_LIBRARY_MCP_URL` - Remote Streamable HTTP MCP endpoint used by `.mcp.json` and signed download links (default `https://books-mcp.nathanvale.com/mcp`).
 - `WORLD_LIBRARY_MCP_KEY` - Optional Bearer key required on `POST /mcp` (`Authorization: Bearer <key>`) when set in the server environment (`GET /health` remains open).
 - `WORLD_LIBRARY_DOWNLOAD_DIR` - Required directory confining MCP `download_library_file` writes (relative filenames and subpaths resolve inside it; traversal and symlinks outside it are refused).
 - `WORLD_LIBRARY_BASE_URL` - Library Host base `http://` or `https://` URL (overridable via `--base-url`).
 - `WORLD_LIBRARY_API_KEY` - Membership Key sent only to `/dyn/api/fast_download.json` (never accepted on argv, never sent to Download Servers, and redacted from all output and errors).
 - `WORLD_LIBRARY_STATE_DIR` - Optional override for the local state folder used by `download` and `pending`.
+
+## MCP setup (server and client)
+
+The MCP setup splits into two halves: the always-on Streamable HTTP server on `mac-mini` (exposed over HTTPS via Cloudflare Tunnel) and thin HTTP client configs on any machine.
+
+### Secrets via `credentials` (preferred over `.env`)
+
+Prefer injecting `WORLD_LIBRARY_API_KEY` and `WORLD_LIBRARY_MCP_KEY` at runtime through `/usr/local/bin/credentials` (from `agent-credentials`) instead of storing plaintext keys in `.env`:
+
+```sh
+/usr/local/bin/credentials exec --label <secret-label> --program /opt/homebrew/bin/mise -- run mcp:verify
+```
+
+`mise.toml` pins the exact `bun` runtime (`1.4.5`) with zero-trust config; `.config/mise.toml` provides the `mcp:start`, `mcp:health`, `mcp:verify`, and `mcp:restart` tasks.
+
+### Server setup (`mac-mini`)
+
+1. **Runtime & code:** Install pinned Bun via `mise install` and dependencies via `bun install --frozen-lockfile`.
+2. **Non-secret config:** Set `WORLD_LIBRARY_INDEX_URL`, `WORLD_LIBRARY_INDEX_NAME`, `WORLD_LIBRARY_MCP_HOST=127.0.0.1`, `WORLD_LIBRARY_MCP_PORT=8787`, `WORLD_LIBRARY_MCP_URL=https://books-mcp.nathanvale.com/mcp`, and `WORLD_LIBRARY_DOWNLOAD_DIR=/Users/server/Downloads/world-library`.
+3. **Secrets:** Inject `WORLD_LIBRARY_API_KEY` and `WORLD_LIBRARY_MCP_KEY` via `/usr/local/bin/credentials exec` (or temporarily in a `chmod 600` `.env` file while migrating).
+4. **Always-on service:** Run under `launchd` (`com.user.world-library-mcp`) executing `bun run scripts/mcp-server.ts --host 127.0.0.1 --port 8787`, and point your Cloudflare Tunnel public hostname (`books-mcp.nathanvale.com`) to `http://127.0.0.1:8787`.
+5. **Restart & verify on the server:**
+
+```sh
+mise run mcp:restart
+mise run mcp:health
+```
+
+### Client setup (MacBook / any agent harness)
+
+- **Claude Code / VS Code / Cursor:** Uses the committed `.mcp.json` at the repo root (`${WORLD_LIBRARY_MCP_URL:-https://books-mcp.nathanvale.com/mcp}` + `Authorization: Bearer ${WORLD_LIBRARY_MCP_KEY}`).
+- **Antigravity:** Register the single remote HTTP entry in `~/.gemini/config/mcp_config.json` with `url: "https://books-mcp.nathanvale.com/mcp"` and `headers.Authorization`. After editing `mcp_config.json`, restart Antigravity so the session reloads the updated URL.
+- **Verify from any client:**
+
+```sh
+mise run mcp:health
+/usr/local/bin/credentials exec --label <mcp-key-label> --program /opt/homebrew/bin/mise -- run mcp:verify
+```
+
+### Changing the domain or Bearer key
+
+1. Update the Cloudflare Tunnel hostname and `WORLD_LIBRARY_MCP_URL` (or secret in `agent-credentials`) on `mac-mini`, then run `mise run mcp:restart`.
+2. Update client config (`~/.gemini/config/mcp_config.json` for Antigravity; env or `.mcp.json` defaults for other harnesses) and restart Antigravity.
+3. Run `mise run mcp:verify` to confirm `/health` (`200`), unauthenticated `/mcp` (`401`), and authenticated `tools/list` (`200`).
 
 ## Adding a command
 
