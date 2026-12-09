@@ -1,6 +1,104 @@
 [tasks."mcp:start"]
-description = "Run the Streamable HTTP MCP server locally (inject secrets via credentials exec)"
+description = "Run the Streamable HTTP MCP server in the foreground (inject secrets via credentials exec)"
 run = "bun run scripts/mcp-server.ts --host \"${WORLD_LIBRARY_MCP_HOST:-127.0.0.1}\" --port \"${WORLD_LIBRARY_MCP_PORT:-8787}\""
+
+[tasks."mcp:install"]
+description = "Install and load the macOS launchd agent (com.user.world-library-mcp) for this checkout"
+run = """
+set -eu
+LABEL="com.user.world-library-mcp"
+PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
+REPO_DIR="$(pwd)"
+BUN_BIN="$(mise which bun 2>/dev/null || command -v bun)"
+HOST="${WORLD_LIBRARY_MCP_HOST:-127.0.0.1}"
+PORT="${WORLD_LIBRARY_MCP_PORT:-8787}"
+INDEX_URL="${WORLD_LIBRARY_INDEX_URL:-http://127.0.0.1:9200}"
+INDEX_NAME="${WORLD_LIBRARY_INDEX_NAME:-aarecords__*}"
+LOG_DIR="$HOME/Library/Logs"
+
+mkdir -p "$HOME/Library/LaunchAgents" "$LOG_DIR"
+
+cat <<EOF > "$PLIST"
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>$LABEL</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>$BUN_BIN</string>
+    <string>run</string>
+    <string>$REPO_DIR/scripts/mcp-server.ts</string>
+    <string>--host</string>
+    <string>$HOST</string>
+    <string>--port</string>
+    <string>$PORT</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>$REPO_DIR</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>WORLD_LIBRARY_INDEX_URL</key>
+    <string>$INDEX_URL</string>
+    <key>WORLD_LIBRARY_INDEX_NAME</key>
+    <string>$INDEX_NAME</string>
+  </dict>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>StandardOutPath</key>
+  <string>$LOG_DIR/world-library-mcp.out.log</string>
+  <key>StandardErrorPath</key>
+  <string>$LOG_DIR/world-library-mcp.err.log</string>
+</dict>
+</plist>
+EOF
+
+launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
+launchctl bootstrap "gui/$(id -u)" "$PLIST"
+launchctl kickstart -k "gui/$(id -u)/$LABEL"
+sleep 2
+curl -fsS "http://$HOST:$PORT/health"
+echo ""
+"""
+
+[tasks."mcp:uninstall"]
+description = "Stop, unload, and remove the macOS launchd agent (com.user.world-library-mcp)"
+run = """
+set -eu
+LABEL="com.user.world-library-mcp"
+PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
+launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
+rm -f "$PLIST"
+echo "Removed $LABEL ($PLIST)"
+"""
+
+[tasks."mcp:restart"]
+description = "Restart the launchd MCP server on the server host and verify local /health"
+run = """
+set -eu
+launchctl kickstart -k "gui/$(id -u)/com.user.world-library-mcp"
+sleep 2
+curl -fsS "http://${WORLD_LIBRARY_MCP_HOST:-127.0.0.1}:${WORLD_LIBRARY_MCP_PORT:-8787}/health"
+echo ""
+"""
+
+[tasks."mcp:status"]
+description = "Show launchd service status and local /health on the server host"
+run = """
+set -eu
+launchctl list | grep "com.user.world-library-mcp" || echo "com.user.world-library-mcp is not loaded"
+curl -fsS "http://${WORLD_LIBRARY_MCP_HOST:-127.0.0.1}:${WORLD_LIBRARY_MCP_PORT:-8787}/health" || true
+echo ""
+"""
+
+[tasks."mcp:logs"]
+description = "Show the last 50 lines of the launchd MCP server stdout and stderr logs"
+run = """
+tail -n 50 "$HOME/Library/Logs/world-library-mcp.out.log" "$HOME/Library/Logs/world-library-mcp.err.log" 2>/dev/null || echo "No MCP log files found yet"
+"""
 
 [tasks."mcp:health"]
 description = "Check the remote or configured MCP server /health endpoint"
@@ -42,12 +140,57 @@ curl -fsS -X POST "$URL" \
 echo ""
 """
 
-[tasks."mcp:restart"]
-description = "Restart the launchd MCP server on the server host and verify local /health"
+[tasks."index:health"]
+description = "Check Elasticsearch cluster health on the server host"
+run = """
+curl -fsS "${WORLD_LIBRARY_INDEX_URL:-http://127.0.0.1:9200}/_cluster/health?pretty"
+echo ""
+"""
+
+[tasks."index:count"]
+description = "Show total indexed records and per-shard counts in Elasticsearch"
+run = """
+BASE="${WORLD_LIBRARY_INDEX_URL:-http://127.0.0.1:9200}"
+PATTERN="${WORLD_LIBRARY_INDEX_NAME:-aarecords__*}"
+curl -fsS "$BASE/$PATTERN/_count"
+echo ""
+curl -fsS "$BASE/_cat/indices/$PATTERN?v&s=index"
+"""
+
+[tasks."index:start"]
+description = "Start the Elasticsearch Docker container on mac-mini and wait for health"
 run = """
 set -eu
-launchctl kickstart -k "gui/$(id -u)/com.user.world-library-mcp"
-sleep 2
-curl -fsS "http://${WORLD_LIBRARY_MCP_HOST:-127.0.0.1}:${WORLD_LIBRARY_MCP_PORT:-8787}/health"
-echo ""
+COMPOSE_DIR="${WORLD_LIBRARY_ES_COMPOSE_DIR:-$HOME/code/annas-archive-outer/annas-archive}"
+cd "$COMPOSE_DIR"
+docker compose up -d elasticsearch
+for _ in $(seq 1 30); do
+  if curl -fsS "${WORLD_LIBRARY_INDEX_URL:-http://127.0.0.1:9200}/_cluster/health" >/dev/null 2>&1; then
+    curl -fsS "${WORLD_LIBRARY_INDEX_URL:-http://127.0.0.1:9200}/_cluster/health"
+    echo ""
+    exit 0
+  fi
+  sleep 2
+done
+echo "Elasticsearch did not become healthy in time" >&2
+exit 1
+"""
+
+[tasks."index:restart"]
+description = "Restart the Elasticsearch Docker container on mac-mini and wait for health"
+run = """
+set -eu
+COMPOSE_DIR="${WORLD_LIBRARY_ES_COMPOSE_DIR:-$HOME/code/annas-archive-outer/annas-archive}"
+cd "$COMPOSE_DIR"
+docker compose restart elasticsearch
+for _ in $(seq 1 30); do
+  if curl -fsS "${WORLD_LIBRARY_INDEX_URL:-http://127.0.0.1:9200}/_cluster/health" >/dev/null 2>&1; then
+    curl -fsS "${WORLD_LIBRARY_INDEX_URL:-http://127.0.0.1:9200}/_cluster/health"
+    echo ""
+    exit 0
+  fi
+  sleep 2
+done
+echo "Elasticsearch did not become healthy in time" >&2
+exit 1
 """

@@ -50,7 +50,26 @@ cp .env.example .env
 
 ## MCP setup (server and client)
 
-The MCP setup splits into two halves: the always-on Streamable HTTP server on `mac-mini` (exposed over HTTPS via Cloudflare Tunnel) and thin HTTP client configs on any machine.
+The setup splits into two halves: the always-on stack on `mac-mini` (Elasticsearch + Streamable HTTP MCP server + Cloudflare Tunnel) and thin HTTP client configs on any machine.
+
+### `mise` tasks (`.config/mise.toml`)
+
+Root `mise.toml` pins `bun = "1.4.5"` (zero-trust, enforced by `scripts/check-toolchain.ts`). All operational tasks live in `.config/mise.toml` and load automatically when you run `mise run <task>` from the repo root:
+
+| Task | Where | Purpose |
+| :--- | :--- | :--- |
+| `mise run mcp:start` | Server / Local | Run the Streamable HTTP MCP server in the foreground on `127.0.0.1:8787` |
+| `mise run mcp:install` | Server (`mac-mini`) | Write and load `~/Library/LaunchAgents/com.user.world-library-mcp.plist` and verify `/health` |
+| `mise run mcp:uninstall` | Server (`mac-mini`) | Unload and remove `com.user.world-library-mcp` from `launchd` |
+| `mise run mcp:restart` | Server (`mac-mini`) | Restart `com.user.world-library-mcp` and verify local `/health` |
+| `mise run mcp:status` | Server (`mac-mini`) | Show `launchd` service state and local `/health` |
+| `mise run mcp:logs` | Server (`mac-mini`) | Show the last 50 lines of `~/Library/Logs/world-library-mcp.{out,err}.log` |
+| `mise run mcp:health` | Client / Server | Check `GET /health` against `https://books-mcp.nathanvale.com` (or `WORLD_LIBRARY_MCP_URL`) |
+| `mise run mcp:verify` | Client / Server | Verify `/health` (`200`), unauthenticated `/mcp` (`401`), and authenticated `tools/list` (`200`) |
+| `mise run index:start` | Server (`mac-mini`) | Start the `elasticsearch` Docker container and wait for `_cluster/health` |
+| `mise run index:restart` | Server (`mac-mini`) | Restart the `elasticsearch` Docker container and wait for `_cluster/health` |
+| `mise run index:health` | Server (`mac-mini`) | Query Elasticsearch `_cluster/health` on `127.0.0.1:9200` |
+| `mise run index:count` | Server (`mac-mini`) | Show total record count and per-shard breakdown for `aarecords__*` |
 
 ### Secrets via `credentials` (preferred over `.env`)
 
@@ -60,20 +79,25 @@ Prefer injecting `WORLD_LIBRARY_API_KEY` and `WORLD_LIBRARY_MCP_KEY` at runtime 
 /usr/local/bin/credentials exec --label <secret-label> --program /opt/homebrew/bin/mise -- run mcp:verify
 ```
 
-`mise.toml` pins the exact `bun` runtime (`1.4.5`) with zero-trust config; `.config/mise.toml` provides the `mcp:start`, `mcp:health`, `mcp:verify`, and `mcp:restart` tasks.
-
 ### Server setup (`mac-mini`)
 
-1. **Runtime & code:** Install pinned Bun via `mise install` and dependencies via `bun install --frozen-lockfile`.
-2. **Non-secret config:** Set `WORLD_LIBRARY_INDEX_URL`, `WORLD_LIBRARY_INDEX_NAME`, `WORLD_LIBRARY_MCP_HOST=127.0.0.1`, `WORLD_LIBRARY_MCP_PORT=8787`, `WORLD_LIBRARY_MCP_URL=https://books-mcp.nathanvale.com/mcp`, and `WORLD_LIBRARY_DOWNLOAD_DIR=/Users/server/Downloads/world-library`.
-3. **Secrets:** Inject `WORLD_LIBRARY_API_KEY` and `WORLD_LIBRARY_MCP_KEY` via `/usr/local/bin/credentials exec` (or temporarily in a `chmod 600` `.env` file while migrating).
-4. **Always-on service:** Run under `launchd` (`com.user.world-library-mcp`) executing `bun run scripts/mcp-server.ts --host 127.0.0.1 --port 8787`, and point your Cloudflare Tunnel public hostname (`books-mcp.nathanvale.com`) to `http://127.0.0.1:8787`.
-5. **Restart & verify on the server:**
+Three services back `the-world-library` on `mac-mini`:
+
+1. **Catalog index (Elasticsearch):** Runs via Docker Compose in `~/code/annas-archive-outer/annas-archive` (override `WORLD_LIBRARY_ES_COMPOSE_DIR` if moved), storing index data on `/Volumes/LibraryData/allthethings-elastic-data` and listening on `http://127.0.0.1:9200`. Manage with `mise run index:start`, `mise run index:restart`, `mise run index:health`, and `mise run index:count`.
+2. **MCP server (`com.user.world-library-mcp`):** Always-on `launchd` user agent running `scripts/mcp-server.ts --host 127.0.0.1 --port 8787`.
+   - Install pinned Bun and dependencies: `mise install && bun install --frozen-lockfile`.
+   - Configure non-secret values (`WORLD_LIBRARY_INDEX_URL`, `WORLD_LIBRARY_INDEX_NAME`, `WORLD_LIBRARY_MCP_URL=https://books-mcp.nathanvale.com/mcp`, `WORLD_LIBRARY_DOWNLOAD_DIR=/Users/server/Downloads/world-library`) and secrets (`WORLD_LIBRARY_API_KEY`, `WORLD_LIBRARY_MCP_KEY` via `/usr/local/bin/credentials` once installed on `mac-mini`, or a `chmod 600` `.env` file in the meantime).
+   - Install, restart, inspect, or remove the `launchd` service:
 
 ```sh
+mise run mcp:install
+mise run mcp:status
 mise run mcp:restart
-mise run mcp:health
+mise run mcp:logs
+mise run mcp:uninstall
 ```
+
+3. **Cloudflare Tunnel (`com.user.ovis-cloudflare`):** Shared host-level `launchd` tunnel managed outside this repo; routes public HTTPS traffic for `https://books-mcp.nathanvale.com` to `http://127.0.0.1:8787`.
 
 ### Client setup (MacBook / any agent harness)
 
