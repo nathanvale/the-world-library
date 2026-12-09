@@ -1,0 +1,101 @@
+# Set up `the-world-library` on a new machine
+
+This guide walks you through setting up `the-world-library` as a client on a workstation or as the MCP server on `mac-mini`.
+
+## Prerequisites
+
+Install these tools on the machine before you start:
+
+- `mise` (version `2026.11.13` or newer) to install the pinned `bun` runtime (`1.4.5`).
+- `git` to clone the repository.
+- Docker (server host only) to run the Elasticsearch catalog container.
+
+## Install `credentials` on a new machine (manual)
+
+`the-world-library` prefers `/usr/local/bin/credentials` from `agent-credentials` over plaintext `.env` files. Because `agent-credentials` enforces a root-owned trust anchor, `mise` does not install it automatically. Complete these manual steps on any machine that needs secret injection:
+
+1. Clone `nathanvale/agent-credentials` onto the machine.
+2. Build and install the root-owned binary and wrapper by following `docs/trust-anchor.md` in `agent-credentials`.
+3. Confirm that `/usr/local/bin/credentials` exists and is owned by `root:wheel`.
+4. Add policy access rules for `WORLD_LIBRARY_MCP_KEY` (clients and server) and `WORLD_LIBRARY_API_KEY` (server and direct CLI downloads).
+
+If you only need a thin MCP client in Antigravity, you can skip this section and put the Bearer header directly in `~/.gemini/config/mcp_config.json`.
+
+## Set up a client machine
+
+Use these steps to connect a workstation to the remote MCP server at `https://books-mcp.nathanvale.com/mcp`.
+
+1. Clone the repository and install its toolchain:
+
+```sh
+git clone https://github.com/nathanvale/the-world-library.git
+cd the-world-library
+mise install
+bun install --frozen-lockfile
+```
+
+2. Configure your agent harness:
+   - For Claude Code, VS Code, or Cursor, keep the committed `.mcp.json` at the repository root and inject `WORLD_LIBRARY_MCP_KEY` at launch.
+   - For Antigravity, add the `the-world-library` entry to `~/.gemini/config/mcp_config.json` with `url` set to `https://books-mcp.nathanvale.com/mcp` and `headers.Authorization` set to `Bearer <key>`.
+   - After you edit `~/.gemini/config/mcp_config.json`, restart Antigravity so active sessions load the new entry.
+
+3. Verify the remote server from the repository root:
+
+```sh
+mise run mcp:health
+/usr/local/bin/credentials exec --label <mcp-key-label> --program /opt/homebrew/bin/mise -- run mcp:verify
+```
+
+`mise run mcp:health` prints `{"ok":true,"service":"the-world-library-mcp","version":"0.1.0"}`. `mise run mcp:verify` confirms HTTP `200` on `/health`, HTTP `401` on an unauthenticated `POST /mcp`, and HTTP `200` with all five tools on an authenticated `tools/list` request.
+
+## Set up the server host (`mac-mini`)
+
+Use these steps to run the Elasticsearch catalog and the `launchd` MCP server on `mac-mini`.
+
+1. Clone the repository and install its toolchain:
+
+```sh
+git clone https://github.com/nathanvale/the-world-library.git
+cd the-world-library
+mise install
+bun install --frozen-lockfile
+```
+
+2. Mount the external catalog volume at `/Volumes/LibraryData` and start Elasticsearch:
+
+```sh
+mise run index:start
+mise run index:health
+```
+
+`mise run index:start` starts the `elasticsearch` container in `~/code/annas-archive-outer/annas-archive` (override with `WORLD_LIBRARY_ES_COMPOSE_DIR`) and waits until `http://127.0.0.1:9200/_cluster/health` responds.
+
+3. Provide the server environment:
+   - Set non-secret values: `WORLD_LIBRARY_INDEX_URL=http://127.0.0.1:9200`, `WORLD_LIBRARY_INDEX_NAME=aarecords__*`, `WORLD_LIBRARY_MCP_HOST=127.0.0.1`, `WORLD_LIBRARY_MCP_PORT=8787`, `WORLD_LIBRARY_MCP_URL=https://books-mcp.nathanvale.com/mcp`, and `WORLD_LIBRARY_DOWNLOAD_DIR=/Users/server/Downloads/world-library`.
+   - Inject `WORLD_LIBRARY_API_KEY` and `WORLD_LIBRARY_MCP_KEY` through `/usr/local/bin/credentials` once installed on `mac-mini`. Until you complete that migration, place them in a `chmod 600` `.env` file in the repository root.
+
+4. Install and start the `launchd` user agent (`com.user.world-library-mcp`):
+
+```sh
+mise run mcp:install
+mise run mcp:status
+```
+
+`mise run mcp:install` writes `~/Library/LaunchAgents/com.user.world-library-mcp.plist`, loads it into `gui/$(id -u)`, and checks `http://127.0.0.1:8787/health`. To remove the service later, run `mise run mcp:uninstall`.
+
+5. Confirm that the host-level Cloudflare Tunnel (`com.user.ovis-cloudflare`, managed outside this repository) routes `https://books-mcp.nathanvale.com` to `http://127.0.0.1:8787`.
+
+6. Verify the public endpoint:
+
+```sh
+mise run mcp:health
+```
+
+## Change the MCP domain or Bearer key
+
+Follow these steps when you rename the Cloudflare hostname or rotate `WORLD_LIBRARY_MCP_KEY`:
+
+1. Update the Cloudflare Tunnel hostname on `mac-mini`.
+2. Update `WORLD_LIBRARY_MCP_URL` or the rotated secret on `mac-mini`, then run `mise run mcp:restart`.
+3. Update `~/.gemini/config/mcp_config.json` on each Antigravity client and restart Antigravity.
+4. Run `mise run mcp:verify` from a client machine to confirm `/health`, `401` rejection, and authenticated `tools/list`.

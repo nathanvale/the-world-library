@@ -48,73 +48,26 @@ cp .env.example .env
 - `WORLD_LIBRARY_API_KEY` - Membership Key sent only to `/dyn/api/fast_download.json` (never accepted on argv, never sent to Download Servers, and redacted from all output and errors).
 - `WORLD_LIBRARY_STATE_DIR` - Optional override for the local state folder used by `download` and `pending`.
 
-## MCP setup (server and client)
+## MCP setup and `mise` tasks
 
-The setup splits into two halves: the always-on stack on `mac-mini` (Elasticsearch + Streamable HTTP MCP server + Cloudflare Tunnel) and thin HTTP client configs on any machine.
+Follow [docs/setup.md](docs/setup.md) for step-by-step setup on a new client machine, on `mac-mini`, or when installing the root-owned `credentials` binary.
 
-### `mise` tasks (`.config/mise.toml`)
+Root `mise.toml` pins `bun = "1.4.5"` with zero-trust rules enforced by `scripts/check-toolchain.ts`. Operational tasks live in `.config/mise.toml` and load automatically from the repository root:
 
-Root `mise.toml` pins `bun = "1.4.5"` (zero-trust, enforced by `scripts/check-toolchain.ts`). All operational tasks live in `.config/mise.toml` and load automatically when you run `mise run <task>` from the repo root:
-
-| Task | Where | Purpose |
+| Task | Host | Purpose |
 | :--- | :--- | :--- |
-| `mise run mcp:start` | Server / Local | Run the Streamable HTTP MCP server in the foreground on `127.0.0.1:8787` |
-| `mise run mcp:install` | Server (`mac-mini`) | Write and load `~/Library/LaunchAgents/com.user.world-library-mcp.plist` and verify `/health` |
+| `mise run mcp:start` | Server or local | Run the Streamable HTTP MCP server in the foreground on `127.0.0.1:8787` |
+| `mise run mcp:install` | Server (`mac-mini`) | Write and load `~/Library/LaunchAgents/com.user.world-library-mcp.plist` and check `/health` |
 | `mise run mcp:uninstall` | Server (`mac-mini`) | Unload and remove `com.user.world-library-mcp` from `launchd` |
-| `mise run mcp:restart` | Server (`mac-mini`) | Restart `com.user.world-library-mcp` and verify local `/health` |
-| `mise run mcp:status` | Server (`mac-mini`) | Show `launchd` service state and local `/health` |
-| `mise run mcp:logs` | Server (`mac-mini`) | Show the last 50 lines of `~/Library/Logs/world-library-mcp.{out,err}.log` |
-| `mise run mcp:health` | Client / Server | Check `GET /health` against `https://books-mcp.nathanvale.com` (or `WORLD_LIBRARY_MCP_URL`) |
-| `mise run mcp:verify` | Client / Server | Verify `/health` (`200`), unauthenticated `/mcp` (`401`), and authenticated `tools/list` (`200`) |
-| `mise run index:start` | Server (`mac-mini`) | Start the `elasticsearch` Docker container and wait for `_cluster/health` |
-| `mise run index:restart` | Server (`mac-mini`) | Restart the `elasticsearch` Docker container and wait for `_cluster/health` |
-| `mise run index:health` | Server (`mac-mini`) | Query Elasticsearch `_cluster/health` on `127.0.0.1:9200` |
-| `mise run index:count` | Server (`mac-mini`) | Show total record count and per-shard breakdown for `aarecords__*` |
-
-### Secrets via `credentials` (preferred over `.env`)
-
-Prefer injecting `WORLD_LIBRARY_API_KEY` and `WORLD_LIBRARY_MCP_KEY` at runtime through `/usr/local/bin/credentials` (from `agent-credentials`) instead of storing plaintext keys in `.env`:
-
-```sh
-/usr/local/bin/credentials exec --label <secret-label> --program /opt/homebrew/bin/mise -- run mcp:verify
-```
-
-### Server setup (`mac-mini`)
-
-Three services back `the-world-library` on `mac-mini`:
-
-1. **Catalog index (Elasticsearch):** Runs via Docker Compose in `~/code/annas-archive-outer/annas-archive` (override `WORLD_LIBRARY_ES_COMPOSE_DIR` if moved), storing index data on `/Volumes/LibraryData/allthethings-elastic-data` and listening on `http://127.0.0.1:9200`. Manage with `mise run index:start`, `mise run index:restart`, `mise run index:health`, and `mise run index:count`.
-2. **MCP server (`com.user.world-library-mcp`):** Always-on `launchd` user agent running `scripts/mcp-server.ts --host 127.0.0.1 --port 8787`.
-   - Install pinned Bun and dependencies: `mise install && bun install --frozen-lockfile`.
-   - Configure non-secret values (`WORLD_LIBRARY_INDEX_URL`, `WORLD_LIBRARY_INDEX_NAME`, `WORLD_LIBRARY_MCP_URL=https://books-mcp.nathanvale.com/mcp`, `WORLD_LIBRARY_DOWNLOAD_DIR=/Users/server/Downloads/world-library`) and secrets (`WORLD_LIBRARY_API_KEY`, `WORLD_LIBRARY_MCP_KEY` via `/usr/local/bin/credentials` once installed on `mac-mini`, or a `chmod 600` `.env` file in the meantime).
-   - Install, restart, inspect, or remove the `launchd` service:
-
-```sh
-mise run mcp:install
-mise run mcp:status
-mise run mcp:restart
-mise run mcp:logs
-mise run mcp:uninstall
-```
-
-3. **Cloudflare Tunnel (`com.user.ovis-cloudflare`):** Shared host-level `launchd` tunnel managed outside this repo; routes public HTTPS traffic for `https://books-mcp.nathanvale.com` to `http://127.0.0.1:8787`.
-
-### Client setup (MacBook / any agent harness)
-
-- **Claude Code / VS Code / Cursor:** Uses the committed `.mcp.json` at the repo root (`${WORLD_LIBRARY_MCP_URL:-https://books-mcp.nathanvale.com/mcp}` + `Authorization: Bearer ${WORLD_LIBRARY_MCP_KEY}`).
-- **Antigravity:** Register the single remote HTTP entry in `~/.gemini/config/mcp_config.json` with `url: "https://books-mcp.nathanvale.com/mcp"` and `headers.Authorization`. After editing `mcp_config.json`, restart Antigravity so the session reloads the updated URL.
-- **Verify from any client:**
-
-```sh
-mise run mcp:health
-/usr/local/bin/credentials exec --label <mcp-key-label> --program /opt/homebrew/bin/mise -- run mcp:verify
-```
-
-### Changing the domain or Bearer key
-
-1. Update the Cloudflare Tunnel hostname and `WORLD_LIBRARY_MCP_URL` (or secret in `agent-credentials`) on `mac-mini`, then run `mise run mcp:restart`.
-2. Update client config (`~/.gemini/config/mcp_config.json` for Antigravity; env or `.mcp.json` defaults for other harnesses) and restart Antigravity.
-3. Run `mise run mcp:verify` to confirm `/health` (`200`), unauthenticated `/mcp` (`401`), and authenticated `tools/list` (`200`).
+| `mise run mcp:restart` | Server (`mac-mini`) | Restart `com.user.world-library-mcp` and check local `/health` |
+| `mise run mcp:status` | Server (`mac-mini`) | Print `launchd` status and local `/health` |
+| `mise run mcp:logs` | Server (`mac-mini`) | Print the last 50 lines of `~/Library/Logs/world-library-mcp.{out,err}.log` |
+| `mise run mcp:health` | Client or server | Check `GET /health` against `https://books-mcp.nathanvale.com` |
+| `mise run mcp:verify` | Client or server | Check `/health` (`200`), unauthenticated `/mcp` (`401`), and authenticated `tools/list` (`200`) |
+| `mise run index:start` | Server (`mac-mini`) | Start the `elasticsearch` container and wait for `_cluster/health` |
+| `mise run index:restart` | Server (`mac-mini`) | Restart the `elasticsearch` container and wait for `_cluster/health` |
+| `mise run index:health` | Server (`mac-mini`) | Print Elasticsearch `_cluster/health` from `127.0.0.1:9200` |
+| `mise run index:count` | Server (`mac-mini`) | Print total record count and per-shard breakdown for `aarecords__*` |
 
 ## Adding a command
 
