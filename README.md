@@ -41,7 +41,7 @@ cp .env.example .env
 - `WORLD_LIBRARY_INDEX_NAME` - Elasticsearch index pattern to query (default `aarecords__*`).
 - `WORLD_LIBRARY_MCP_HOST` - Bind host for Streamable HTTP MCP server (default `127.0.0.1`).
 - `WORLD_LIBRARY_MCP_PORT` - Bind port for Streamable HTTP MCP server (default `8787`).
-- `WORLD_LIBRARY_MCP_URL` - Remote Streamable HTTP MCP endpoint used by `.mcp.json` (default `https://library.myagentdojo.com/mcp`).
+- `WORLD_LIBRARY_MCP_URL` - Remote Streamable HTTP MCP endpoint used by `.mcp.json` (default `https://books-mcp.nathanvale.com/mcp`).
 - `WORLD_LIBRARY_MCP_KEY` - Optional Bearer key required on `POST /mcp` (`Authorization: Bearer <key>`) when set in the server environment (`GET /health` remains open).
 - `WORLD_LIBRARY_DOWNLOAD_DIR` - Required directory confining MCP `download_library_file` writes (relative filenames and subpaths resolve inside it; traversal and symlinks outside it are refused).
 - `WORLD_LIBRARY_BASE_URL` - Library Host base `http://` or `https://` URL (overridable via `--base-url`).
