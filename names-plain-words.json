@@ -29,6 +29,11 @@
       "reason": "Plain English verb for removing an uncommitted temporary file"
     },
     {
+      "word": "domain",
+      "reason": "Fixed filename convention for agent skill domain doc rules (docs/agents/domain.md)",
+      "approved": "setup-matt-pocock-skills: fixed docs/agents/ filename required by installed engineering skills"
+    },
+    {
       "word": "env",
       "reason": "Standard convention for environment variable files (.env, .env.example)"
     },
@@ -95,6 +100,16 @@
     {
       "word": "station",
       "reason": "General agent-cli-kernel term for a declared command outcome"
+    },
+    {
+      "word": "tracker",
+      "reason": "Fixed filename convention for agent skill issue tracker config (docs/agents/issue-tracker.md)",
+      "approved": "setup-matt-pocock-skills: fixed docs/agents/ filename required by installed engineering skills"
+    },
+    {
+      "word": "triage",
+      "reason": "Fixed filename convention for agent skill triage label mapping (docs/agents/triage-labels.md)",
+      "approved": "setup-matt-pocock-skills: fixed docs/agents/ filename required by installed engineering skills"
     },
     {
       "word": "word",
