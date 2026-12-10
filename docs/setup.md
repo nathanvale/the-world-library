@@ -68,10 +68,10 @@ mise run index:start
 mise run index:health
 ```
 
-`mise run index:start` starts the `elasticsearch` container in `~/code/annas-archive-outer/annas-archive` (override with `WORLD_LIBRARY_ES_COMPOSE_DIR`) and waits until `http://127.0.0.1:9200/_cluster/health` responds.
+`mise run index:start` checks that `/Volumes/LibraryData` is mounted, starts this repository's `compose.yaml` `elasticsearch` service (`ES_NODE_PROCESSORS=6`), and waits until `http://127.0.0.1:9200/_cluster/health` responds.
 
 3. Provide the server environment:
-   - Set non-secret values: `WORLD_LIBRARY_INDEX_URL=http://127.0.0.1:9200`, `WORLD_LIBRARY_INDEX_NAME=aarecords__*`, `WORLD_LIBRARY_MCP_HOST=127.0.0.1`, `WORLD_LIBRARY_MCP_PORT=8787`, `WORLD_LIBRARY_MCP_URL=https://books-mcp.nathanvale.com/mcp`, and `WORLD_LIBRARY_DOWNLOAD_DIR=/Users/server/Downloads/world-library`.
+   - Set non-secret values: `WORLD_LIBRARY_INDEX_URL=http://127.0.0.1:9200`, `WORLD_LIBRARY_INDEX_NAME=aarecords__*`, `WORLD_LIBRARY_MCP_HOST=127.0.0.1`, `WORLD_LIBRARY_MCP_PORT=8787`, `WORLD_LIBRARY_MCP_URL=https://books-mcp.nathanvale.com/mcp`, and `WORLD_LIBRARY_DOWNLOAD_DIR=/Volumes/LibraryData/books`.
    - Inject `WORLD_LIBRARY_API_KEY` and `WORLD_LIBRARY_MCP_KEY` through `/usr/local/bin/credentials` once installed on `mac-mini`. Until you complete that migration, place them in a `chmod 600` `.env` file in the repository root.
 
 4. Install and start the `launchd` user agent (`com.user.world-library-mcp`):
@@ -83,7 +83,7 @@ mise run mcp:status
 
 `mise run mcp:install` writes `~/Library/LaunchAgents/com.user.world-library-mcp.plist`, loads it into `gui/$(id -u)`, and checks `http://127.0.0.1:8787/health`. To remove the service later, run `mise run mcp:uninstall`.
 
-5. Confirm that the host-level Cloudflare Tunnel (`com.user.ovis-cloudflare`, managed outside this repository) routes `https://books-mcp.nathanvale.com` to `http://127.0.0.1:8787`.
+5. Confirm that the host-level Cloudflare Tunnel (`com.user.mac-mini-cloudflared`, `~/.cloudflared/mac-mini.yml`, managed outside this repository) routes `https://books-mcp.nathanvale.com` to `http://127.0.0.1:8787`.
 
 6. Verify the public endpoint:
 

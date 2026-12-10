@@ -1,6 +1,11 @@
 {
   "words": [
     {
+      "word": "adr",
+      "reason": "Standard directory name for Architecture Decision Records (docs/adr/)",
+      "approved": "setup-matt-pocock-skills: fixed docs/adr/ directory required by domain-modeling"
+    },
+    {
       "word": "argument",
       "reason": "General CLI term for positional arguments"
     },
@@ -21,12 +26,22 @@
       "reason": "Plain English verb for atomically committing a staged file"
     },
     {
+      "word": "compose",
+      "reason": "Standard Docker Compose specification filename (compose.yaml)",
+      "approved": "ADR catalog-index-mcp-server: single-repo deployment unit owns compose.yaml"
+    },
+    {
       "word": "create",
       "reason": "Plain English factory verb"
     },
     {
       "word": "discard",
       "reason": "Plain English verb for removing an uncommitted temporary file"
+    },
+    {
+      "word": "docker",
+      "reason": "Standard container build directory name (docker/)",
+      "approved": "ADR catalog-index-mcp-server: single-repo deployment unit owns docker/catalog-index.Dockerfile"
     },
     {
       "word": "domain",

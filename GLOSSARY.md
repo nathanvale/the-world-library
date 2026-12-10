@@ -90,4 +90,12 @@ _Avoid_: Cursor, skip
 The Streamable HTTP Model Context Protocol server exposing Catalog Search, Catalog Record lookup, Pending Download inspection, Fast Download Link resolution, Library File downloads, and signed file delivery. See also **Catalog Search**, **Catalog Record**, **Pending Download**, **Fast Download Link**, **Library File**.
 _Avoid_: Tool bridge, proxy
 
+**Library Archive**:
+The permanent directory on the server host where verified Library Files are kept so repeated requests do not spend Account Quota twice. See also **Library File**, **Account Quota**, **Destination Path**.
+_Avoid_: Cache, temp-store
+
+**Signed Download Link**:
+The short-lived HMAC-signed HTTPS URL returned by the MCP Server that delivers a Library File as a browser attachment download. See also **MCP Server**, **Library File**.
+_Avoid_: Temp URL, presigned blob
+
 ## Words that need a qualifier

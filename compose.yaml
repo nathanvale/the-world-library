@@ -1,0 +1,50 @@
+services:
+  elasticsearch:
+    container_name: world-library-elasticsearch
+    build:
+      context: .
+      dockerfile: docker/catalog-index.Dockerfile
+    ports:
+      - "${WORLD_LIBRARY_ES_PORT_BIND:-127.0.0.1:9200}:9200"
+    environment:
+      - "ES_PORT=9200"
+      - "ES_SETTING_TRANSPORT_PORT=9300"
+      - "ES_SETTING_DISCOVERY_TYPE=single-node"
+      - "ES_SETTING_BOOTSTRAP_MEMORY__LOCK=true"
+      - "ES_SETTING_XPACK_SECURITY_ENABLED=false"
+      - "ES_SETTING_THREAD__POOL_SEARCH_QUEUE__SIZE=1000"
+      - "ES_SETTING_NODE_PROCESSORS=${ES_NODE_PROCESSORS:-6}"
+      - "ES_SETTING_CLUSTER_ROUTING_ALLOCATION_NODE__CONCURRENT__INCOMING__RECOVERIES=100"
+      - "ES_SETTING_CLUSTER_ROUTING_ALLOCATION_NODE__CONCURRENT__OUTGOING__RECOVERIES=100"
+      - "ES_SETTING_CLUSTER_ROUTING_ALLOCATION_NODE__INITIAL__PRIMARIES__RECOVERIES=100"
+      - "ES_JAVA_OPTS=${ES_JAVA_OPTS:--Xms12g -Xmx12g}"
+      - "cluster.routing.allocation.disk.threshold_enabled=false"
+    deploy:
+      resources:
+        limits:
+          memory: "${ES_MEMORY_LIMIT:-20G}"
+    cap_add:
+      - IPC_LOCK
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      nproc: 65535
+      nofile:
+        soft: 65535
+        hard: 65535
+    volumes:
+      - "${WORLD_LIBRARY_DATA_DIR:-/Volumes/LibraryData/allthethings-elastic-data}:/usr/share/elasticsearch/data"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "curl -fsS http://127.0.0.1:9200/_cluster/health || exit 1",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 30s
+    logging:
+      driver: "local"
+    restart: unless-stopped

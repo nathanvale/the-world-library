@@ -158,30 +158,34 @@ curl -fsS "$BASE/_cat/indices/$PATTERN?v&s=index"
 """
 
 [tasks."index:start"]
-description = "Start the Elasticsearch Docker container on mac-mini and wait for health"
+description = "Start this repo's Elasticsearch container (verifying external volume mount first)"
 run = """
 set -eu
-COMPOSE_DIR="${WORLD_LIBRARY_ES_COMPOSE_DIR:-$HOME/code/annas-archive-outer/annas-archive}"
-cd "$COMPOSE_DIR"
-docker compose up -d elasticsearch
-for _ in $(seq 1 30); do
-  if curl -fsS "${WORLD_LIBRARY_INDEX_URL:-http://127.0.0.1:9200}/_cluster/health" >/dev/null 2>&1; then
-    curl -fsS "${WORLD_LIBRARY_INDEX_URL:-http://127.0.0.1:9200}/_cluster/health"
-    echo ""
-    exit 0
-  fi
-  sleep 2
-done
-echo "Elasticsearch did not become healthy in time" >&2
-exit 1
+DATA_DIR="${WORLD_LIBRARY_DATA_DIR:-/Volumes/LibraryData/allthethings-elastic-data}"
+VOLUME_ROOT="$(printf '%s' "$DATA_DIR" | cut -d/ -f1-3)"
+if [ "$VOLUME_ROOT" = "/Volumes/LibraryData" ] && ! mount | grep -q " on /Volumes/LibraryData "; then
+  echo "Refusing to start: /Volumes/LibraryData is not mounted." >&2
+  exit 1
+fi
+docker compose up -d --wait elasticsearch
+curl -fsS "${WORLD_LIBRARY_INDEX_URL:-http://127.0.0.1:9200}/_cluster/health"
+echo ""
 """
 
+[tasks."index:stop"]
+description = "Stop this repo's Elasticsearch container cleanly"
+run = "docker compose stop elasticsearch"
+
 [tasks."index:restart"]
-description = "Restart the Elasticsearch Docker container on mac-mini and wait for health"
+description = "Restart this repo's Elasticsearch container and wait for health"
 run = """
 set -eu
-COMPOSE_DIR="${WORLD_LIBRARY_ES_COMPOSE_DIR:-$HOME/code/annas-archive-outer/annas-archive}"
-cd "$COMPOSE_DIR"
+DATA_DIR="${WORLD_LIBRARY_DATA_DIR:-/Volumes/LibraryData/allthethings-elastic-data}"
+VOLUME_ROOT="$(printf '%s' "$DATA_DIR" | cut -d/ -f1-3)"
+if [ "$VOLUME_ROOT" = "/Volumes/LibraryData" ] && ! mount | grep -q " on /Volumes/LibraryData "; then
+  echo "Refusing to restart: /Volumes/LibraryData is not mounted." >&2
+  exit 1
+fi
 docker compose restart elasticsearch
 for _ in $(seq 1 30); do
   if curl -fsS "${WORLD_LIBRARY_INDEX_URL:-http://127.0.0.1:9200}/_cluster/health" >/dev/null 2>&1; then
