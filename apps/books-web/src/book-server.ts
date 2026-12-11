@@ -6,14 +6,6 @@ import {
   startAgentChat,
 } from "./agent-chat.server";
 import { isRecord } from "./book-card";
-import {
-  bookEngineSettingsFromEnvironment,
-  createBookEngine,
-} from "./book-engine.server";
-
-function engine() {
-  return createBookEngine(bookEngineSettingsFromEnvironment());
-}
 
 function sessionOf(input: unknown): string {
   if (typeof input !== "string" || input.length > 64) {
@@ -44,17 +36,3 @@ export const sendToChat = createServerFn({ method: "POST" })
     return { session, text };
   })
   .handler(({ data }) => sendToAgentChat(data.session, data.text));
-
-export const downloadBook = createServerFn({ method: "POST" })
-  .validator((input: unknown) => {
-    const md5 = isRecord(input) ? input.md5 : undefined;
-    const out = isRecord(input) ? input.out : undefined;
-    if (typeof md5 !== "string" || !/^[0-9a-f]{32}$/i.test(md5)) {
-      throw new Error("This book has no downloadable file");
-    }
-    if (typeof out !== "string" || !/^books-web-[a-z0-9.-]+$/.test(out)) {
-      throw new Error("Unexpected download file name");
-    }
-    return { md5, out };
-  })
-  .handler(({ data }) => engine().download(data.md5, data.out));

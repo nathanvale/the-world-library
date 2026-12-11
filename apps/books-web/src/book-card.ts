@@ -96,3 +96,8 @@ export function downloadFileName(book: BookCard): string {
   const format = book.format ?? "bin";
   return `books-web-${stem || "book"}-${(book.md5 ?? book.id).slice(0, 8)}.${format}`;
 }
+
+export function bookFileRoute(book: BookCard, as: "read" | "save"): string {
+  const name = encodeURIComponent(downloadFileName(book));
+  return `/books/${book.md5 ?? ""}?name=${name}&as=${as}`;
+}

@@ -1,7 +1,7 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import type { BookCard } from "../book-card";
-import { BookView, useBookDownloads } from "../book-card-view";
+import { BookView } from "../book-card-view";
 import { readChats, readChat, sendToChat, startChat } from "../book-server";
 import {
   type ChatMessage,
@@ -35,7 +35,6 @@ function BooksChat() {
   const [busy, setBusy] = useState(false);
   const [sideOpen, setSideOpen] = useState(false);
   const [openBook, setOpenBook] = useState<BookCard | undefined>(undefined);
-  const downloads = useBookDownloads();
 
   const active =
     conversations.find((conversation) => conversation.id === activeId) ??
@@ -233,7 +232,6 @@ function BooksChat() {
           conversation={active}
           busy={busy}
           draft={draft}
-          downloads={downloads}
           onDraft={setDraft}
           onSend={send}
           onOpen={setOpenBook}
@@ -249,8 +247,8 @@ function BooksChat() {
             <span className="flex-1" />
             <span>Live catalog</span>
           </header>
-          <div className="min-h-0 flex-1 overflow-y-auto">
-            <BookView book={openBook} downloads={downloads} />
+          <div className="min-h-0 flex-1">
+            <BookView book={openBook} />
           </div>
         </aside>
       </div>

@@ -1,13 +1,12 @@
 import type { FormEvent } from "react";
 import type { BookCard } from "./book-card";
-import { type BookDownloads, BookCardView } from "./book-card-view";
+import { BookCardView } from "./book-card-view";
 import type { ChatMessage, Conversation } from "./chat-thread";
 
 type ThreadProps = {
   readonly conversation: Conversation;
   readonly busy: boolean;
   readonly draft: string;
-  readonly downloads: BookDownloads;
   readonly onDraft: (text: string) => void;
   readonly onSend: (event: FormEvent) => void;
   readonly onOpen: (book: BookCard) => void;
@@ -15,11 +14,9 @@ type ThreadProps = {
 
 function ThreadMessage({
   message,
-  downloads,
   onOpen,
 }: {
   readonly message: ChatMessage;
-  readonly downloads: BookDownloads;
   readonly onOpen: (book: BookCard) => void;
 }) {
   if (message.kind === "asked") {
@@ -54,12 +51,7 @@ function ThreadMessage({
       </p>
       <ul className="flex flex-col">
         {search.books.map((book) => (
-          <BookCardView
-            key={book.id}
-            book={book}
-            downloads={downloads}
-            onOpen={onOpen}
-          />
+          <BookCardView key={book.id} book={book} onOpen={onOpen} />
         ))}
       </ul>
     </div>
@@ -97,7 +89,6 @@ export function ChatThreadView(props: ThreadProps) {
           <ThreadMessage
             key={message.id}
             message={message}
-            downloads={props.downloads}
             onOpen={props.onOpen}
           />
         ))}

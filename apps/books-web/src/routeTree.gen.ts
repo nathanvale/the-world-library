@@ -4,33 +4,43 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as BooksMd5RouteImport } from './routes/books.$md5'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BooksMd5Route = BooksMd5RouteImport.update({
+  id: '/books/$md5',
+  path: '/books/$md5',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/books/$md5': typeof BooksMd5Route
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/books/$md5': typeof BooksMd5Route
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/books/$md5': typeof BooksMd5Route
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/books/$md5'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/books/$md5'
+  id: '__root__' | '/' | '/books/$md5'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  BooksMd5Route: typeof BooksMd5Route
 }
 
 declare module '@tanstack/react-router' {
@@ -42,11 +52,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/books/$md5': {
+      id: '/books/$md5'
+      path: '/books/$md5'
+      fullPath: '/books/$md5'
+      preLoaderRoute: typeof BooksMd5RouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  BooksMd5Route: BooksMd5Route,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

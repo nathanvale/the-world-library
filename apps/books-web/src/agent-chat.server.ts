@@ -1,9 +1,10 @@
-import { homedir } from "node:os";
 import { mkdir, stat } from "node:fs/promises";
-import { isAbsolute, join } from "node:path";
+import { homedir } from "node:os";
+import { join } from "node:path";
 import { isRecord } from "./book-card";
 import { readerMessage, transcriptMessages } from "./agent-transcript";
 import type { ChatMessage } from "./chat-thread";
+import { booksWebState } from "./state-folder.server";
 
 type AgentState = "starting" | "idle" | "working" | "blocked" | "ended";
 
@@ -23,11 +24,7 @@ const sessionPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 function stateFolder(): string {
-  const xdgState = process.env.XDG_STATE_HOME ?? "";
-  const stateHome = isAbsolute(xdgState)
-    ? xdgState
-    : join(homedir(), ".local/state");
-  return join(stateHome, "nathanvale.com/books-web/chats");
+  return join(booksWebState(), "chats");
 }
 
 function agentFolder(): string {
