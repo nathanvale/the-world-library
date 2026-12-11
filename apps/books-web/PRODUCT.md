@@ -6,8 +6,8 @@ Product record for `books.nathanvale.com` (`apps/books-web`). It holds
 product truth only: who it is for, what job it does, and what must stay
 true. Visual decisions live elsewhere.
 
-Status: draft, 11 December 2026. Facts marked _(to confirm)_ are Nathan's
-best guess and wait on Melanie's answers.
+Status: draft, 11 December 2026. Melanie's reading habits come from
+Nathan, 11 December 2026. Facts marked _(to confirm)_ are still guesses.
 
 ## Platform
 
@@ -15,9 +15,11 @@ web
 
 ## Users
 
-- **Melanie (primary).** Nathan's partner, at home, on her phone or
-  laptop. She is a reader, not a technical user _(to confirm)_. She should never see a
-  terminal, a tool name, an MD5 or an error code.
+- **Melanie (primary).** Nathan's partner, at home. She reads in Apple
+  Books on her iPad, so the iPad is the main device; phone and laptop
+  still work. She wears reading glasses. She is a reader, not a technical
+  user _(to confirm)_. She should never see a terminal, a tool name, an
+  MD5 or an error code.
 - **Nathan (operator).** Runs the engine on the Mac mini, holds the
   catalog key, watches quota and cost. He uses the site too, but it is not
   designed around him.
@@ -26,25 +28,26 @@ web
 
 ## Job to be done
 
-When Melanie wants a particular book (or a book about something), she
-wants to describe it in her own words and end up with the right file on
-the device she reads on, without searching sites, judging editions or
-handling files herself.
+When Melanie is curious about a subject, usually psychology or
+something quirky such as hypnosis, she wants to describe it in her own
+words and end up with a good book open in Apple Books on her iPad,
+without searching sites, judging editions or handling files herself.
 
 Two kinds of request, with different success shapes:
 
-- **Known-item search** ("Nigella Express"): success is the right
-  edition, in a format her reader opens, in one or two turns.
-- **Exploratory search** ("something comforting about baking"): success
-  is a short, trustworthy shortlist and one confident pick.
-  _(to confirm: which kind she does more)_
+- **Exploratory search (most of the time):** "a readable book about
+  hypnosis". Success is a short, trustworthy shortlist with a sentence on
+  why each is worth reading, and one confident pick.
+- **Known-item search (sometimes):** a title she has heard of. Success is
+  the right edition, as an epub, in one or two turns.
 
 ## Product Purpose
 
-A household librarian she can talk to. The librarian does the reference
-interview (asks the one question that tells two editions or two books
-apart), searches a 63-million-record catalog, picks the best copy, and
-hands her a file. Success is a book on her device that she is glad she
+A household librarian she can talk to. For a subject, it does what a
+readers' adviser does: asks what kind of read she wants (practical,
+story-led, academic) and suggests a few books. For a title, it asks the
+one question that tells two editions apart. Then it searches a
+63-million-record catalog, picks the best copy, and hands her a file. Success is a book on her device that she is glad she
 asked for, not a long list of results.
 
 Leading measure: **time from first message to saved book**, and how
@@ -67,9 +70,12 @@ household, and answers in plain words. A neighbouring product cannot copy
 - The engine is `books-mcp.nathanvale.com`: a catalog index on an
   external drive plus a verified download through a signed link.
 - Daily download quota: 50 fast downloads.
-- Reading devices and apps: _(to confirm: Kindle, Apple Books, phone,
-  laptop)_. This decides the preferred format (epub or pdf) and whether
-  "send to Kindle" is part of the job.
+- Reading: Apple Books on her iPad. Epub is the preferred format because
+  its text reflows to any size; pdf is a fallback because its text stays
+  small on a tablet. Kindle is not part of the job.
+- The last step on the iPad is getting the file into Apple Books. A
+  download that opens in the browser instead of offering "Open in Books"
+  fails the job _(unproven on her iPad)_.
 
 ## Capabilities and Constraints
 
@@ -94,7 +100,8 @@ Constraints that future work must keep:
 
 Open product decisions:
 
-- Which formats to prefer, and whether to send to Kindle.
+- How the file reaches Apple Books: a download link that hands off to
+  Books, or a step-by-step fallback when it does not.
 - Whether a chat and its books are kept between visits (today a reload
   loses the list).
 - Reading a book inside the site (PDF viewer, EPUB reader) or only
@@ -123,8 +130,8 @@ Open product decisions:
    lists.
 2. **Ask before guessing.** One clarifying question is cheaper than a
    wrong download, which costs quota.
-3. **Her words, her devices.** Formats, wording and errors fit how she
-   reads, not how the catalog is stored.
+3. **Her words, her iPad.** Formats, wording and errors fit how she
+   reads (epub in Apple Books), not how the catalog is stored.
 4. **Safe by construction.** The librarian can only search and fetch
    books; trust comes from what it cannot do.
 5. **Calm when things fail.** Quota, an offline engine or a slow file
@@ -132,5 +139,11 @@ Open product decisions:
 
 ## Accessibility & Inclusion
 
-Phone first: every action works one-handed on a small screen.
-_(to confirm: any reading or vision needs, such as larger text)_.
+- **Text size she controls.** Melanie wears reading glasses. Bigger
+  text helps, and she must be able to change the text size easily, at
+  any time, from inside the site, without browser settings. The layout
+  must hold together at large sizes.
+- **iPad first, by touch.** Every action works by tap on a tablet held in
+  portrait or landscape; phone and laptop still work.
+- **Books she can read comfortably.** Prefer epub over pdf so Apple Books
+  can enlarge the text.
