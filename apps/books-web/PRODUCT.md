@@ -93,6 +93,11 @@ Working today (PR #18, local only):
 - The librarian refuses anything outside the books tools (shell, files,
   web), proven by test.
 
+Decided (Nathan, 11 December 2026): a PDF can be read in the right
+column; an EPUB is never read inside the site but handed to Apple Books.
+An in-site EPUB reader cannot stop script inside a book from running as
+books-web on iPad Safari.
+
 Constraints that future work must keep:
 
 - The catalog key stays on the server, never in the browser.
@@ -109,8 +114,7 @@ Open product decisions:
   both on her iPad before choosing.
 - Whether a chat and its books are kept between visits (today a reload
   loses the list).
-- Reading a book inside the site (PDF viewer, EPUB reader) or only
-  downloading it.
+
 - What she sees when the quota runs out or the Mac mini is off.
 
 ## Brand Commitments

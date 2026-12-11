@@ -60,7 +60,7 @@ function BookReader({ book }: { readonly book: BookCard }) {
   return (
     <p className="px-2">
       {book.format === "epub"
-        ? "Reading EPUB books here is coming. Download opens it in Apple Books."
+        ? "EPUB books open in Apple Books. Tap Download, then Open in Books."
         : "This format cannot be read here. Download it instead."}
     </p>
   );
