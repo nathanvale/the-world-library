@@ -3,6 +3,8 @@
 Date: 2026-12-10
 Status: Accepted
 
+Decision 2's permanent downloads (the Library Archive) moved to the internal disk: see [0002](mcp-server-library-archive.md).
+
 ## Context
 
 `the-world-library` started as a CLI and MCP server that borrowed its Elasticsearch container definition from a separate `annas-archive-outer` checkout on `mac-mini`. That split left the catalog engine outside version control in this repository and kept `ES_NODE_PROCESSORS=1`, throttling search and bulk indexing on a 14-core host.
