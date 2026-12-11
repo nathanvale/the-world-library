@@ -357,7 +357,10 @@ describe("MCP server contract and auth", () => {
     const unauth = await fetch(`${mcpServer.url.origin}/files/sample.pdf`);
     expect(unauth.status).toBe(401);
 
-    const tampered = await fetch(`${signedUrl.slice(0, -1)}0`);
+    const replacedSignatureCharacter = signedUrl.endsWith("0") ? "1" : "0";
+    const tamperedUrl = `${signedUrl.slice(0, -1)}${replacedSignatureCharacter}`;
+    expect(tamperedUrl).not.toBe(signedUrl);
+    const tampered = await fetch(tamperedUrl);
     expect(tampered.status).toBe(401);
 
     const expiredUrl = await createDestinationLink({
