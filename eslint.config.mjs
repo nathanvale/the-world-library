@@ -46,13 +46,13 @@ export default tseslint.config(
   { linterOptions: { noInlineConfig: true } },
   ...kernelLint({
     rootDir: import.meta.dirname,
-    srcDir: "src",
-    testDirs: ["tests"],
+    srcDir: "packages/the-world-library/src",
+    testDirs: ["packages/the-world-library/tests"],
     addons: [],
     plugin: repository,
   }),
   {
-    files: ["scripts/**/*.ts"],
+    files: ["scripts/**/*.ts", "packages/the-world-library/scripts/**/*.ts"],
     extends: [
       js.configs.recommended,
       ...tseslint.configs.recommendedTypeChecked,
@@ -99,14 +99,14 @@ export default tseslint.config(
     rules: { "repository/no-comments": "error" },
   },
   {
-    files: ["src/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}"],
+    files: ["packages/the-world-library/src/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}"],
     plugins: { repository },
     rules: {
       "repository/no-loose-source-with-subjects": "error",
     },
   },
   {
-    files: ["tests/**/*.{ts,mts,cts}", "**/*.test.{ts,mts,cts}"],
+    files: ["packages/*/tests/**/*.{ts,mts,cts}", "**/*.test.{ts,mts,cts}"],
     plugins: { repository },
     rules: {
       "repository/no-locale-compare": "error",

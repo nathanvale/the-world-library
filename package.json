@@ -1,10 +1,11 @@
 {
-  "name": "the-world-library",
+  "name": "the-world-library-workspace",
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "main": "src/cli.ts",
+  "main": "packages/the-world-library/src/cli.ts",
   "workspaces": [
+    "packages/*",
     "apps/*"
   ],
   "devEngines": {
@@ -15,8 +16,8 @@
     }
   },
   "scripts": {
-    "start": "bun run src/cli.ts",
-    "mcp": "bun run scripts/mcp-server.ts",
+    "start": "bun run packages/the-world-library/src/cli.ts",
+    "mcp": "bun run packages/the-world-library/scripts/mcp-server.ts",
     "check": "bun run check:static && turbo run build test --output-logs=errors-only",
     "check:static": "bun run check:standards-block && bun run check:file-size && bun run check:toolchain && bun run check:bundles && bun run lint && bun run lint:md && bun run format:check && bun run typecheck && turbo boundaries && bun run --silent quality:fallow && bun run --silent quality:fallow:prune-check && bun run --silent quality:fallow:gate",
     "build": "bun scripts/build-bundles.ts",
@@ -27,8 +28,7 @@
     "check:recorded-health-sizes": "bun scripts/check-recorded-health-sizes.ts",
     "check:commit-labels": "bun scripts/check-commit-labels.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "bun scripts/test-run.ts",
-    "test:quick": "bun scripts/test-run.ts --bail=3",
+    "test:quick": "turbo run test --output-logs=errors-only -- --bail=3",
     "quality:fallow": "node_modules/.bin/fallow --format json --quiet --type-aware --type-aware-require complete --fail-on-issues --baseline-mode identity --baseline recorded-hits/fallow-dead-code.json --dupes-baseline recorded-hits/fallow-duplicates.json --health-baseline recorded-hits/fallow-health.json",
     "quality:fallow:record-hits": "node_modules/.bin/fallow --format json --quiet --type-aware --type-aware-require complete --save-baseline recorded-hits/fallow-dead-code.json && node_modules/.bin/fallow dupes --format json --quiet --save-baseline recorded-hits/fallow-duplicates.json && node_modules/.bin/fallow health --report-only --complexity --format json --quiet --baseline-mode identity --save-baseline recorded-hits/fallow-health.json && biome format --write recorded-hits",
     "lint": "eslint . --max-warnings 0 --concurrency auto --suppressions-location recorded-hits/eslint-suppressions.json -f ./config/agent-lint-format.mjs",

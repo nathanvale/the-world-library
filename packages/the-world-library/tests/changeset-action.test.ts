@@ -4,7 +4,7 @@ import { dirname, join, resolve } from "node:path";
 import { readChangesets } from "@changesets/read";
 import { testFolder } from "./support/test-folder.ts";
 
-const repoRoot = resolve(import.meta.dir, "..");
+const repoRoot = resolve(import.meta.dir, "..", "..", "..");
 const actionLine = /^Action: \S/;
 
 const created: string[] = [];

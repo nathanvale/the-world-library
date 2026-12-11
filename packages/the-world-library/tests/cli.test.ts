@@ -7,7 +7,7 @@ import { testFolder } from "./support/test-folder.ts";
 setDefaultTimeout(30_000);
 
 const cli = join(import.meta.dirname, "../src/cli.ts");
-const repoBunfig = join(import.meta.dirname, "../bunfig.toml");
+const repoBunfig = join(import.meta.dirname, "../../../bunfig.toml");
 const PAYLOAD = Buffer.from("CLI end-to-end verified bytes\n", "utf8");
 const PAYLOAD_MD5 = createHash("md5").update(PAYLOAD).digest("hex");
 const SECRET_KEY = "cli-process-secret-key";

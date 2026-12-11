@@ -1,11 +1,11 @@
 ---
-applyTo: "src/**/*.ts,scripts/**/*.ts"
+applyTo: "packages/*/src/**/*.ts,packages/*/scripts/**/*.ts,scripts/**/*.ts"
 excludeAgent: "cloud-agent"
 ---
 
 # Source file review checks
 
-Check every changed file in `src/` and `scripts/` for these bug classes:
+Check every changed file in a package's `src/` or `scripts/`, and in the root `scripts/`, for these bug classes:
 
 - **Git environment and safety:** every `git` call strips `GIT_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE`, `GIT_COMMON_DIR` and similar repository override variables, and keeps the git safety settings (`GIT_OPTIONAL_LOCKS=0`, `GIT_NO_LAZY_FETCH=1`, bounded timeout).
 - **Truncated output:** partial or truncated process or stream output is refused rather than silently accepted.

@@ -306,7 +306,7 @@ function leftoverProblems(
   options: TestRunOptions,
 ): string[] {
   if (leftovers.length === 0) return [];
-  const message = `Tests left ${leftovers.length} entry(ies) in the system temp folder, outside the test run folder:\n${leftovers.map((path) => `  ${path}`).join("\n")}\nRepair: make temporary files under os.tmpdir() (testFolder in tests/support/test-folder.ts) and pass process.env to each child, so they land in the test run folder; write no fixed temp path. Then remove the entries above.`;
+  const message = `Tests left ${leftovers.length} entry(ies) in the system temp folder, outside the test run folder:\n${leftovers.map((path) => `  ${path}`).join("\n")}\nRepair: make temporary files under os.tmpdir() (testFolder in packages/the-world-library/tests/support/test-folder.ts) and pass process.env to each child, so they land in the test run folder; write no fixed temp path. Then remove the entries above.`;
   if (options.strict) return [message];
   options.report(
     `Warning (another program on this machine may have made these): ${message}`,
@@ -354,7 +354,7 @@ export async function runTests(
   }
   if (code === 0 && !marked)
     problems.push(
-      `bun test did not load tests/support/test-run-folder.ts, so plain bun test is unguarded and a killed test run would leave its folder behind. Repair: add preload = ["./tests/support/test-run-folder.ts"] under [test] in bunfig.toml.`,
+      `bun test did not load packages/the-world-library/tests/support/test-run-folder.ts, so plain bun test is unguarded and a killed test run would leave its folder behind. Repair: add preload = ["./tests/support/test-run-folder.ts"] under [test] in the package's bunfig.toml.`,
     );
   problems.push(
     ...leftoverProblems(

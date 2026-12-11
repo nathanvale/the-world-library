@@ -17,7 +17,7 @@ Read the full skill in node_modules before any kernel source:
 | Test the commands                      | `bun run test`                  |
 | Check the repository before handing on | `bun run check`                 |
 
-`tests/pointer-skills.test.ts` fails when the pinned commit below is not the
+`packages/the-world-library/tests/pointer-skills.test.ts` fails when the pinned commit below is not the
 one `package.json` pins, or when the installed kernel does not hold the full
 skill.
 
