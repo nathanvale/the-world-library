@@ -1,4 +1,4 @@
-# 0002. MCP download folder on the internal disk
+# 0002. Library Archive on the internal disk
 
 Date: 2026-12-11
 Status: Accepted (Nathan, 11 December 2026, on issue #5)
@@ -9,7 +9,7 @@ Replaces the "permanent downloads" half of decision 2 in [0001](catalog-index-mc
 
 On 11 December 2026 every MCP `download_library_file` call hung with no error. The `launchd`-run `bun` was waiting on a macOS privacy prompt to open files on the removable volume `/Volumes/LibraryData`, and nobody sees prompts on the headless `mac-mini`. A `sample` showed 4 threads blocked in `openat`. The CLI over SSH was never affected.
 
-`mise run mcp:install` writes the `bun` path from `mise which bun`, which holds the version number. macOS ties the removable-volume grant to that executable, so a Bun upgrade is likely to bring the prompt back. Question: where should `WORLD_LIBRARY_DOWNLOAD_DIR` live so a Bun upgrade cannot silently stop downloads?
+`mise run mcp:install` writes the `bun` path from `mise which bun`, which holds the version number. macOS ties the removable-volume grant to that executable, so a Bun upgrade is likely to bring the prompt back. Question: where should the Library Archive (`WORLD_LIBRARY_DOWNLOAD_DIR`) live so a Bun upgrade cannot silently stop downloads?
 
 ## Decision Drivers
 
@@ -20,7 +20,7 @@ On 11 December 2026 every MCP `download_library_file` call hung with no error. T
 
 ## Considered Options
 
-- A. Download folder on the internal disk.
+- A. Library Archive on the internal disk.
 - B. A copy of Bun at a fixed path, re-copied on each upgrade, keeping the removable-volume grant.
 - C. Full Disk Access for the `bun` binary.
 
@@ -32,8 +32,8 @@ We will choose A: `WORLD_LIBRARY_DOWNLOAD_DIR=$HOME/.local/share/nathanvale.com/
 
 - Positive: no macOS privacy prompt on the download path, whatever Bun version runs.
 - Positive: downloads no longer depend on the external drive being mounted.
-- Negative: Library Files use internal disk space; the folder needs watching as it grows.
-- Neutral: existing files in `/Volumes/LibraryData/books` move once; Signed Download Links issued before the move stop resolving.
+- Negative: the Library Archive uses internal disk space and needs watching as it grows.
+- Neutral: existing Library Files in `/Volumes/LibraryData/books` are copied once. Copy them with the same folder layout: a Signed Download Link signs the relative path and its expiry, and the server resolves that path against the current `WORLD_LIBRARY_DOWNLOAD_DIR`, so an unexpired link (at most 900 seconds old) still works after the move.
 
 ## Options and Tradeoffs
 
@@ -54,11 +54,11 @@ We will choose A: `WORLD_LIBRARY_DOWNLOAD_DIR=$HOME/.local/share/nathanvale.com/
 
 ## Confirmation
 
-- On `mac-mini`, after the env change and `mise run mcp:restart`, the MCP journey downloads a file and the Tool Call Log shows a `tool_call_finished` line for it.
+- On `mac-mini`, after the env change and `mise run mcp:restart`, the MCP journey downloads a file and the Tool Call Log (#6, merged in #19) shows a `tool_call_finished` line for it.
 - After the next Bun upgrade and `mise run mcp:install`, the same journey passes with no prompt.
-- Revisit if the folder outgrows the internal disk; then take B.
+- Revisit if the Library Archive outgrows the internal disk; then take B.
 
 ## References
 
-- Issue #5, roadmap #3, Tool Call Log (#6).
+- Issue #5, roadmap #3, Tool Call Log (#6, merged in #19).
 - agent-engineering ADR 0005 (suite folder named `nathanvale.com`), nathanvale/agent-engineering#29.
