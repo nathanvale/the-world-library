@@ -434,10 +434,12 @@ describe("download command through agent-cli-kernel", () => {
     expect(readdirSync(outDir)).toEqual([]);
   });
 
-  test("maps download server stall to DOMAIN_LIBRARY_NETWORK_FAILED with injected budget", async () => {
+  test("maps a download server that stalls twice to DOMAIN_LIBRARY_NETWORK_FAILED after one retry", async () => {
+    const downloadRequests = { count: 0 };
     const downloadServer = startServer(
       (request) =>
         new Promise<Response>((_resolve, reject) => {
+          downloadRequests.count += 1;
           request.signal.addEventListener("abort", () => {
             reject(new Error("aborted"));
           });
@@ -469,5 +471,6 @@ describe("download command through agent-cli-kernel", () => {
       causeCode: "DOMAIN_LIBRARY_NETWORK_FAILED",
     });
     expect(readdirSync(outDir)).toEqual([]);
+    expect(downloadRequests.count).toBe(2);
   });
 });

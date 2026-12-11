@@ -119,6 +119,14 @@ async function collectPendingDownloads(
   return { kind: "completed", unfinished };
 }
 
+async function retryOnceAfterDroppedConnection<
+  Outcome extends { readonly kind: string },
+>(signal: AbortSignal, attempt: () => Promise<Outcome>): Promise<Outcome> {
+  const first = await attempt();
+  if (first.kind !== "network-failed" || signal.aborted) return first;
+  return attempt();
+}
+
 function combinedSignal(
   primary: AbortSignal,
   secondary: AbortSignal | undefined,
@@ -254,18 +262,20 @@ export function createLibraryDownload(
       }
 
       const signal = combinedSignal(context.signal, host.signal);
-      const resolved = await resolveFastDownload(
-        {
-          md5: input.md5,
-          baseUrl: input["--base-url"],
-          pathIndex: input["--path-index"],
-          domainIndex: input["--domain-index"],
-        },
-        {
-          env: host.env,
-          apiTimeoutMs: host.apiTimeoutMs,
-          signal,
-        },
+      const resolved = await retryOnceAfterDroppedConnection(signal, () =>
+        resolveFastDownload(
+          {
+            md5: input.md5,
+            baseUrl: input["--base-url"],
+            pathIndex: input["--path-index"],
+            domainIndex: input["--domain-index"],
+          },
+          {
+            env: host.env,
+            apiTimeoutMs: host.apiTimeoutMs,
+            signal,
+          },
+        ),
       );
       if (resolved.kind !== "resolved") {
         return context.result(
@@ -278,15 +288,17 @@ export function createLibraryDownload(
       }
 
       const parsedKey = parseMembershipKey(host.env.WORLD_LIBRARY_API_KEY);
-      const staged = await stageLibraryFile({
-        downloadLink: resolved.downloadLink,
-        expectedDigest: resolved.digest,
-        outPath: input["--out"],
-        conflictPolicy,
-        membershipKey: parsedKey.ok ? parsedKey.value : undefined,
-        downloadTimeoutMs: host.downloadTimeoutMs,
-        signal,
-      });
+      const staged = await retryOnceAfterDroppedConnection(signal, () =>
+        stageLibraryFile({
+          downloadLink: resolved.downloadLink,
+          expectedDigest: resolved.digest,
+          outPath: input["--out"],
+          conflictPolicy,
+          membershipKey: parsedKey.ok ? parsedKey.value : undefined,
+          downloadTimeoutMs: host.downloadTimeoutMs,
+          signal,
+        }),
+      );
       if (staged.kind !== "staged") {
         return context.result(
           { commandIdentity: downloadIdentity, causeCode: stageCause(staged) },
