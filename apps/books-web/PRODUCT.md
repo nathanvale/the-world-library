@@ -23,8 +23,9 @@ web
 - **Nathan (operator).** Runs the engine on the Mac mini, holds the
   catalog key, watches quota and cost. He uses the site too, but it is not
   designed around him.
-- Nobody else signs in. Access is Google sign-in through Cloudflare
-  Access; a books-only policy for these two people is still open (#17).
+- Only Nathan and Melanie may ever sign in (Nathan, 11 December 2026).
+  Access is Google sign-in through Cloudflare Access; the Access policy
+  must allow these two people and nobody else.
 
 ## Job to be done
 

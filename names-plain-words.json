@@ -8,7 +8,7 @@
     {
       "word": "apps",
       "reason": "Standard monorepo folder for deployable applications (apps/books-web)",
-      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+      "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
     },
     {
       "word": "argument",
@@ -17,17 +17,17 @@
     {
       "word": "book",
       "reason": "Plain word for one catalog result shown to a household reader",
-      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+      "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
     },
     {
       "word": "books",
       "reason": "Product word in books.nathanvale.com, the household books website",
-      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+      "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
     },
     {
       "word": "by",
       "reason": "Forced by TanStack Router generated or required names (routeTree.gen.ts, getRouter, vite.config.ts default export)",
-      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+      "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
     },
     {
       "word": "byte",
@@ -36,7 +36,7 @@
     {
       "word": "card",
       "reason": "UI word for one result block in the chat thread (title, author, year, format, size)",
-      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+      "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
     },
     {
       "word": "cause",
@@ -45,12 +45,12 @@
     {
       "word": "chat",
       "reason": "Product word for the conversation interface",
-      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+      "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
     },
     {
       "word": "children",
       "reason": "Forced by TanStack Router generated or required names (routeTree.gen.ts, getRouter, vite.config.ts default export)",
-      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+      "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
     },
     {
       "word": "cli",
@@ -68,7 +68,7 @@
     {
       "word": "conversation",
       "reason": "Product word for one chat with its own message thread",
-      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+      "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
     },
     {
       "word": "create",
@@ -77,7 +77,7 @@
     {
       "word": "default",
       "reason": "Forced by TanStack Router generated or required names (routeTree.gen.ts, getRouter, vite.config.ts default export)",
-      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+      "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
     },
     {
       "word": "discard",
@@ -96,7 +96,7 @@
     {
       "word": "engine",
       "reason": "Plain word for the books MCP server the website calls",
-      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+      "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
     },
     {
       "word": "env",
@@ -109,27 +109,27 @@
     {
       "word": "fetch",
       "reason": "Web platform verb; the injected HTTP function seam for the engine client",
-      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+      "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
     },
     {
       "word": "from",
       "reason": "Plain preposition in a parsing source name (settings from environment)",
-      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+      "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
     },
     {
       "word": "full",
       "reason": "Forced by TanStack Router generated or required names (routeTree.gen.ts, getRouter, vite.config.ts default export)",
-      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+      "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
     },
     {
       "word": "gen",
       "reason": "Part of the framework-generated file name routeTree.gen.ts",
-      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+      "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
     },
     {
       "word": "get",
       "reason": "Forced by TanStack Router generated or required names (routeTree.gen.ts, getRouter, vite.config.ts default export)",
-      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+      "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
     },
     {
       "word": "inspect",
@@ -138,7 +138,7 @@
     {
       "word": "is",
       "reason": "Plain type-guard prefix (isRecord)",
-      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+      "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
     },
     {
       "word": "kind",
@@ -147,12 +147,12 @@
     {
       "word": "launch",
       "reason": "agent/launch.ts starts Claude Code with only the books key in its environment",
-      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+      "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
     },
     {
       "word": "librarian",
       "reason": "the books agent's role and system prompt (agent/librarian.md)",
-      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+      "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
     },
     {
       "word": "millisecond",
@@ -165,7 +165,7 @@
     {
       "word": "new",
       "reason": "Plain adjective for creating an empty value (newConversation)",
-      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+      "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
     },
     {
       "word": "option",
@@ -178,7 +178,7 @@
     {
       "word": "product",
       "reason": "PRODUCT.md is the fixed file name the impeccable design skill reads for product truth",
-      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+      "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
     },
     {
       "word": "rank",
@@ -191,12 +191,12 @@
     {
       "word": "readable",
       "reason": "Plain adjective for human-readable formatting (readableSize)",
-      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+      "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
     },
     {
       "word": "reader",
       "reason": "the person chatting; every message reaches the agent as 'Reader: <text>'",
-      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+      "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
     },
     {
       "word": "redact",
@@ -213,17 +213,17 @@
     {
       "word": "route",
       "reason": "TanStack Router term; file name routeTree.gen.ts is generated by the framework",
-      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+      "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
     },
     {
       "word": "router",
       "reason": "TanStack Router entry file name required by TanStack Start (src/router.tsx)",
-      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+      "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
     },
     {
       "word": "routes",
       "reason": "TanStack Router file-routes folder name required by the framework",
-      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+      "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
     },
     {
       "word": "run",
@@ -232,12 +232,12 @@
     {
       "word": "send",
       "reason": "sendToChat and sendToAgentChat type one reader message into the agent session",
-      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+      "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
     },
     {
       "word": "serve",
       "reason": "Plain verb for the production HTTP server entry (serve.ts)",
-      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+      "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
     },
     {
       "word": "signal",
@@ -254,17 +254,17 @@
     {
       "word": "styles",
       "reason": "Conventional stylesheet file name (styles.css)",
-      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+      "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
     },
     {
       "word": "thread",
       "reason": "Product word for the message list of one conversation",
-      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+      "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
     },
     {
       "word": "to",
       "reason": "Forced by TanStack Router generated or required names (routeTree.gen.ts, getRouter, vite.config.ts default export)",
-      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+      "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
     },
     {
       "word": "tracker",
@@ -274,12 +274,12 @@
     {
       "word": "transcript",
       "reason": "the agent's own session log, read to show the chat without the terminal",
-      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+      "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
     },
     {
       "word": "tree",
       "reason": "Part of the framework-generated file name routeTree.gen.ts",
-      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+      "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
     },
     {
       "word": "triage",
@@ -289,27 +289,27 @@
     {
       "word": "use",
       "reason": "React hook naming rule requires the use prefix (useBookDownloads)",
-      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+      "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
     },
     {
       "word": "view",
       "reason": "UI word for a component that renders a value",
-      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+      "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
     },
     {
       "word": "vite",
       "reason": "Tool name in the required vite.config.ts file",
-      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+      "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
     },
     {
       "word": "web",
       "reason": "Plain word for the browser-facing website package (books-web)",
-      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+      "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
     },
     {
       "word": "with",
       "reason": "Plain preposition in an immutable update name (withMessage)",
-      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+      "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
     },
     {
       "word": "word",
