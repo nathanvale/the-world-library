@@ -64,6 +64,7 @@ Root `mise.toml` pins `bun = "1.4.5"` with zero-trust rules enforced by `scripts
 | `mise run mcp:logs` | Server (`mac-mini`) | Print the last 50 lines of `~/Library/Logs/world-library-mcp.{out,err}.log` |
 | `mise run mcp:health` | Client or server | Check `GET /health` against `https://books-mcp.nathanvale.com` |
 | `mise run mcp:verify` | Client or server | Check `/health` (`200`), unauthenticated `/mcp` (`401`), and authenticated `tools/list` (`200`) |
+| `mise run mcp:journey` | Client or server | Run the agent journey end to end (search, record, download, signed file link MD5, tampered-link refusal, no pending downloads) and print per-step times; uses one fast download |
 | `mise run index:start` | Server (`mac-mini`) | Verify `/Volumes/LibraryData` is mounted, start `compose.yaml` `elasticsearch`, and wait for health |
 | `mise run index:stop` | Server (`mac-mini`) | Stop `compose.yaml` `elasticsearch` cleanly |
 | `mise run index:restart` | Server (`mac-mini`) | Restart `compose.yaml` `elasticsearch` and wait for health |
