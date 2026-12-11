@@ -1,11 +1,17 @@
 import { homedir } from "node:os";
-import { mkdir } from "node:fs/promises";
+import { mkdir, stat } from "node:fs/promises";
 import { isAbsolute, join } from "node:path";
 import { isRecord } from "./book-card";
 import { readerMessage, transcriptMessages } from "./agent-transcript";
 import type { ChatMessage } from "./chat-thread";
 
 type AgentState = "starting" | "idle" | "working" | "blocked" | "ended";
+
+type ChatSummary = {
+  readonly session: string;
+  readonly title: string;
+  readonly changedAt: number;
+};
 
 type AgentChat = {
   readonly state: AgentState;
@@ -64,8 +70,10 @@ async function hc(args: readonly string[]) {
   return { stdout, stderr, code };
 }
 
-export async function startAgentChat(): Promise<string> {
-  const sessionId = crypto.randomUUID();
+async function launchAgent(
+  sessionId: string,
+  sessionFlag: "--session-id" | "--resume",
+): Promise<void> {
   const agent = agentFolder();
   await mkdir(stateFolder(), { recursive: true, mode: 0o700 });
   const started = await hc([
@@ -82,7 +90,7 @@ export async function startAgentChat(): Promise<string> {
     "bun",
     `--env-file=${envFile()}`,
     join(agent, "launch.ts"),
-    "--session-id",
+    sessionFlag,
     sessionId,
     "--tools",
     "",
@@ -102,6 +110,11 @@ export async function startAgentChat(): Promise<string> {
   if (started.code !== 0) {
     throw new Error(`Could not start the librarian: ${started.stderr.trim()}`);
   }
+}
+
+export async function startAgentChat(): Promise<string> {
+  const sessionId = crypto.randomUUID();
+  await launchAgent(sessionId, "--session-id");
   return sessionId;
 }
 
@@ -133,11 +146,19 @@ async function agentStatus(
   return { state: "starting", waitingFor: null };
 }
 
-async function transcriptFile(sessionId: string): Promise<string | null> {
-  const projects = join(
+function projectsFolder(): string {
+  return join(
     process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), ".claude"),
     "projects",
   );
+}
+
+function chatLogFolder(): string {
+  return join(projectsFolder(), stateFolder().replace(/[^A-Za-z0-9]/g, "-"));
+}
+
+async function transcriptFile(sessionId: string): Promise<string | null> {
+  const projects = projectsFolder();
   for await (const found of new Bun.Glob(`*/${sessionId}.jsonl`).scan(
     projects,
   )) {
@@ -153,14 +174,41 @@ export async function readAgentChat(sessionId: string): Promise<AgentChat> {
   return { ...status, messages };
 }
 
+export async function readAgentChats(): Promise<readonly ChatSummary[]> {
+  const folder = chatLogFolder();
+  const chats: ChatSummary[] = [];
+  try {
+    for await (const found of new Bun.Glob("*.jsonl").scan(folder)) {
+      const session = found.slice(0, -".jsonl".length);
+      if (!sessionPattern.test(session)) continue;
+      const file = join(folder, found);
+      const asked = transcriptMessages(await Bun.file(file).text()).find(
+        (message) => message.kind === "asked",
+      );
+      if (asked === undefined) continue;
+      const changedAt = (await stat(file)).mtimeMs;
+      chats.push({ session, title: asked.text.slice(0, 60), changedAt });
+    }
+  } catch {
+    return [];
+  }
+  return chats.sort((a, b) => b.changedAt - a.changedAt);
+}
+
 export async function sendToAgentChat(
   sessionId: string,
   text: string,
 ): Promise<void> {
   const name = terminalName(sessionId);
+  let resumed = false;
   for (let attempt = 0; attempt < 60; attempt += 1) {
     const status = await agentStatus(sessionId);
-    if (status.state === "ended") throw new Error("This chat has ended");
+    if (status.state === "ended") {
+      if (resumed) throw new Error("The librarian could not reopen this chat");
+      await hc(["kill", name]);
+      await launchAgent(sessionId, "--resume");
+      resumed = true;
+    }
     if (status.state === "blocked") {
       throw new Error(
         `The librarian is waiting for Nathan (${status.waitingFor ?? "an answer"})`,

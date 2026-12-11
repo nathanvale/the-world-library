@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import {
+  readAgentChats,
   readAgentChat,
   sendToAgentChat,
   startAgentChat,
@@ -23,6 +24,10 @@ function sessionOf(input: unknown): string {
 
 export const startChat = createServerFn({ method: "POST" }).handler(() =>
   startAgentChat(),
+);
+
+export const readChats = createServerFn({ method: "POST" }).handler(() =>
+  readAgentChats(),
 );
 
 export const readChat = createServerFn({ method: "POST" })

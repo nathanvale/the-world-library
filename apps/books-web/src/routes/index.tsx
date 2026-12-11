@@ -2,11 +2,12 @@ import { type FormEvent, useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import type { BookCard } from "../book-card";
 import { BookView, useBookDownloads } from "../book-card-view";
-import { readChat, sendToChat, startChat } from "../book-server";
+import { readChats, readChat, sendToChat, startChat } from "../book-server";
 import {
   type ChatMessage,
   type Conversation,
   newConversation,
+  conversationFrom,
   withMessages,
 } from "../chat-thread";
 import { ChatThreadView } from "../chat-thread-view";
@@ -60,6 +61,25 @@ function BooksChat() {
       withMessages(conversation, [...conversation.messages, message]),
     );
   }
+
+  useEffect(() => {
+    let stopped = false;
+    void readChats().then((saved) => {
+      if (stopped) return;
+      setConversations((all) => {
+        const known = new Set(all.map((conversation) => conversation.session));
+        return [
+          ...all,
+          ...saved
+            .filter((chat) => !known.has(chat.session))
+            .map((chat) => conversationFrom(chat.session, chat.title)),
+        ];
+      });
+    });
+    return () => {
+      stopped = true;
+    };
+  }, []);
 
   const activeSession = active.session;
   useEffect(() => {

@@ -38,3 +38,7 @@ export function withMessages(
     messages,
   };
 }
+
+export function conversationFrom(session: string, title: string): Conversation {
+  return { ...newConversation(session), session, title, state: "saved" };
+}
