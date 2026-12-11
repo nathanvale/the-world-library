@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { lstat, realpath, stat } from "node:fs/promises";
+import { lstat, mkdir, realpath, stat } from "node:fs/promises";
 import {
   basename,
   dirname,
@@ -147,6 +147,23 @@ export async function resolveDestinationPath(options: {
   }
   const rel = relative(canonicalRoot, candidate).split(sep).join("/");
   return { kind: "ok", path: candidate, relativePath: rel };
+}
+
+export async function createDestinationFolder(options: {
+  readonly rootDir: string | undefined;
+  readonly requestedOut: string;
+}): ReturnType<typeof resolveDestinationPath> {
+  const confined = await resolveDestinationPath(options);
+  if (confined.kind !== "ok") return confined;
+  try {
+    await mkdir(dirname(confined.path), { recursive: true });
+  } catch (error) {
+    return {
+      kind: "invalid-input",
+      message: `Destination folder could not be created inside WORLD_LIBRARY_DOWNLOAD_DIR: ${errorMessage(error)}`,
+    };
+  }
+  return resolveDestinationPath(options);
 }
 
 function signRelativePath(
