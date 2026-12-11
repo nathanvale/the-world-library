@@ -169,15 +169,10 @@ curl -fsS "$BASE/_cat/indices/$PATTERN?v&s=index"
 """
 
 [tasks."index:start"]
-description = "Start this repo's Elasticsearch container (verifying external volume mount first)"
+description = "Start this repo's Elasticsearch container (verifying the Catalog Index data dir's volume is mounted first)"
 run = """
 set -eu
-DATA_DIR="${WORLD_LIBRARY_DATA_DIR:-/Volumes/LibraryData/allthethings-elastic-data}"
-VOLUME_ROOT="$(printf '%s' "$DATA_DIR" | cut -d/ -f1-3)"
-if [ "$VOLUME_ROOT" = "/Volumes/LibraryData" ] && ! mount | grep -q " on /Volumes/LibraryData "; then
-  echo "Refusing to start: /Volumes/LibraryData is not mounted." >&2
-  exit 1
-fi
+bun --no-env-file packages/the-world-library/scripts/catalog-index-volume.ts index:start
 docker compose up -d --wait elasticsearch
 curl -fsS "${WORLD_LIBRARY_INDEX_URL:-http://127.0.0.1:9200}/_cluster/health"
 echo ""
@@ -191,12 +186,7 @@ run = "docker compose stop elasticsearch"
 description = "Restart this repo's Elasticsearch container and wait for health"
 run = """
 set -eu
-DATA_DIR="${WORLD_LIBRARY_DATA_DIR:-/Volumes/LibraryData/allthethings-elastic-data}"
-VOLUME_ROOT="$(printf '%s' "$DATA_DIR" | cut -d/ -f1-3)"
-if [ "$VOLUME_ROOT" = "/Volumes/LibraryData" ] && ! mount | grep -q " on /Volumes/LibraryData "; then
-  echo "Refusing to restart: /Volumes/LibraryData is not mounted." >&2
-  exit 1
-fi
+bun --no-env-file packages/the-world-library/scripts/catalog-index-volume.ts index:restart
 docker compose restart elasticsearch
 for _ in $(seq 1 30); do
   if curl -fsS "${WORLD_LIBRARY_INDEX_URL:-http://127.0.0.1:9200}/_cluster/health" >/dev/null 2>&1; then

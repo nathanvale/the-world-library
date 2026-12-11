@@ -61,17 +61,17 @@ mise install
 bun install --frozen-lockfile
 ```
 
-2. Mount the external catalog volume at `/Volumes/LibraryData` and start Elasticsearch:
+2. Mount the Catalog Index volume at `/Volumes/CatalogIndex` and start Elasticsearch:
 
 ```sh
 mise run index:start
 mise run index:health
 ```
 
-`mise run index:start` checks that `/Volumes/LibraryData` is mounted, starts this repository's `compose.yaml` `elasticsearch` service (`ES_NODE_PROCESSORS=6`), and waits until `http://127.0.0.1:9200/_cluster/health` responds.
+`mise run index:start` finds the Catalog Index data dir (`WORLD_LIBRARY_DATA_DIR` from the shell, then from `.env`, else `/Volumes/CatalogIndex/elastic-data`), refuses with a Repair line when the `/Volumes/<name>` volume it sits on is not mounted, then starts this repository's `compose.yaml` `elasticsearch` service (`ES_NODE_PROCESSORS=6`), and waits until `http://127.0.0.1:9200/_cluster/health` responds.
 
 3. Provide the server environment:
-   - Set non-secret values: `WORLD_LIBRARY_INDEX_URL=http://127.0.0.1:9200`, `WORLD_LIBRARY_INDEX_NAME=aarecords__*`, `WORLD_LIBRARY_MCP_HOST=127.0.0.1`, `WORLD_LIBRARY_MCP_PORT=8787`, `WORLD_LIBRARY_MCP_URL=https://books-mcp.nathanvale.com/mcp`, and `WORLD_LIBRARY_DOWNLOAD_DIR`, the Library Archive, at `$HOME/.local/share/nathanvale.com/the-world-library/books` (create it first). Write the absolute path, with your home folder spelled out, in the repository `.env`: the `launchd` plist does not expand `$HOME`. Keep it on the internal disk: on a removable volume, `launchd`-run `bun` waits on a macOS privacy prompt that nobody sees, and downloads hang. See [ADR 0002](adr/mcp-server-library-archive.md).
+   - Set non-secret values: `WORLD_LIBRARY_INDEX_URL=http://127.0.0.1:9200`, `WORLD_LIBRARY_INDEX_NAME=aarecords__*`, `WORLD_LIBRARY_MCP_HOST=127.0.0.1`, `WORLD_LIBRARY_MCP_PORT=8787`, `WORLD_LIBRARY_MCP_URL=https://books-mcp.nathanvale.com/mcp`, and `WORLD_LIBRARY_DOWNLOAD_DIR`, the Library Archive, at `$HOME/.local/share/nathanvale.com/the-world-library/books` (create it first), and `WORLD_LIBRARY_DATA_DIR=/Volumes/CatalogIndex/elastic-data` (read from `.env` by both `compose.yaml` and the `index:start` guard). Write the absolute path, with your home folder spelled out, in the repository `.env`: the `launchd` plist does not expand `$HOME`. Keep it on the internal disk: on a removable volume, `launchd`-run `bun` waits on a macOS privacy prompt that nobody sees, and downloads hang. See [ADR 0002](adr/mcp-server-library-archive.md).
    - Inject `WORLD_LIBRARY_API_KEY` and `WORLD_LIBRARY_MCP_KEY` through `/usr/local/bin/credentials` once installed on `mac-mini`. Until you complete that migration, place them in a `chmod 600` `.env` file in the repository root.
 
 4. Install and start the `launchd` user agent (`com.user.world-library-mcp`):

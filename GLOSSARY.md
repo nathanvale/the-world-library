@@ -62,6 +62,10 @@ _Avoid_: Stuck job, orphan
 The read-only Elasticsearch search cluster (`aarecords__*`) queried during a Catalog Search and Catalog Record lookup. See also **Catalog Search**, **Catalog Record**.
 _Avoid_: Cluster, shard-store
 
+**Catalog Index Volume**:
+The external drive, mounted at `/Volumes/<name>`, that holds the Catalog Index data dir (`WORLD_LIBRARY_DATA_DIR`, default `/Volumes/CatalogIndex/elastic-data`). `index:start` and `index:restart` refuse while it is not mounted, so Elasticsearch never starts on a missing or stale copy. It is not the drive that holds the Library Archive. See also **Catalog Index**, **Library Archive**.
+_Avoid_: Disk, data drive
+
 **Catalog Search**:
 A stateless read-only metadata query against the Catalog Index that matches free-text queries and optional filters into Catalog Records without downloading file bytes. See also **Catalog Index**, **Catalog Record**.
 _Avoid_: Federated lookup
