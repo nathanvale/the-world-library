@@ -6,16 +6,51 @@
       "approved": "setup-matt-pocock-skills: fixed docs/adr/ directory required by domain-modeling"
     },
     {
+      "word": "apps",
+      "reason": "Standard monorepo folder for deployable applications (apps/books-web)",
+      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+    },
+    {
       "word": "argument",
       "reason": "General CLI term for positional arguments"
+    },
+    {
+      "word": "book",
+      "reason": "Plain word for one catalog result shown to a household reader",
+      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+    },
+    {
+      "word": "books",
+      "reason": "Product word in books.nathanvale.com, the household books website",
+      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+    },
+    {
+      "word": "by",
+      "reason": "Forced by TanStack Router generated or required names (routeTree.gen.ts, getRouter, vite.config.ts default export)",
+      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
     },
     {
       "word": "byte",
       "reason": "Standard unit of measure for file size"
     },
     {
+      "word": "card",
+      "reason": "UI word for one result block in the chat thread (title, author, year, format, size)",
+      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+    },
+    {
       "word": "cause",
       "reason": "General agent-cli-kernel term for a command result cause row"
+    },
+    {
+      "word": "chat",
+      "reason": "Product word for the conversation interface",
+      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+    },
+    {
+      "word": "children",
+      "reason": "Forced by TanStack Router generated or required names (routeTree.gen.ts, getRouter, vite.config.ts default export)",
+      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
     },
     {
       "word": "cli",
@@ -31,8 +66,18 @@
       "approved": "ADR catalog-index-mcp-server: single-repo deployment unit owns compose.yaml"
     },
     {
+      "word": "conversation",
+      "reason": "Product word for one chat with its own message thread",
+      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+    },
+    {
       "word": "create",
       "reason": "Plain English factory verb"
+    },
+    {
+      "word": "default",
+      "reason": "Forced by TanStack Router generated or required names (routeTree.gen.ts, getRouter, vite.config.ts default export)",
+      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
     },
     {
       "word": "discard",
@@ -49,6 +94,11 @@
       "approved": "setup-matt-pocock-skills: fixed docs/agents/ filename required by installed engineering skills"
     },
     {
+      "word": "engine",
+      "reason": "Plain word for the books MCP server the website calls",
+      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+    },
+    {
       "word": "env",
       "reason": "Standard convention for environment variable files (.env, .env.example)"
     },
@@ -57,8 +107,38 @@
       "reason": "Plain English noun for a failed result arm"
     },
     {
+      "word": "fetch",
+      "reason": "Web platform verb; the injected HTTP function seam for the engine client",
+      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+    },
+    {
+      "word": "from",
+      "reason": "Plain preposition in a parsing source name (settings from environment)",
+      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+    },
+    {
+      "word": "full",
+      "reason": "Forced by TanStack Router generated or required names (routeTree.gen.ts, getRouter, vite.config.ts default export)",
+      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+    },
+    {
+      "word": "gen",
+      "reason": "Part of the framework-generated file name routeTree.gen.ts",
+      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+    },
+    {
+      "word": "get",
+      "reason": "Forced by TanStack Router generated or required names (routeTree.gen.ts, getRouter, vite.config.ts default export)",
+      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+    },
+    {
       "word": "inspect",
       "reason": "Plain English read-only inspection verb"
+    },
+    {
+      "word": "is",
+      "reason": "Plain type-guard prefix (isRecord)",
+      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
     },
     {
       "word": "kind",
@@ -71,6 +151,11 @@
     {
       "word": "name",
       "reason": "Plain English noun for a filename"
+    },
+    {
+      "word": "new",
+      "reason": "Plain adjective for creating an empty value (newConversation)",
+      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
     },
     {
       "word": "option",
@@ -89,6 +174,11 @@
       "reason": "Plain English verb for reading a file digest"
     },
     {
+      "word": "readable",
+      "reason": "Plain adjective for human-readable formatting (readableSize)",
+      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+    },
+    {
       "word": "redact",
       "reason": "Plain English verb for scrubbing sensitive values from text"
     },
@@ -101,8 +191,28 @@
       "reason": "Plain English noun for a function return union"
     },
     {
+      "word": "route",
+      "reason": "TanStack Router term; file name routeTree.gen.ts is generated by the framework",
+      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+    },
+    {
+      "word": "router",
+      "reason": "TanStack Router entry file name required by TanStack Start (src/router.tsx)",
+      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+    },
+    {
+      "word": "routes",
+      "reason": "TanStack Router file-routes folder name required by the framework",
+      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+    },
+    {
       "word": "run",
       "reason": "Plain English verb for executing a search"
+    },
+    {
+      "word": "serve",
+      "reason": "Plain verb for the production HTTP server entry (serve.ts)",
+      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
     },
     {
       "word": "signal",
@@ -117,14 +227,54 @@
       "reason": "General agent-cli-kernel term for a declared command outcome"
     },
     {
+      "word": "styles",
+      "reason": "Conventional stylesheet file name (styles.css)",
+      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+    },
+    {
+      "word": "thread",
+      "reason": "Product word for the message list of one conversation",
+      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+    },
+    {
+      "word": "to",
+      "reason": "Forced by TanStack Router generated or required names (routeTree.gen.ts, getRouter, vite.config.ts default export)",
+      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+    },
+    {
       "word": "tracker",
       "reason": "Fixed filename convention for agent skill issue tracker config (docs/agents/issue-tracker.md)",
       "approved": "setup-matt-pocock-skills: fixed docs/agents/ filename required by installed engineering skills"
     },
     {
+      "word": "tree",
+      "reason": "Part of the framework-generated file name routeTree.gen.ts",
+      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+    },
+    {
       "word": "triage",
       "reason": "Fixed filename convention for agent skill triage label mapping (docs/agents/triage-labels.md)",
       "approved": "setup-matt-pocock-skills: fixed docs/agents/ filename required by installed engineering skills"
+    },
+    {
+      "word": "view",
+      "reason": "UI word for a component that renders a value",
+      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+    },
+    {
+      "word": "vite",
+      "reason": "Tool name in the required vite.config.ts file",
+      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+    },
+    {
+      "word": "web",
+      "reason": "Plain word for the browser-facing website package (books-web)",
+      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+    },
+    {
+      "word": "with",
+      "reason": "Plain preposition in an immutable update name (withMessage)",
+      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
     },
     {
       "word": "word",
