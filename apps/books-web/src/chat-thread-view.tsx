@@ -1,5 +1,5 @@
 import type { FormEvent } from "react";
-import type { BookCard } from "./book-card";
+import { type BookCard, fileLinkRoute } from "./book-card";
 import { BookCardView } from "./book-card-view";
 import type { ChatMessage, Conversation } from "./chat-thread";
 
@@ -28,7 +28,7 @@ function ThreadMessage({
   if (message.kind === "file") {
     return (
       <p className="mb-3">
-        <a href={message.link.fileUrl} download>
+        <a href={fileLinkRoute(message.link)}>
           Save the downloaded book to this device
         </a>
       </p>

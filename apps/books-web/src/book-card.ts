@@ -101,3 +101,20 @@ export function bookFileRoute(book: BookCard, as: "read" | "save"): string {
   const name = encodeURIComponent(downloadFileName(book));
   return `/books/${book.md5 ?? ""}?name=${name}&as=${as}`;
 }
+
+export function fileLinkRoute(link: BookFileLink): string {
+  const served = decodeURIComponent(
+    new URL(link.fileUrl).pathname.split("/").at(-1) ?? "",
+  );
+  const format =
+    /\.([a-z0-9]{2,5})$/i.exec(served)?.[1]?.toLowerCase() ?? "bin";
+  const stem = served
+    .slice(0, served.length - format.length - 1)
+    .toLowerCase()
+    .replace(/^books-web-/, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  const name = `books-web-${stem || link.md5.slice(0, 8)}.${format}`;
+  const signed = encodeURIComponent(link.fileUrl);
+  return `/books/${link.md5}?name=${encodeURIComponent(name)}&as=save&signed=${signed}`;
+}

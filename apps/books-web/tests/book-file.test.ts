@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { bookFileRoute, type BookCard } from "../src/book-card";
-import { bookFileRequest } from "../src/book-file.server";
+import { type BookCard, bookFileRoute, fileLinkRoute } from "../src/book-card";
+import { bookFileRequest, engineFileLink } from "../src/book-file.server";
 
 const md5 = "04cefa6a0000000000000000000000aa";
 const book: BookCard = {
@@ -28,6 +28,7 @@ describe("book file", () => {
       name: "books-web-nigella-express-04cefa6a.pdf",
       format: "pdf",
       inline: true,
+      signed: null,
     });
   });
 
@@ -39,5 +40,28 @@ describe("book file", () => {
     expect(requestFor(`/books/not-an-md5?name=books-web-a.pdf`)).toBeNull();
     expect(requestFor(`/books/${md5}?name=..%2F..%2Fetc%2Fpasswd`)).toBeNull();
     expect(requestFor(`/books/${md5}?name=books-web-a/b.pdf`)).toBeNull();
+  });
+
+  test("a librarian's file link reuses its signed engine link instead of a new download", () => {
+    const fileUrl =
+      "https://books-mcp.nathanvale.com/files/Rhythms%20Of%20The%20Brain.epub?exp=1&sig=abc";
+    const wanted = requestFor(fileLinkRoute({ md5, fileUrl, sizeBytes: 9 }));
+    expect(wanted).toEqual({
+      md5,
+      name: "books-web-rhythms-of-the-brain.epub",
+      format: "epub",
+      inline: false,
+      signed: fileUrl,
+    });
+    expect(engineFileLink(fileUrl)).toBe(fileUrl);
+  });
+
+  test("refuses a signed link that is not an engine file", () => {
+    expect(() =>
+      engineFileLink("https://example.com/files/book.epub?sig=abc"),
+    ).toThrow("not from the library engine");
+    expect(() =>
+      engineFileLink("https://books-mcp.nathanvale.com/mcp?sig=abc"),
+    ).toThrow("not from the library engine");
   });
 });

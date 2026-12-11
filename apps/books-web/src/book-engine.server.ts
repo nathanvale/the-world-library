@@ -14,6 +14,10 @@ type BookEngineSettings = {
   readonly fetch: EngineFetch;
 };
 
+export function bookEngineLink(): string {
+  return process.env.WORLD_LIBRARY_MCP_URL?.trim() || defaultEngineUrl;
+}
+
 export function bookEngineSettingsFromEnvironment(): BookEngineSettings {
   const key = process.env.WORLD_LIBRARY_MCP_KEY?.trim() ?? "";
   if (key.length === 0) {
@@ -22,7 +26,7 @@ export function bookEngineSettingsFromEnvironment(): BookEngineSettings {
     );
   }
   return {
-    url: process.env.WORLD_LIBRARY_MCP_URL?.trim() || defaultEngineUrl,
+    url: bookEngineLink(),
     key,
     fetch: (url, init) => fetch(url, init),
   };

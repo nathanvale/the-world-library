@@ -2,6 +2,7 @@ import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import {
   bookEngineSettingsFromEnvironment,
+  bookEngineLink,
   createBookEngine,
 } from "./book-engine.server";
 import { booksWebState } from "./state-folder.server";
@@ -19,6 +20,7 @@ type BookFileRequest = {
   readonly name: string;
   readonly format: string;
   readonly inline: boolean;
+  readonly signed: string | null;
 };
 
 export function bookFileRequest(
@@ -28,7 +30,26 @@ export function bookFileRequest(
   const name = query.get("name") ?? "";
   const format = namePattern.exec(name)?.[1];
   if (!md5Pattern.test(md5) || format === undefined) return null;
-  return { md5, name, format, inline: query.get("as") === "read" };
+  return {
+    md5,
+    name,
+    format,
+    inline: query.get("as") === "read",
+    signed: query.get("signed"),
+  };
+}
+
+function engine() {
+  return createBookEngine(bookEngineSettingsFromEnvironment());
+}
+
+export function engineFileLink(signed: string): string {
+  const engineOrigin = new URL(bookEngineLink()).origin;
+  const url = new URL(signed);
+  if (url.origin !== engineOrigin || !url.pathname.startsWith("/files/")) {
+    throw new Error("This download link is not from the library engine");
+  }
+  return url.href;
 }
 
 function md5Of(bytes: ArrayBuffer): string {
@@ -39,11 +60,17 @@ async function cachedBookFile(request: BookFileRequest): Promise<string> {
   const folder = join(booksWebState(), "files");
   const path = join(folder, `${request.md5}.${request.format}`);
   if (await Bun.file(path).exists()) return path;
-  const engine = createBookEngine(bookEngineSettingsFromEnvironment());
-  const link = await engine.download(request.md5, request.name);
-  const fetched = await fetch(link.fileUrl);
+  const fileUrl =
+    request.signed === null
+      ? (await engine().download(request.md5, request.name)).fileUrl
+      : engineFileLink(request.signed);
+  const fetched = await fetch(fileUrl);
   if (!fetched.ok) {
-    throw new Error(`The book file failed with HTTP ${String(fetched.status)}`);
+    throw new Error(
+      request.signed === null
+        ? `The book file failed with HTTP ${String(fetched.status)}`
+        : "This download link has expired. Ask the librarian for the book again.",
+    );
   }
   const bytes = await fetched.arrayBuffer();
   if (md5Of(bytes) !== request.md5) {
