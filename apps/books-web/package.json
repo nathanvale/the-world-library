@@ -8,6 +8,7 @@
     "dev": "bun --bun vite dev --port 3017",
     "build": "bun --bun vite build",
     "start": "bun serve.ts",
+    "agent": "bun agent/launch.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "bun test tests"
   },

@@ -25,6 +25,18 @@ function ThreadMessage({
   if (message.kind === "asked") {
     return <p className="mb-3 self-end">{message.text}</p>;
   }
+  if (message.kind === "said") {
+    return <p className="mb-3 whitespace-pre-wrap">{message.text}</p>;
+  }
+  if (message.kind === "file") {
+    return (
+      <p className="mb-3">
+        <a href={message.link.fileUrl} download>
+          Save the downloaded book to this device
+        </a>
+      </p>
+    );
+  }
   if (message.kind === "problem") {
     return (
       <p className="mb-3" role="alert">
@@ -89,7 +101,14 @@ export function ChatThreadView(props: ThreadProps) {
             onOpen={props.onOpen}
           />
         ))}
-        {props.busy ? <p className="mb-3">Searching the library…</p> : null}
+        {props.busy || conversation.state === "working" ? (
+          <p className="mb-3">The librarian is working…</p>
+        ) : null}
+        {conversation.waitingFor !== null ? (
+          <p className="mb-3" role="alert">
+            The librarian is waiting for Nathan: {conversation.waitingFor}
+          </p>
+        ) : null}
       </div>
 
       <form

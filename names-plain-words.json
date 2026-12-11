@@ -145,6 +145,16 @@
       "reason": "Plain English noun for a discriminated union tag"
     },
     {
+      "word": "launch",
+      "reason": "agent/launch.ts starts Claude Code with only the books key in its environment",
+      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+    },
+    {
+      "word": "librarian",
+      "reason": "the books agent's role and system prompt (agent/librarian.md)",
+      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+    },
+    {
       "word": "millisecond",
       "reason": "Standard unit of measure for timeout duration"
     },
@@ -179,6 +189,11 @@
       "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
     },
     {
+      "word": "reader",
+      "reason": "the person chatting; every message reaches the agent as 'Reader: <text>'",
+      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+    },
+    {
       "word": "redact",
       "reason": "Plain English verb for scrubbing sensitive values from text"
     },
@@ -208,6 +223,11 @@
     {
       "word": "run",
       "reason": "Plain English verb for executing a search"
+    },
+    {
+      "word": "send",
+      "reason": "sendToChat and sendToAgentChat type one reader message into the agent session",
+      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
     },
     {
       "word": "serve",
@@ -245,6 +265,11 @@
       "word": "tracker",
       "reason": "Fixed filename convention for agent skill issue tracker config (docs/agents/issue-tracker.md)",
       "approved": "setup-matt-pocock-skills: fixed docs/agents/ filename required by installed engineering skills"
+    },
+    {
+      "word": "transcript",
+      "reason": "the agent's own session log, read to show the chat without the terminal",
+      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
     },
     {
       "word": "tree",

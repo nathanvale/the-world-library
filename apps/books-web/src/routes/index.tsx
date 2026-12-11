@@ -1,13 +1,13 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import type { BookCard } from "../book-card";
 import { BookView, useBookDownloads } from "../book-card-view";
-import { searchBooks } from "../book-server";
+import { readChat, sendToChat, startChat } from "../book-server";
 import {
   type ChatMessage,
   type Conversation,
   newConversation,
-  withMessage,
+  withMessages,
 } from "../chat-thread";
 import { ChatThreadView } from "../chat-thread-view";
 
@@ -42,15 +42,56 @@ function BooksChat() {
     newConversation("chat-0");
   const activeBooks = booksIn(active);
 
-  function append(conversationId: string, message: ChatMessage) {
+  function update(
+    conversationId: string,
+    change: (conversation: Conversation) => Conversation,
+  ) {
     setConversations((all) =>
       all.map((conversation) =>
         conversation.id === conversationId
-          ? withMessage(conversation, message)
+          ? change(conversation)
           : conversation,
       ),
     );
   }
+
+  function append(conversationId: string, message: ChatMessage) {
+    update(conversationId, (conversation) =>
+      withMessages(conversation, [...conversation.messages, message]),
+    );
+  }
+
+  const activeSession = active.session;
+  useEffect(() => {
+    if (activeSession === null) return;
+    let stopped = false;
+    async function refresh(session: string) {
+      const chat = await readChat({ data: session });
+      if (stopped) return;
+      setConversations((all) =>
+        all.map((conversation) =>
+          conversation.session === session
+            ? {
+                ...withMessages(
+                  conversation,
+                  chat.messages.length > 0
+                    ? chat.messages
+                    : conversation.messages,
+                ),
+                state: chat.state,
+                waitingFor: chat.waitingFor,
+              }
+            : conversation,
+        ),
+      );
+    }
+    const timer = setInterval(() => void refresh(activeSession), 1500);
+    void refresh(activeSession);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+    };
+  }, [activeSession]);
 
   function startConversation() {
     const conversation = newConversation(freshId("chat"));
@@ -67,12 +108,12 @@ function BooksChat() {
     setBusy(true);
     append(conversationId, { kind: "asked", id: freshId("msg"), text: query });
     try {
-      const found = await searchBooks({ data: query });
-      append(conversationId, {
-        kind: "books",
-        id: freshId("msg"),
-        search: found,
-      });
+      const session = active.session ?? (await startChat());
+      update(conversationId, (conversation) => ({
+        ...conversation,
+        session,
+      }));
+      await sendToChat({ data: { session, text: query } });
     } catch (error) {
       append(conversationId, {
         kind: "problem",

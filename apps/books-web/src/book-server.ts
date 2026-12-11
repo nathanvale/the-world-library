@@ -1,5 +1,10 @@
-import { isRecord } from "./book-card";
 import { createServerFn } from "@tanstack/react-start";
+import {
+  readAgentChat,
+  sendToAgentChat,
+  startAgentChat,
+} from "./agent-chat.server";
+import { isRecord } from "./book-card";
 import {
   bookEngineSettingsFromEnvironment,
   createBookEngine,
@@ -9,14 +14,31 @@ function engine() {
   return createBookEngine(bookEngineSettingsFromEnvironment());
 }
 
-export const searchBooks = createServerFn({ method: "POST" })
-  .validator((query: unknown) => {
-    if (typeof query !== "string" || query.trim().length === 0) {
+function sessionOf(input: unknown): string {
+  if (typeof input !== "string" || input.length > 64) {
+    throw new Error("Unknown chat");
+  }
+  return input;
+}
+
+export const startChat = createServerFn({ method: "POST" }).handler(() =>
+  startAgentChat(),
+);
+
+export const readChat = createServerFn({ method: "POST" })
+  .validator(sessionOf)
+  .handler(({ data }) => readAgentChat(data));
+
+export const sendToChat = createServerFn({ method: "POST" })
+  .validator((input: unknown) => {
+    const session = isRecord(input) ? sessionOf(input.session) : "";
+    const text = isRecord(input) ? input.text : undefined;
+    if (typeof text !== "string" || text.trim().length === 0) {
       throw new Error("Type what you are looking for");
     }
-    return query.trim().slice(0, 512);
+    return { session, text };
   })
-  .handler(({ data }) => engine().search(data));
+  .handler(({ data }) => sendToAgentChat(data.session, data.text));
 
 export const downloadBook = createServerFn({ method: "POST" })
   .validator((input: unknown) => {

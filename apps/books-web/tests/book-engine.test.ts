@@ -33,39 +33,6 @@ const nigella = {
 };
 
 describe("book engine", () => {
-  test("search sends a bearer-authorised search_catalog call and returns book cards", async () => {
-    const { engine, sent } = engineReplying({
-      jsonrpc: "2.0",
-      id: 1,
-      result: {
-        structuredContent: { query: "Nigella", total: 1, results: [nigella] },
-      },
-    });
-
-    const search = await engine.search("Nigella");
-
-    expect(search.books).toEqual([
-      {
-        id: nigella.id,
-        md5: nigella.md5,
-        title: "Nigella Express",
-        author: "Nigella Lawson",
-        year: "2007",
-        format: "pdf",
-        sizeBytes: 243_761,
-      },
-    ]);
-    const request = sent[0];
-    expect(request?.url).toBe("https://engine.test/mcp");
-    expect(new Headers(request?.init.headers).get("Authorization")).toBe(
-      "Bearer test-key",
-    );
-    expect(JSON.parse(String(request?.init.body))).toMatchObject({
-      method: "tools/call",
-      params: { name: "search_catalog", arguments: { query: "Nigella" } },
-    });
-  });
-
   test("download returns the signed file link", async () => {
     const { engine } = engineReplying({
       result: {
@@ -96,10 +63,39 @@ describe("book engine", () => {
     ).rejects.toThrow("download_library_file refused");
   });
 
+  test("download sends a bearer-authorised download_library_file call", async () => {
+    const { engine, sent } = engineReplying({
+      result: {
+        structuredContent: {
+          md5: nigella.md5,
+          bytes: 1,
+          file_url: "https://engine.test/files/a.pdf",
+        },
+      },
+    });
+
+    await engine.download(nigella.md5, "books-web-a.pdf");
+
+    const request = sent[0];
+    expect(request?.url).toBe("https://engine.test/mcp");
+    expect(new Headers(request?.init.headers).get("Authorization")).toBe(
+      "Bearer test-key",
+    );
+    expect(JSON.parse(String(request?.init.body))).toMatchObject({
+      method: "tools/call",
+      params: {
+        name: "download_library_file",
+        arguments: { md5: nigella.md5, out: "books-web-a.pdf" },
+      },
+    });
+  });
+
   test("an HTTP failure becomes an error with the status", async () => {
     const { engine } = engineReplying({}, 401);
 
-    await expect(engine.search("Nigella")).rejects.toThrow("HTTP 401");
+    await expect(
+      engine.download(nigella.md5, "books-web-a.pdf"),
+    ).rejects.toThrow("HTTP 401");
   });
 });
 

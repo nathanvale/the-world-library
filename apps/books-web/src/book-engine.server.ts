@@ -1,17 +1,10 @@
-import {
-  type BookFileLink,
-  type BookSearch,
-  isRecord,
-  parseBookFileLink,
-  parseBookSearch,
-} from "./book-card";
+import { type BookFileLink, isRecord, parseBookFileLink } from "./book-card";
 
 const defaultEngineUrl = "https://books-mcp.nathanvale.com/mcp";
 
 export type EngineFetch = (url: string, init: RequestInit) => Promise<Response>;
 
 type BookEngine = {
-  readonly search: (query: string) => Promise<BookSearch>;
   readonly download: (md5: string, out: string) => Promise<BookFileLink>;
 };
 
@@ -72,8 +65,6 @@ export function createBookEngine(settings: BookEngineSettings): BookEngine {
   }
 
   return {
-    search: async (query) =>
-      parseBookSearch(await callTool("search_catalog", { query, limit: 10 })),
     download: async (md5, out) =>
       parseBookFileLink(await callTool("download_library_file", { md5, out })),
   };
