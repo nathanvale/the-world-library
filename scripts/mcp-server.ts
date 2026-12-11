@@ -34,6 +34,9 @@ async function runMain(argv: readonly string[]): Promise<void> {
     env: process.env,
     indexOrigin,
     stateRoot,
+    writeCallLog: (line: string) => {
+      process.stderr.write(`${line}\n`);
+    },
   };
   const hostname =
     parseCliFlag(argv, "--host") ??
