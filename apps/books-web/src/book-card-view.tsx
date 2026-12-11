@@ -1,4 +1,10 @@
-import { type BookCard, bookFileRoute, readableSize } from "./book-card";
+import {
+  type BookCard,
+  bookFileRoute,
+  isDownloadBook,
+  readableSize,
+  isReadableBook,
+} from "./book-card";
 
 function DownloadControl({ book }: { readonly book: BookCard }) {
   if (book.md5 === null) return <span>No downloadable file</span>;
@@ -34,21 +40,31 @@ export function BookCardView({
           <span>{readableSize(book.sizeBytes)}</span>
         </p>
         <DownloadControl book={book} />
-        <button
-          type="button"
-          className="hidden items-center gap-[7px] px-2.5 py-[5px] text-left md:flex"
-          onClick={() => onOpen(book)}
-        >
-          <span className="flex-1">View book</span>
-          <span>&gt;</span>
-        </button>
+        {isDownloadBook(book) ? (
+          <a
+            href={bookFileRoute(book, "save")}
+            className="hidden items-center gap-[7px] px-2.5 py-[5px] md:flex"
+          >
+            <span className="flex-1">View book</span>
+            <span>&gt;</span>
+          </a>
+        ) : (
+          <button
+            type="button"
+            className="hidden items-center gap-[7px] px-2.5 py-[5px] text-left md:flex"
+            onClick={() => onOpen(book)}
+          >
+            <span className="flex-1">View book</span>
+            <span>&gt;</span>
+          </button>
+        )}
       </div>
     </li>
   );
 }
 
 function BookReader({ book }: { readonly book: BookCard }) {
-  if (book.md5 !== null && book.format === "pdf") {
+  if (isReadableBook(book)) {
     return (
       <iframe
         title={`Reading ${book.title}`}

@@ -94,7 +94,9 @@ Working today (PR #18, local only):
   web), proven by test.
 
 Decided (Nathan, 11 December 2026): a PDF can be read in the right
-column; an EPUB is never read inside the site but handed to Apple Books.
+column; an EPUB opens in Apple Books only. For an EPUB, View book and
+Download both hand the file to the device as a books-web attachment, so
+the iPad offers Apple Books. No in-site EPUB reader.
 An in-site EPUB reader cannot stop script inside a book from running as
 books-web on iPad Safari.
 

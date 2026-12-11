@@ -118,3 +118,11 @@ export function fileLinkRoute(link: BookFileLink): string {
   const signed = encodeURIComponent(link.fileUrl);
   return `/books/${link.md5}?name=${encodeURIComponent(name)}&as=save&signed=${signed}`;
 }
+
+export function isReadableBook(book: BookCard): boolean {
+  return book.md5 !== null && book.format === "pdf";
+}
+
+export function isDownloadBook(book: BookCard): boolean {
+  return book.md5 !== null && book.format === "epub";
+}

@@ -1,5 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { type BookCard, bookFileRoute, fileLinkRoute } from "../src/book-card";
+import {
+  type BookCard,
+  bookFileRoute,
+  fileLinkRoute,
+  isDownloadBook,
+  isReadableBook,
+} from "../src/book-card";
 import { bookFileRequest, engineFileLink } from "../src/book-file.server";
 
 const md5 = "04cefa6a0000000000000000000000aa";
@@ -63,5 +69,15 @@ describe("book file", () => {
     expect(() =>
       engineFileLink("https://books-mcp.nathanvale.com/mcp?sig=abc"),
     ).toThrow("not from the library engine");
+  });
+
+  test("a PDF reads in the right column; an EPUB is handed to the device for Apple Books", () => {
+    const epub: BookCard = { ...book, format: "epub" };
+    expect([isReadableBook(book), isDownloadBook(book)]).toEqual([true, false]);
+    expect([isReadableBook(epub), isDownloadBook(epub)]).toEqual([false, true]);
+    expect(requestFor(bookFileRoute(epub, "save"))).toMatchObject({
+      format: "epub",
+      inline: false,
+    });
   });
 });
