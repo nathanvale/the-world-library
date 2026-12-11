@@ -1,5 +1,10 @@
 {
-  "exports": ["src/**/*.ts"],
+  "exports": [
+    "src/**/*.ts",
+    "apps/books-web/src/**/*.ts",
+    "apps/books-web/src/**/*.tsx",
+    "apps/books-web/*.ts"
+  ],
   "consumedExports": [],
   "importers": [],
   "templateDeclarations": ["src/commands.ts#commands"],

@@ -1,0 +1,221 @@
+import { mkdir, stat } from "node:fs/promises";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { isRecord } from "./book-card";
+import { readerMessage, transcriptMessages } from "./agent-transcript";
+import type { ChatMessage } from "./chat-thread";
+import { booksWebState } from "./state-folder.server";
+
+type AgentState = "starting" | "idle" | "working" | "blocked" | "ended";
+
+type ChatSummary = {
+  readonly session: string;
+  readonly title: string;
+  readonly changedAt: number;
+};
+
+type AgentChat = {
+  readonly state: AgentState;
+  readonly waitingFor: string | null;
+  readonly messages: readonly ChatMessage[];
+};
+
+const sessionPattern =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+function stateFolder(): string {
+  return join(booksWebState(), "chats");
+}
+
+function agentFolder(): string {
+  return process.env.BOOKS_WEB_AGENT_DIR ?? join(process.cwd(), "agent");
+}
+
+function envFile(): string {
+  const file = process.env.BOOKS_WEB_ENV_FILE?.trim() ?? "";
+  if (file.length === 0) {
+    throw new Error("BOOKS_WEB_ENV_FILE is not set for the books-web server");
+  }
+  return file;
+}
+
+function terminalName(sessionId: string): string {
+  if (!sessionPattern.test(sessionId)) throw new Error("Unknown chat");
+  return `books-${sessionId.slice(0, 8)}`;
+}
+
+function installedCommand(name: string): string {
+  const found = Bun.which(name);
+  if (found === null) {
+    throw new Error(
+      `${name} is not on PATH: install herdr-core (hc) and Claude Code (claude) on the machine that runs books-web`,
+    );
+  }
+  return found;
+}
+
+async function hc(args: readonly string[]) {
+  const run = Bun.spawn([installedCommand("hc"), ...args], {
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  const [stdout, stderr, code] = await Promise.all([
+    new Response(run.stdout).text(),
+    new Response(run.stderr).text(),
+    run.exited,
+  ]);
+  return { stdout, stderr, code };
+}
+
+async function launchAgent(
+  sessionId: string,
+  sessionFlag: "--session-id" | "--resume",
+): Promise<void> {
+  const agent = agentFolder();
+  await mkdir(stateFolder(), { recursive: true, mode: 0o700 });
+  const started = await hc([
+    "run",
+    "--bg",
+    "--no-parent",
+    "--outlive-parent",
+    "--name",
+    terminalName(sessionId),
+    "--cwd",
+    stateFolder(),
+    "--label",
+    "app=books-web",
+    "bun",
+    `--env-file=${envFile()}`,
+    join(agent, "launch.ts"),
+    sessionFlag,
+    sessionId,
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--mcp-config",
+    join(agent, "mcp.json"),
+    "--settings",
+    join(agent, "settings.json"),
+    "--setting-sources",
+    "",
+    "--permission-mode",
+    "dontAsk",
+    "--disable-slash-commands",
+    "--system-prompt-file",
+    join(agent, "librarian.md"),
+  ]);
+  if (started.code !== 0) {
+    throw new Error(`Could not start the librarian: ${started.stderr.trim()}`);
+  }
+}
+
+export async function startAgentChat(): Promise<string> {
+  const sessionId = crypto.randomUUID();
+  await launchAgent(sessionId, "--session-id");
+  return sessionId;
+}
+
+async function agentStatus(
+  sessionId: string,
+): Promise<{ readonly state: AgentState; readonly waitingFor: string | null }> {
+  const got = await hc(["get", terminalName(sessionId), "--json"]);
+  if (got.code !== 0) return { state: "ended", waitingFor: null };
+  let record: unknown;
+  try {
+    record = JSON.parse(got.stdout);
+  } catch {
+    return { state: "ended", waitingFor: null };
+  }
+  if (!isRecord(record) || record.state !== "live") {
+    return { state: "ended", waitingFor: null };
+  }
+  const status = isRecord(record.status) ? record.status : {};
+  const state = status.state;
+  if (state === "blocked") {
+    const waitingFor =
+      typeof status.msg === "string" ? status.msg : "an answer";
+    return { state: "blocked", waitingFor };
+  }
+  if (state === "working") return { state, waitingFor: null };
+  if (state === "idle" || state === "done") {
+    return { state: "idle", waitingFor: null };
+  }
+  return { state: "starting", waitingFor: null };
+}
+
+function projectsFolder(): string {
+  return join(
+    process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), ".claude"),
+    "projects",
+  );
+}
+
+function chatLogFolder(): string {
+  return join(projectsFolder(), stateFolder().replace(/[^A-Za-z0-9]/g, "-"));
+}
+
+async function transcriptFile(sessionId: string): Promise<string | null> {
+  const projects = projectsFolder();
+  for await (const found of new Bun.Glob(`*/${sessionId}.jsonl`).scan(
+    projects,
+  )) {
+    return join(projects, found);
+  }
+  return null;
+}
+
+export async function readAgentChat(sessionId: string): Promise<AgentChat> {
+  const status = await agentStatus(sessionId);
+  const file = await transcriptFile(sessionId);
+  const messages = file ? transcriptMessages(await Bun.file(file).text()) : [];
+  return { ...status, messages };
+}
+
+export async function readAgentChats(): Promise<readonly ChatSummary[]> {
+  const folder = chatLogFolder();
+  const chats: ChatSummary[] = [];
+  try {
+    for await (const found of new Bun.Glob("*.jsonl").scan(folder)) {
+      const session = found.slice(0, -".jsonl".length);
+      if (!sessionPattern.test(session)) continue;
+      const file = join(folder, found);
+      const asked = transcriptMessages(await Bun.file(file).text()).find(
+        (message) => message.kind === "asked",
+      );
+      if (asked === undefined) continue;
+      const changedAt = (await stat(file)).mtimeMs;
+      chats.push({ session, title: asked.text.slice(0, 60), changedAt });
+    }
+  } catch {
+    return [];
+  }
+  return chats.sort((a, b) => b.changedAt - a.changedAt);
+}
+
+export async function sendToAgentChat(
+  sessionId: string,
+  text: string,
+): Promise<void> {
+  const name = terminalName(sessionId);
+  let resumed = false;
+  for (let attempt = 0; attempt < 60; attempt += 1) {
+    const status = await agentStatus(sessionId);
+    if (status.state === "ended") {
+      if (resumed) throw new Error("The librarian could not reopen this chat");
+      await hc(["kill", name]);
+      await launchAgent(sessionId, "--resume");
+      resumed = true;
+    }
+    if (status.state === "blocked") {
+      throw new Error(
+        `The librarian is waiting for Nathan (${status.waitingFor ?? "an answer"})`,
+      );
+    }
+    if (status.state === "idle") {
+      const sent = await hc(["send", name, readerMessage(text)]);
+      if (sent.code === 0) return;
+    }
+    await Bun.sleep(1000);
+  }
+  throw new Error("The librarian did not get ready in time");
+}

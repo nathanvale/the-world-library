@@ -1,0 +1,27 @@
+{
+  "disableAllHooks": true,
+  "enableAllProjectMcpServers": false,
+  "permissions": {
+    "defaultMode": "dontAsk",
+    "disableBypassPermissionsMode": "disable",
+    "allow": [
+      "mcp__books__search_catalog",
+      "mcp__books__get_catalog_record",
+      "mcp__books__download_library_file",
+      "mcp__books__list_pending_downloads"
+    ],
+    "deny": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "NotebookEdit",
+      "Glob",
+      "Grep",
+      "WebFetch",
+      "WebSearch",
+      "Task",
+      "Agent"
+    ]
+  }
+}

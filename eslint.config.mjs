@@ -39,6 +39,8 @@ export default tseslint.config(
       ".fallow/**",
       ".worktrees/**",
       ".review/**",
+      "apps/*/dist/**",
+      "apps/*/src/routeTree.gen.ts",
     ],
   },
   { linterOptions: { noInlineConfig: true } },
@@ -76,6 +78,18 @@ export default tseslint.config(
     rules: {
       "repository/no-comments": "error",
       "repository/no-host-path-literal": "error",
+    },
+  },
+  {
+    files: ["apps/**/*.{ts,tsx}"],
+    extends: [js.configs.recommended, ...tseslint.configs.recommended],
+    languageOptions: { parser: tseslint.parser },
+    plugins: { repository },
+    rules: {
+      "@typescript-eslint/no-explicit-any": "error",
+      "@typescript-eslint/no-non-null-assertion": "error",
+      "repository/no-comments": "error",
+      "repository/no-in-operator": "error",
     },
   },
   {

@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "books": {
+      "type": "http",
+      "url": "https://books-mcp.nathanvale.com/mcp",
+      "headers": { "Authorization": "Bearer ${WORLD_LIBRARY_MCP_KEY}" }
+    }
+  }
+}
