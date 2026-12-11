@@ -8,7 +8,8 @@
       "!**/dist",
       "!**/coverage",
       "!**/.fallow",
-      "!**/bun.lock"
+      "!**/bun.lock",
+      "!**/routeTree.gen.ts"
     ]
   },
   "formatter": {

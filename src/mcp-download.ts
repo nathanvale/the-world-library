@@ -5,9 +5,9 @@ import { contractFor, runInProcess } from "agent-cli-kernel";
 import { stateAddon } from "agent-cli-kernel/addons/state";
 import { parseRecord, readRecordKey } from "./catalog-record.ts";
 import {
+  createDestinationFolder,
   createDestinationLink,
   readDestinationKind,
-  resolveDestinationPath,
 } from "./destination-path.ts";
 import { parseRecordDigest, resolveFastDownload } from "./fast-download.ts";
 import { libraryCauses } from "./library-causes.ts";
@@ -403,7 +403,7 @@ async function runLibraryDownloadMcp(
       causeCode: "DOMAIN_LIBRARY_NETWORK_FAILED",
     });
   }
-  const confined = await resolveDestinationPath({
+  const confined = await createDestinationFolder({
     rootDir: host.env.WORLD_LIBRARY_DOWNLOAD_DIR,
     requestedOut: out,
   });

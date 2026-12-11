@@ -46,7 +46,7 @@ export const mcpCatalogServer = [
   {
     name: "search_catalog",
     description:
-      "Search the read-only Elasticsearch bibliographic catalog (aarecords__*) and return compact metadata summaries without downloading files. Decompose natural-language requests: strip filter words (format like pdf/epub, language like English/en, year ranges, and book/magazine type) out of query and pass them in extension, language, year_from, year_to, and content_type. Query uses cross_fields matching across title, author, ISBN-13, DOI, publisher, and text so mixed author+title queries work well. If total is 0, recover by removing filters in order (content_type -> extension -> year_from/year_to -> language) and simplifying query to core title and author surname. Call get_catalog_record with a result id for full description, publisher, edition, and identifiers.",
+      "Search the read-only Elasticsearch bibliographic catalog (aarecords__*) and return compact metadata summaries without downloading files. Decompose natural-language requests: strip filter words (format like pdf/epub, language like English/en, year ranges, and book/magazine type) out of query and pass them in extension, language, year_from, year_to, and content_type. Query uses cross_fields matching across title, author, ISBN-13, DOI, publisher, and text so mixed author+title queries work well. If total is 0, recover by removing filters in order (content_type -> extension -> year_from/year_to -> language) and simplifying query to core title and author surname. total counts matches only up to 1000, so a total of 1000 means 1000 or more. Call get_catalog_record with a result id for full description, publisher, edition, and identifiers.",
     annotations: {
       title: "Search Catalog",
       readOnlyHint: true,
@@ -133,7 +133,13 @@ export const mcpCatalogServer = [
       required: ["query", "total", "took_ms", "limit", "offset", "results"],
       properties: {
         query: { type: "string" },
-        total: { type: "integer" },
+        total: {
+          type: "integer",
+          minimum: 0,
+          maximum: 1000,
+          description:
+            "Number of matching records, counted up to 1000. A value of 1000 means 1000 or more.",
+        },
         took_ms: { type: "integer" },
         limit: { type: "integer" },
         offset: { type: "integer" },

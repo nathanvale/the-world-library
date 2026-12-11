@@ -4,6 +4,9 @@
   "private": true,
   "type": "module",
   "main": "src/cli.ts",
+  "workspaces": [
+    "apps/*"
+  ],
   "devEngines": {
     "packageManager": {
       "name": "bun",

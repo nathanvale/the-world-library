@@ -144,6 +144,18 @@ function mapCatalogHit(rawHit: unknown): CatalogRecord | undefined {
   };
 }
 
+export const catalogSearchResultNames: readonly string[] = [
+  "id",
+  "file_unified_data.title_best",
+  "file_unified_data.author_best",
+  "file_unified_data.year_best",
+  "file_unified_data.language_codes",
+  "file_unified_data.extension_best",
+  "file_unified_data.filesize_best",
+  "file_unified_data.content_type_best",
+  "file_unified_data.identifiers_unified.md5",
+];
+
 export function catalogSearchResult(record: CatalogRecord): JsonValue {
   return {
     id: record.id,
@@ -183,8 +195,35 @@ export function catalogRecordResult(record: CatalogRecord): JsonValue {
   };
 }
 
+type SearchTotalRelation = "eq" | "gte";
+
+function parseSearchTotal(totalRaw: unknown): {
+  readonly total: number;
+  readonly totalRelation: SearchTotalRelation;
+} {
+  const totalObj = parseRecord(totalRaw);
+  const totalVal =
+    typeof totalRaw === "number"
+      ? totalRaw
+      : totalObj === undefined
+        ? undefined
+        : readRecordKey(totalObj, "value");
+  const total =
+    typeof totalVal === "number" &&
+    Number.isSafeInteger(totalVal) &&
+    totalVal >= 0
+      ? totalVal
+      : 0;
+  const totalRelation: SearchTotalRelation =
+    totalObj !== undefined && readRecordKey(totalObj, "relation") === "gte"
+      ? "gte"
+      : "eq";
+  return { total, totalRelation };
+}
+
 export function parseSearchResult(body: unknown): {
   readonly total: number;
+  readonly totalRelation: SearchTotalRelation;
   readonly tookMs: number;
   readonly records: CatalogRecord[];
 } {
@@ -203,22 +242,10 @@ export function parseSearchResult(body: unknown): {
     typeof rawTook === "number" && Number.isFinite(rawTook) && rawTook >= 0
       ? rawTook
       : 0;
-  const totalRaw =
-    hitsRecord === undefined ? undefined : readRecordKey(hitsRecord, "total");
-  const totalObj = parseRecord(totalRaw);
-  const totalVal =
-    typeof totalRaw === "number"
-      ? totalRaw
-      : totalObj === undefined
-        ? undefined
-        : readRecordKey(totalObj, "value");
-  const total =
-    typeof totalVal === "number" &&
-    Number.isSafeInteger(totalVal) &&
-    totalVal >= 0
-      ? totalVal
-      : 0;
-  return { total, tookMs, records };
+  const { total, totalRelation } = parseSearchTotal(
+    hitsRecord === undefined ? undefined : readRecordKey(hitsRecord, "total"),
+  );
+  return { total, totalRelation, tookMs, records };
 }
 
 export async function readLimitBytes(options: {

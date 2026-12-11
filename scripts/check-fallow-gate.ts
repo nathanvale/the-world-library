@@ -5,11 +5,11 @@ import {
   readFileSync,
   realpathSync,
   rmSync,
-  symlinkSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve, sep } from "node:path";
 import { runFallowProcess } from "./fallow-process.ts";
+import { dependencyFolders, linkDependencyFolders } from "./package-folders.ts";
 
 const repositoryLocation = new Set(
   "GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_COMMON_DIR".split(
@@ -190,8 +190,10 @@ function stagedCommit(root: string, env: Env): string {
 }
 
 function removeScratch(root: string, scratch: string, tree: string): void {
-  const link = join(tree, "node_modules");
-  if (existsSync(link) && lstatSync(link).isSymbolicLink()) rmSync(link);
+  for (const folder of dependencyFolders(root)) {
+    const link = join(tree, folder);
+    if (existsSync(link) && lstatSync(link).isSymbolicLink()) rmSync(link);
+  }
   const removed = git(
     root,
     ["worktree", "remove", "--force", tree],
@@ -249,7 +251,7 @@ async function gateStagedTree(
         `git could not open the staged tree in a temporary worktree: ${added.stderr}.`,
         "run git worktree prune, then run the check again.",
       );
-    symlinkSync(join(root, "node_modules"), join(tree, "node_modules"));
+    linkDependencyFolders(root, tree);
     const args = [
       "--base",
       audit.base,

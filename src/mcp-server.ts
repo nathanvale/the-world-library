@@ -19,6 +19,7 @@ import {
   readDestinationKind,
   resolveDestinationPath,
 } from "./destination-path.ts";
+import { type ToolCallLog, runToolCallLog } from "./tool-call-log.ts";
 import { mcpCatalogServer, parseMcpServerName } from "./mcp-catalog.ts";
 import {
   type McpDownloadResult,
@@ -43,7 +44,8 @@ const MCP_SERVER_INSTRUCTIONS = [
 
 type JsonRpcId = string | number | null;
 
-type McpServerHost = CatalogIndexHost & LibraryDownloadHost;
+type McpServerHost = CatalogIndexHost &
+  LibraryDownloadHost & { readonly writeCallLog?: ToolCallLog | undefined };
 
 function parseRpcId(value: unknown): JsonRpcId | undefined {
   if (
@@ -311,31 +313,33 @@ async function dispatchToolsCall(options: {
       }),
     );
   }
+  const result = await runToolCallLog({
+    tool: toolName,
+    writeCallLog: options.host.writeCallLog,
+    run: () => runTool(toolName, args, options),
+  });
+  return rpcSuccess(options.id, createMcpResult(result));
+}
+
+function runTool(
+  toolName: NonNullable<ReturnType<typeof parseMcpServerName>>,
+  args: object,
+  options: { readonly host: McpServerHost; readonly publicOrigin: string },
+): Promise<McpDownloadResult> {
   switch (toolName) {
     case "search_catalog":
-      return rpcSuccess(
-        options.id,
-        createMcpResult(await runSearchTool(args, options.host)),
-      );
+      return runSearchTool(args, options.host);
     case "get_catalog_record":
-      return rpcSuccess(
-        options.id,
-        createMcpResult(await runRecordTool(args, options.host)),
-      );
+      return runRecordTool(args, options.host);
     case "list_pending_downloads":
     case "resolve_fast_download":
     case "download_library_file":
-      return rpcSuccess(
-        options.id,
-        createMcpResult(
-          await runMcpDownload({
-            name: toolName,
-            args,
-            host: options.host,
-            publicOrigin: options.publicOrigin,
-          }),
-        ),
-      );
+      return runMcpDownload({
+        name: toolName,
+        args,
+        host: options.host,
+        publicOrigin: options.publicOrigin,
+      });
     default: {
       const unhandled: never = toolName;
       return unhandled;

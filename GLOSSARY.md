@@ -98,4 +98,8 @@ _Avoid_: Cache, temp-store
 The short-lived HMAC-signed HTTPS URL returned by the MCP Server that delivers a Library File as a browser attachment download. See also **MCP Server**, **Library File**.
 _Avoid_: Temp URL, presigned blob
 
+**Tool Call Log**:
+The pair of structured lines the MCP Server writes for each tool call: one when the call starts and one when it finishes, carrying the tool name, duration, outcome and cause code. It never carries tool arguments, results, keys or Signed Download Links, so a hung call shows as a start line with no finish. See also **MCP Server**, **Signed Download Link**.
+_Avoid_: Access log, audit trail
+
 ## Words that need a qualifier

@@ -140,6 +140,17 @@ curl -fsS -X POST "$URL" \
 echo ""
 """
 
+[tasks."mcp:journey"]
+description = "Run the agent journey end to end (search, record, download, signed file link MD5, tamper refusal, pending) and print per-step times; consumes one fast download"
+run = """
+set -eu
+if [ -z "${WORLD_LIBRARY_MCP_KEY:-}" ]; then
+  echo "WORLD_LIBRARY_MCP_KEY is not set. Run via: /usr/local/bin/credentials exec --label <label> --program /opt/homebrew/bin/mise -- run mcp:journey" >&2
+  exit 1
+fi
+bun run scripts/mcp-verify-download.ts "${1:-Nigella Express}"
+"""
+
 [tasks."index:health"]
 description = "Check Elasticsearch cluster health on the server host"
 run = """

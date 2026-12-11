@@ -1,0 +1,40 @@
+type StartHandler = {
+  readonly fetch: (request: Request) => Response | Promise<Response>;
+};
+
+const serverEntryPath: string = `${import.meta.dir}/dist/server/server.js`;
+const serverEntry: unknown = await import(serverEntryPath);
+
+function startHandlerOf(entry: unknown): StartHandler {
+  const handler: unknown =
+    typeof entry === "object" && entry !== null
+      ? Reflect.get(entry, "default")
+      : undefined;
+  const fetchRequest: unknown =
+    typeof handler === "object" && handler !== null
+      ? Reflect.get(handler, "fetch")
+      : undefined;
+  if (typeof fetchRequest !== "function") {
+    throw new Error("Run bun run build before bun run start");
+  }
+  return {
+    fetch: (request) => Reflect.apply(fetchRequest, handler, [request]),
+  };
+}
+
+const startHandler = startHandlerOf(serverEntry);
+const port = Number(process.env.PORT ?? 3018);
+
+Bun.serve({
+  port,
+  async fetch(request) {
+    const path = new URL(request.url).pathname;
+    if (path.startsWith("/assets/") && !path.includes("..")) {
+      const file = Bun.file(`${import.meta.dir}/dist/client${path}`);
+      if (await file.exists()) return new Response(file);
+    }
+    return startHandler.fetch(request);
+  },
+});
+
+console.log(`books-web listening on http://localhost:${String(port)}`);
