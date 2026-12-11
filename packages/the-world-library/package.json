@@ -1,0 +1,19 @@
+{
+  "name": "the-world-library",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "src/cli.ts",
+  "scripts": {
+    "start": "bun run src/cli.ts",
+    "mcp": "bun run scripts/mcp-server.ts",
+    "test": "bun scripts/test-run.ts",
+    "test:quick": "bun scripts/test-run.ts --bail=3"
+  },
+  "dependencies": {
+    "agent-cli-kernel": "github:nathanvale/agent-cli-kernel#b77f05dfe5a446b72d7c6a652e8de604562d83b9"
+  },
+  "devDependencies": {
+    "@changesets/read": "1.0.1"
+  }
+}

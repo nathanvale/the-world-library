@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const root = join(import.meta.dir, "..");
+const root = join(import.meta.dir, "..", "..", "..");
 const skillFolder = join(root, ".agents", "skills");
 const fullSkillLine = /^Full skill: `([^`\n]+)`$/m;
 const installedKernelFolder = "node_modules/agent-cli-kernel";

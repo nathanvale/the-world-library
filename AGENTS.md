@@ -7,7 +7,7 @@ The kernel's skills are installed under `.agents/skills/` (and linked under `.cl
 - Write commands on the agent-cli-kernel package: read `.agents/skills/agent-cli-kernel/SKILL.md`.
 - Prove that a CLI built on agent-cli-kernel really works, the way a user meets it: read `.agents/skills/verify-cli/SKILL.md`.
 
-Use the existing repository CLI at src/cli.ts. Add commands through src/commands.ts.
+Use the existing repository CLI at packages/the-world-library/src/cli.ts. Add commands through packages/the-world-library/src/commands.ts.
 Keep domain implementation in separate files and preserve one public application CLI.
 
 Before naming a file, folder or symbol, look in the glossary first ([glossary map](GLOSSARY-MAP.md)); if it has a word for this, use it.

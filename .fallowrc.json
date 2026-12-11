@@ -50,7 +50,9 @@
     "scripts/repository-settings/settings-refusal.ts",
     "scripts/repository-settings/workflow-checks.ts"
   ],
-  "entry": ["tests/cli.test.ts", "tests/support/loopback-connect-probe.ts"],
+  "entry": [
+    "packages/the-world-library/tests/support/loopback-connect-probe.ts"
+  ],
   "typeAware": {
     "enabled": true,
     "projects": ["tsconfig.json", "apps/books-web/tsconfig.json"],
@@ -136,24 +138,36 @@
     "zones": [
       {
         "name": "entry",
-        "patterns": ["src/cli.ts", "src/commands.ts", "src/commands/**"]
+        "patterns": [
+          "packages/the-world-library/src/cli.ts",
+          "packages/the-world-library/src/commands.ts",
+          "packages/the-world-library/src/commands/**"
+        ]
       },
       {
         "name": "rules",
-        "patterns": ["src/**/rules.ts"]
+        "patterns": ["packages/the-world-library/src/**/rules.ts"]
       },
       {
         "name": "shared",
-        "patterns": ["src/shared/**"]
+        "patterns": ["packages/the-world-library/src/shared/**"]
       },
       {
         "name": "subject",
-        "patterns": ["src/*/**"],
-        "autoDiscover": ["src"]
+        "patterns": ["packages/the-world-library/src/*/**"],
+        "autoDiscover": ["packages/the-world-library/src"]
       },
       {
         "name": "flat",
-        "patterns": ["src/**"]
+        "patterns": ["packages/the-world-library/src/**"]
+      },
+      {
+        "name": "library-tests",
+        "patterns": ["packages/the-world-library/tests/**"]
+      },
+      {
+        "name": "library-scripts",
+        "patterns": ["packages/the-world-library/scripts/**"]
       },
       {
         "name": "books-web",
@@ -188,12 +202,7 @@
     ],
     "coverage": {
       "requireAllFiles": true,
-      "allowUnmatched": [
-        "tests/**",
-        "config/**",
-        "eslint.config.mjs",
-        "scripts/**"
-      ]
+      "allowUnmatched": ["config/**", "eslint.config.mjs", "scripts/**"]
     }
   }
 }

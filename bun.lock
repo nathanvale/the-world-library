@@ -45,6 +45,16 @@
         "vite": "8.4.1",
       },
     },
+    "packages/the-world-library": {
+      "name": "the-world-library",
+      "version": "0.0.0",
+      "dependencies": {
+        "agent-cli-kernel": "github:nathanvale/agent-cli-kernel#b77f05dfe5a446b72d7c6a652e8de604562d83b9",
+      },
+      "devDependencies": {
+        "@changesets/read": "1.0.1",
+      },
+    },
   },
   "overrides": {
     "@typescript/old@npm:typescript@^6": {
@@ -697,6 +707,8 @@
     "tailwindcss": ["tailwindcss@4.3.5", "", {}, "sha512-FcQk9BuffmEHJP2G0XmB2SplU1aLTI7j07Kunk+U74Ny+XiWOtzXz9aujFZ/avntw1e2cOv/3PkgzflQ7gX2vQ=="],
 
     "tapable": ["tapable@2.3.6", "", {}, "sha512-PLvwBVHOkT+I3o03s88ZTNf9xid1+7kS5qGKxIXUsC8iEfpmvRYCzptLiajDcpbS8tVmMUlAFQk9NdgF1UUQWA=="],
+
+    "the-world-library": ["the-world-library@workspace:packages/the-world-library"],
 
     "tiktoken": ["tiktoken@1.0.22", "", {}, "sha512-PKvy1rVF1RibfF3JlXBSP0Jrcw2uq3yXdgcEXtKTYn3QJ/cBRBHDnrJ5jHky+MENZ6DIPwNUGWpkVx+7joCpNA=="],
 

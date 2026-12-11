@@ -73,8 +73,8 @@ Root `mise.toml` pins `bun = "1.4.5"` with zero-trust rules enforced by `scripts
 
 ## Adding a command
 
-Declare it in `src/commands.ts` and add it to the `commands` list there.
-`src/cli.ts` hands that list to the kernel, which parses input, routes, and
+Declare it in `packages/the-world-library/src/commands.ts` and add it to the `commands` list there.
+`packages/the-world-library/src/cli.ts` hands that list to the kernel, which parses input, routes, and
 prints the result.
 
 ## The kernel
@@ -84,4 +84,4 @@ commit, and an install places it under `node_modules/`. Do not edit it there:
 change the kernel in the kernel repository.
 
 A command gets an add-on's capability only when `installedAddons` in
-`src/commands.ts` lists it. The add-ons ship under `agent-cli-kernel/addons/`.
+`packages/the-world-library/src/commands.ts` lists it. The add-ons ship under `agent-cli-kernel/addons/`.

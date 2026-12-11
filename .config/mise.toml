@@ -1,6 +1,6 @@
 [tasks."mcp:start"]
 description = "Run the Streamable HTTP MCP server in the foreground (inject secrets via credentials exec)"
-run = "bun run scripts/mcp-server.ts --host \"${WORLD_LIBRARY_MCP_HOST:-127.0.0.1}\" --port \"${WORLD_LIBRARY_MCP_PORT:-8787}\""
+run = "bun run packages/the-world-library/scripts/mcp-server.ts --host \"${WORLD_LIBRARY_MCP_HOST:-127.0.0.1}\" --port \"${WORLD_LIBRARY_MCP_PORT:-8787}\""
 
 [tasks."mcp:install"]
 description = "Install and load the macOS launchd agent (com.user.world-library-mcp) for this checkout"
@@ -29,7 +29,7 @@ cat <<EOF > "$PLIST"
   <array>
     <string>$BUN_BIN</string>
     <string>run</string>
-    <string>$REPO_DIR/scripts/mcp-server.ts</string>
+    <string>$REPO_DIR/packages/the-world-library/scripts/mcp-server.ts</string>
     <string>--host</string>
     <string>$HOST</string>
     <string>--port</string>
@@ -148,7 +148,7 @@ if [ -z "${WORLD_LIBRARY_MCP_KEY:-}" ]; then
   echo "WORLD_LIBRARY_MCP_KEY is not set. Run via: /usr/local/bin/credentials exec --label <label> --program /opt/homebrew/bin/mise -- run mcp:journey" >&2
   exit 1
 fi
-bun run scripts/mcp-verify-download.ts "${1:-Nigella Express}"
+bun run packages/the-world-library/scripts/mcp-verify-download.ts "${1:-Nigella Express}"
 """
 
 [tasks."index:health"]
