@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import {
+  existsSync,
   mkdirSync,
   readFileSync,
   realpathSync,
@@ -261,6 +262,64 @@ describe("MCP download and pending tools", () => {
             },
           ],
         },
+      },
+    });
+  });
+
+  test("creates missing subfolders inside WORLD_LIBRARY_DOWNLOAD_DIR but never through a symlink or a file", async () => {
+    const downloadServer = startServer(() => new Response(PAYLOAD));
+    const libraryHost = startServer(() =>
+      Response.json({
+        download_url: `${downloadServer.url.origin}/files/x.pdf`,
+        account_fast_download_info: { downloads_left: 3 },
+      }),
+    );
+    const outDir = realpathSync(newFolder("mcp-subfolder-out-"));
+    const outsideDir = realpathSync(newFolder("mcp-subfolder-outside-"));
+    symlinkSync(outsideDir, join(outDir, "escape-link"));
+    writeFileSync(join(outDir, "plain-file"), "not a folder");
+    const mcpServer = startServer((request) =>
+      runMcpRequest(request, {
+        env: {
+          WORLD_LIBRARY_BASE_URL: libraryHost.url.origin,
+          WORLD_LIBRARY_API_KEY: SECRET_KEY,
+          WORLD_LIBRARY_DOWNLOAD_DIR: outDir,
+        },
+        stateRoot: join(newFolder("mcp-subfolder-state-"), "state"),
+      }),
+    );
+    const download = (out: string) =>
+      callMcp(mcpServer.url.origin, {
+        jsonrpc: "2.0",
+        id: 30,
+        method: "tools/call",
+        params: {
+          name: "download_library_file",
+          arguments: { md5: PAYLOAD_MD5, out },
+        },
+      });
+
+    const targetPath = join(outDir, "melanie", "novels", "book.pdf");
+    expect(await download("melanie/novels/book.pdf")).toMatchObject({
+      result: {
+        isError: false,
+        structuredContent: { path: targetPath, bytes: PAYLOAD.byteLength },
+      },
+    });
+    expect(readFileSync(targetPath)).toEqual(PAYLOAD);
+
+    expect(await download("escape-link/new/sneaky.pdf")).toMatchObject({
+      result: {
+        isError: true,
+        structuredContent: { cause_code: "DOMAIN_LIBRARY_INVALID_INPUT" },
+      },
+    });
+    expect(existsSync(join(outsideDir, "new"))).toBe(false);
+
+    expect(await download("plain-file/book.pdf")).toMatchObject({
+      result: {
+        isError: true,
+        structuredContent: { cause_code: "DOMAIN_LIBRARY_INVALID_INPUT" },
       },
     });
   });
