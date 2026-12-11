@@ -24,9 +24,11 @@ function startHandlerOf(entry: unknown): StartHandler {
 
 const startHandler = startHandlerOf(serverEntry);
 const port = Number(process.env.PORT ?? 3018);
+const longestBookFetchSeconds = 255;
 
 Bun.serve({
   port,
+  idleTimeout: longestBookFetchSeconds,
   async fetch(request) {
     const path = new URL(request.url).pathname;
     if (path.startsWith("/assets/") && !path.includes("..")) {
