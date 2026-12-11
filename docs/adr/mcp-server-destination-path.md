@@ -26,7 +26,7 @@ On 11 December 2026 every MCP `download_library_file` call hung with no error. T
 
 ## Decision
 
-We will choose A: `WORLD_LIBRARY_DOWNLOAD_DIR=$HOME/.local/share/the-world-library/books` on `mac-mini`. It removes the removable-volume access instead of managing a permission, so it meets the first three drivers with no upgrade step.
+We will choose A: `WORLD_LIBRARY_DOWNLOAD_DIR=$HOME/.local/share/nathanvale.com/the-world-library/books` on `mac-mini`. It removes the removable-volume access instead of managing a permission, so it meets the first three drivers with no upgrade step. The folder sits in the `nathanvale.com` suite folder that agent-engineering ADR 0005 reserves in each XDG base directory, named after the `the-world-library` command.
 
 ## Consequences
 
@@ -61,3 +61,4 @@ We will choose A: `WORLD_LIBRARY_DOWNLOAD_DIR=$HOME/.local/share/the-world-libra
 ## References
 
 - Issue #5, roadmap #3, Tool Call Log (#6).
+- agent-engineering ADR 0005 (suite folder named `nathanvale.com`), nathanvale/agent-engineering#29.

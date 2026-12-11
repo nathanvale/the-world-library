@@ -71,7 +71,7 @@ mise run index:health
 `mise run index:start` checks that `/Volumes/LibraryData` is mounted, starts this repository's `compose.yaml` `elasticsearch` service (`ES_NODE_PROCESSORS=6`), and waits until `http://127.0.0.1:9200/_cluster/health` responds.
 
 3. Provide the server environment:
-   - Set non-secret values: `WORLD_LIBRARY_INDEX_URL=http://127.0.0.1:9200`, `WORLD_LIBRARY_INDEX_NAME=aarecords__*`, `WORLD_LIBRARY_MCP_HOST=127.0.0.1`, `WORLD_LIBRARY_MCP_PORT=8787`, `WORLD_LIBRARY_MCP_URL=https://books-mcp.nathanvale.com/mcp`, and `WORLD_LIBRARY_DOWNLOAD_DIR=$HOME/.local/share/the-world-library/books` (create it first). Keep it on the internal disk: on a removable volume, `launchd`-run `bun` waits on a macOS privacy prompt that nobody sees, and downloads hang. See [ADR 0002](adr/mcp-server-destination-path.md).
+   - Set non-secret values: `WORLD_LIBRARY_INDEX_URL=http://127.0.0.1:9200`, `WORLD_LIBRARY_INDEX_NAME=aarecords__*`, `WORLD_LIBRARY_MCP_HOST=127.0.0.1`, `WORLD_LIBRARY_MCP_PORT=8787`, `WORLD_LIBRARY_MCP_URL=https://books-mcp.nathanvale.com/mcp`, and `WORLD_LIBRARY_DOWNLOAD_DIR=$HOME/.local/share/nathanvale.com/the-world-library/books` (create it first). Keep it on the internal disk: on a removable volume, `launchd`-run `bun` waits on a macOS privacy prompt that nobody sees, and downloads hang. See [ADR 0002](adr/mcp-server-destination-path.md).
    - Inject `WORLD_LIBRARY_API_KEY` and `WORLD_LIBRARY_MCP_KEY` through `/usr/local/bin/credentials` once installed on `mac-mini`. Until you complete that migration, place them in a `chmod 600` `.env` file in the repository root.
 
 4. Install and start the `launchd` user agent (`com.user.world-library-mcp`):
