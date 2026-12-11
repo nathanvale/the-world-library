@@ -73,9 +73,12 @@ household, and answers in plain words. A neighbouring product cannot copy
 - Reading: Apple Books on her iPad. Epub is the preferred format because
   its text reflows to any size; pdf is a fallback because its text stays
   small on a tablet. Kindle is not part of the job.
-- The last step on the iPad is getting the file into Apple Books. A
-  download that opens in the browser instead of offering "Open in Books"
-  fails the job _(unproven on her iPad)_.
+- The job ends with the book open in Apple Books (Nathan, 11 December
+  2026: opening straight in Books is the better experience). A download
+  that opens in the browser or leaves a file in Downloads for her to find
+  falls short. A website cannot open Books by itself, so the target is
+  the fewest taps: one tap that offers "Open in Books", or the iPad share
+  sheet with Books in it _(unproven on her iPad)_.
 
 ## Capabilities and Constraints
 
@@ -100,8 +103,9 @@ Constraints that future work must keep:
 
 Open product decisions:
 
-- How the file reaches Apple Books: a download link that hands off to
-  Books, or a step-by-step fallback when it does not.
+- Which hand-off reaches Apple Books in the fewest taps on her iPad: a
+  download link sent as an epub attachment, or the share sheet. Test
+  both on her iPad before choosing.
 - Whether a chat and its books are kept between visits (today a reload
   loses the list).
 - Reading a book inside the site (PDF viewer, EPUB reader) or only
