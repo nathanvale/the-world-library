@@ -176,6 +176,11 @@
       "reason": "Plain English validation and parsing verb"
     },
     {
+      "word": "product",
+      "reason": "PRODUCT.md is the fixed file name the impeccable design skill reads for product truth",
+      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+    },
+    {
       "word": "rank",
       "reason": "Plain English verb for ordering search results"
     },
