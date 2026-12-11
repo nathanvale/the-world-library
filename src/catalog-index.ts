@@ -1,5 +1,6 @@
 import {
   type CatalogRecord,
+  catalogSearchResultNames,
   parseSearchResult,
   readLimitBytes,
 } from "./catalog-record.ts";
@@ -62,6 +63,7 @@ type CatalogIndexSearchResult =
       readonly kind: "completed";
       readonly query: SearchQuery;
       readonly total: number;
+      readonly totalRelation: "eq" | "gte";
       readonly tookMs: number;
       readonly limit: SearchLimit;
       readonly offset: SearchOffset;
@@ -94,6 +96,7 @@ const DEFAULT_INDEX_ORIGIN = "http://127.0.0.1:9200";
 const DEFAULT_INDEX_NAME = "aarecords__*";
 const DEFAULT_MAX_RESPONSE_BYTES = 5 * 1024 * 1024;
 const INDEX_NAME_PATTERN = /^[A-Za-z0-9_.*,+-]+$/;
+const SEARCH_TOTAL_HITS_CAP = 1000;
 
 function defaultSearchTimeout(): Milliseconds {
   const parsed = parseMilliseconds(10_000);
@@ -290,8 +293,8 @@ function buildSearchPayload(
   return {
     from: offset.value,
     size: limit.value,
-    track_total_hits: true,
-    _source: ["id", "file_unified_data"],
+    track_total_hits: SEARCH_TOTAL_HITS_CAP,
+    _source: [...catalogSearchResultNames],
     query: {
       bool: {
         must: [
@@ -460,15 +463,12 @@ export async function searchCatalogIndex(
   );
   const fetched = await postIndexSearch(parsed.target, payload, host.signal);
   if (!fetched.ok) return { kind: fetched.kind, message: fetched.message };
-  const { total, tookMs, records } = parseSearchResult(fetched.body);
   return {
     kind: "completed",
     query: parsed.query,
-    total,
-    tookMs,
     limit: parsed.limit,
     offset: parsed.offset,
-    records,
+    ...parseSearchResult(fetched.body),
   };
 }
 

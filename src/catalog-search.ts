@@ -4,7 +4,7 @@ import {
   readCatalogRecord,
   searchCatalogIndex,
 } from "./catalog-index.ts";
-import { catalogRecordResult } from "./catalog-record.ts";
+import { catalogRecordResult, catalogSearchResult } from "./catalog-record.ts";
 import { libraryCauses } from "./library-causes.ts";
 
 const searchIdentity = "the-world-library.search";
@@ -144,7 +144,7 @@ export function createCatalogSearch(host: CatalogIndexHost) {
     identity: searchIdentity,
     route: ["search"],
     summary:
-      "Search the read-only catalog index for normalized bibliographic metadata without downloading files.",
+      "Search the read-only catalog index for compact bibliographic summaries without downloading files; total counts matches up to 1000 (total_relation gte means 1000 or more), and record returns full metadata.",
     input: {
       arguments: [
         {
@@ -290,14 +290,15 @@ export function createCatalogSearch(host: CatalogIndexHost) {
       return context.result(
         { commandIdentity: searchIdentity, causeCode: unchangedSuccess },
         {
-          message: `Found ${String(outcome.total)} record(s), returning ${String(outcome.records.length)}.`,
+          message: `Found ${outcome.totalRelation === "gte" ? `${String(outcome.total)} or more` : String(outcome.total)} record(s), returning ${String(outcome.records.length)}.`,
           data: {
             query: outcome.query.value,
             total: outcome.total,
+            total_relation: outcome.totalRelation,
             took_ms: outcome.tookMs,
             limit: outcome.limit.value,
             offset: outcome.offset.value,
-            results: outcome.records.map(catalogRecordResult),
+            results: outcome.records.map(catalogSearchResult),
           },
           effects: noEffects,
         },
