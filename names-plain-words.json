@@ -257,6 +257,11 @@
       "approved": "setup-matt-pocock-skills: fixed docs/agents/ filename required by installed engineering skills"
     },
     {
+      "word": "use",
+      "reason": "React hook naming rule requires the use prefix (useBookDownloads)",
+      "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
+    },
+    {
       "word": "view",
       "reason": "UI word for a component that renders a value",
       "approved": "Proposed in the books-web pull request for issue #17; Nathan to approve or rename"
