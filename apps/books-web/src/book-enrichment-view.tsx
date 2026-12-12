@@ -121,9 +121,19 @@ function Arrived(props: { readonly promise: Promise<Enrichment> }) {
 function Waiting() {
   return (
     <div className="enrichment-waiting" aria-hidden="true">
-      <span />
-      <span />
-      <span />
+      <span className="waiting-rating">
+        <svg viewBox="0 0 120 24" className="waiting-stars">
+          {[0, 1, 2, 3, 4].map((index) => (
+            <path
+              key={index}
+              d={star}
+              transform={`translate(${String(index * 24)} 0)`}
+            />
+          ))}
+        </svg>
+        <span className="waiting-bar waiting-count" />
+      </span>
+      <span className="waiting-bar waiting-line" />
     </div>
   );
 }

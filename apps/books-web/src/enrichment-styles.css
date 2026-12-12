@@ -101,7 +101,32 @@
   text-underline-offset: 0.2em;
 }
 
-.enrichment-waiting span {
+.enrichment-waiting {
+  --skeleton-highlight: color-mix(in oklab, var(--surface) 94%, var(--ink));
+  --star-glint: color-mix(in oklab, var(--surface) 55%, var(--ink));
+}
+
+.waiting-rating {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  block-size: 1.5em;
+}
+
+.waiting-stars {
+  flex: none;
+  inline-size: 5.5em;
+  block-size: 1.1em;
+  overflow: visible;
+}
+
+.waiting-stars path {
+  fill: var(--skeleton-tone);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.waiting-bar {
   display: block;
   block-size: 1.5em;
   background:
@@ -110,12 +135,12 @@
   border-radius: 9999px;
 }
 
-.enrichment-waiting span:first-child {
-  inline-size: 8em;
+.waiting-count {
+  flex: none;
+  inline-size: 6.5em;
 }
 
-.enrichment-waiting span:last-child {
-  inline-size: 70%;
+.waiting-line {
   margin-block-start: -0.25em;
 }
 
@@ -125,11 +150,46 @@
   }
 
   .enrichment-arrived {
-    animation: enrichment-arrive 240ms var(--ease) both;
+    animation: enrichment-arrive 420ms var(--ease) both;
   }
 
-  .enrichment-waiting span {
-    animation: enrichment-wait 1.6s ease-in-out infinite alternate;
+  .enrichment-waiting {
+    animation: enrichment-wait-in 300ms var(--ease) both;
+  }
+
+  .waiting-stars path {
+    animation: star-twinkle 1.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  }
+
+  .waiting-stars path:nth-child(2) {
+    animation-delay: 0.12s;
+  }
+
+  .waiting-stars path:nth-child(3) {
+    animation-delay: 0.24s;
+  }
+
+  .waiting-stars path:nth-child(4) {
+    animation-delay: 0.36s;
+  }
+
+  .waiting-stars path:nth-child(5) {
+    animation-delay: 0.48s;
+  }
+
+  .waiting-bar {
+    background:
+      linear-gradient(
+        110deg,
+        transparent 30%,
+        var(--skeleton-highlight) 50%,
+        transparent 70%
+      )
+      0 0 / 200% 100% fixed,
+      linear-gradient(var(--skeleton-tone), var(--skeleton-tone)) left center /
+      100% 0.8em no-repeat;
+    mask: linear-gradient(#000 0 0) left center / 100% 0.8em no-repeat;
+    animation: skeleton-shimmer 1.8s linear infinite;
   }
 }
 
@@ -142,11 +202,27 @@
 @keyframes enrichment-arrive {
   from {
     opacity: 0;
+    filter: blur(4px);
+    translate: 0 0.25em;
   }
 }
 
-@keyframes enrichment-wait {
-  to {
-    opacity: 0.55;
+@keyframes enrichment-wait-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes star-twinkle {
+  0%,
+  60%,
+  100% {
+    fill: var(--skeleton-tone);
+    scale: 1;
+  }
+
+  30% {
+    fill: var(--star-glint);
+    scale: 1.14;
   }
 }
