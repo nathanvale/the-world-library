@@ -63,6 +63,14 @@
       "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
     },
     {
+      "word": "chip",
+      "reason": "A small pill-shaped toggle that turns one format or language on or off (FilterChip)"
+    },
+    {
+      "word": "chips",
+      "reason": "Plural of chip (FilterChips, filterChips)"
+    },
+    {
       "word": "cli",
       "reason": "General abbreviation for command-line interface"
     },
@@ -152,6 +160,10 @@
       "word": "focus",
       "reason": "Keyboard and screen-reader focus, moved on purpose after New chat, opening a chat or closing a book (reader-focus.ts, focusById)",
       "approved": "Nathan, 12 December 2026 (books-web style pull requests #41 and #42)"
+    },
+    {
+      "word": "follow",
+      "reason": "The thread keeps the newest message in view while the reader is at the end (useThreadFollow, threadFollow)"
     },
     {
       "word": "from",
@@ -336,6 +348,10 @@
       "word": "to",
       "reason": "Forced by TanStack Router generated or required names (routeTree.gen.ts, getRouter, vite.config.ts default export)",
       "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
+    },
+    {
+      "word": "toggled",
+      "reason": "A filter after one chip has been switched on or off (toggledFilter)"
     },
     {
       "word": "tracker",

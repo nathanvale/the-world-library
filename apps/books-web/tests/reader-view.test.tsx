@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import type { BookCard } from "../src/book-card";
 import { BookView } from "../src/book-card-view";
+import { startFilter } from "../src/book-filter";
+import { threadFilter } from "../src/book-filter-view";
 import { bookWorks } from "../src/book-work";
 import { BookSearchView, BookWorkView } from "../src/book-work-view";
 import {
@@ -23,6 +25,7 @@ function pdfBook(): BookCard {
     year: "1995",
     format: "pdf",
     sizeBytes: 11_500_000,
+    languages: ["en"],
   };
 }
 
@@ -41,7 +44,6 @@ function talkedConversation(): Conversation {
         search: {
           query: "tim winton",
           total: 2,
-          filter: { language: "en", formats: ["epub", "pdf"] },
           books: [pdfBook(), epubBook()],
         },
       },
@@ -61,6 +63,8 @@ function threadView(conversation: Conversation) {
       onSend={() => undefined}
       onAsk={() => undefined}
       onOpen={() => undefined}
+      filtering={threadFilter(conversation.messages, null)}
+      onFilter={() => undefined}
     />
   );
 }
@@ -104,26 +108,25 @@ describe("books-web views pass every axe rule that applies to a fragment", () =>
         ? ["no work"]
         : await viewFailures(
             <ul>
-              <BookWorkView work={work} onOpen={() => undefined} />
+              <BookWorkView work={work} named={true} onOpen={() => undefined} />
             </ul>,
           );
     expect(found, rerun).toEqual([]);
   });
 
-  test("results with filter chips, with books and with none", async () => {
+  test("results, with books and with none", async () => {
     const search = {
       query: "tim winton",
       total: 2,
-      filter: { language: "en", formats: ["epub", "pdf"] },
       books: [pdfBook(), epubBook()],
     };
     const view = (books: readonly BookCard[]) => (
       <BookSearchView
         search={{ ...search, books }}
-        latest={true}
-        busy={false}
+        filter={startFilter(books)}
+        fresh={true}
+        named={true}
         onOpen={() => undefined}
-        onAsk={() => undefined}
       />
     );
     const found = await viewFailures(view(search.books));

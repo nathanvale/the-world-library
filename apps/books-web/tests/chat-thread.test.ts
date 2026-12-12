@@ -18,8 +18,16 @@ const found: ChatMessage = {
   search: {
     query: "breath",
     total: 1234,
-    filter: { language: "en", formats: ["epub", "pdf"] },
-    books: [],
+    books: ["epub", "epub", "pdf", "mobi"].map((format, index) => ({
+      id: `md5:${String(index)}`,
+      md5: null,
+      title: index === 2 ? "Cloudstreet" : "Breath",
+      author: "Tim Winton",
+      year: null,
+      format,
+      sizeBytes: null,
+      languages: ["en"],
+    })),
   },
 };
 const none: ChatMessage = {
@@ -28,7 +36,6 @@ const none: ChatMessage = {
   search: {
     query: "zzz",
     total: 0,
-    filter: { language: "en", formats: ["epub", "pdf"] },
     books: [],
   },
 };
@@ -72,7 +79,7 @@ describe("the live region says only what is new", () => {
 
   test("results, a reply, a saved file and a problem are spoken plainly", () => {
     expect(announcementFor([found, said, saved, problem]), rerun).toBe(
-      "Found 1,234 matches. Here is Breath by Tim Winton. The book is ready to save. The library did not answer.",
+      "Showing 2 EPUB or PDF books in English. Here is Breath by Tim Winton. The book is ready to save. The library did not answer.",
     );
   });
 
@@ -166,17 +173,17 @@ describe("a search the librarian tried again shows once", () => {
     year: null,
     format: "epub",
     sizeBytes: null,
+    languages: ["en"],
   };
-  const filter = { language: "en", formats: ["epub", "pdf"] };
   const miss = (id: string): ChatMessage => ({
     kind: "books",
     id,
-    search: { query: id, total: 0, filter, books: [] },
+    search: { query: id, total: 0, books: [] },
   });
   const hit = (id: string): ChatMessage => ({
     kind: "books",
     id,
-    search: { query: id, total: 1, filter, books: [book] },
+    search: { query: id, total: 1, books: [book] },
   });
   const ask = (id: string): ChatMessage => ({ kind: "asked", id, text: id });
   const say: ChatMessage = { kind: "said", id: "s", text: "Nothing found." };

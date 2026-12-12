@@ -19,6 +19,7 @@ function card(id: string, over: Partial<BookCard>): BookCard {
     year: "2008",
     format: "epub",
     sizeBytes: 1000,
+    languages: ["en"],
     ...over,
   };
 }

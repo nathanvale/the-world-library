@@ -21,6 +21,7 @@ const book: BookCard = {
   year: "2007",
   format: "pdf",
   sizeBytes: 243_761,
+  languages: ["en"],
 };
 
 function requestFor(address: string) {

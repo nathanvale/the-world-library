@@ -1,3 +1,5 @@
+import { filterBooks, filterAnnouncement, startFilter } from "./book-filter";
+import { bookWorks } from "./book-work";
 import type { BookFileLink, BookSearch } from "./book-card";
 
 export type ChatMessage =
@@ -77,9 +79,12 @@ function spokenMessage(message: ChatMessage): string {
     return spokenText(readerFailure(message.text));
   if (message.kind === "file") return "The book is ready to save.";
   if (message.kind === "books") {
-    return message.search.total === 0
-      ? `No books found for ${message.search.query}.`
-      : `Found ${message.search.total.toLocaleString("en-AU")} matches.`;
+    const { books, query } = message.search;
+    const filter = startFilter(books);
+    const count = bookWorks(filterBooks(books, filter)).length;
+    return count === 0
+      ? `No books found for ${query}.`
+      : filterAnnouncement(count, filter);
   }
   return "";
 }

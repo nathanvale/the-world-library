@@ -1,8 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
   downloadFileName,
-  filterWords,
-  parseBookFilter,
   parseBookSearch,
   readableSize,
 } from "../src/book-card";
@@ -118,28 +116,29 @@ describe("book card", () => {
         year: null,
         format: "pdf",
         sizeBytes: null,
+        languages: [],
       },
     ]);
   });
 
-  test("only English EPUB and PDF books are shown", () => {
+  test("every result is kept, with its languages, for the page to filter", () => {
     const search = parseBookSearch({
       query: "breath",
-      total: 7,
+      total: 3,
       results: [
-        { id: "epub-en", extension: "epub", languages: ["en"] },
-        { id: "pdf-en-fr", extension: "PDF", languages: ["fr", "en"] },
-        { id: "pdf-unlisted", extension: "pdf", languages: [] },
-        { id: "mobi-en", extension: "mobi", languages: ["en"] },
-        { id: "epub-fr", extension: "epub", languages: ["fr"] },
-        { id: "no-format", languages: ["en"] },
-        { id: "epub-en-gb", extension: "epub", languages: ["en-GB"] },
+        { id: "epub-en", extension: "epub", languages: ["en", 7] },
+        { id: "mobi-fr", extension: "mobi", languages: ["fr"] },
+        { id: "bare" },
       ],
     });
     expect(
-      search.books.map((book) => book.id),
+      search.books.map((book) => [book.id, book.format, book.languages]),
       "rerun: bun test apps/books-web/tests/book-engine.test.ts",
-    ).toEqual(["epub-en", "pdf-en-fr", "pdf-unlisted", "epub-en-gb"]);
+    ).toEqual([
+      ["epub-en", "epub", ["en"]],
+      ["mobi-fr", "mobi", ["fr"]],
+      ["bare", null, []],
+    ]);
   });
 
   test("sizes read in binary units", () => {
@@ -158,74 +157,8 @@ describe("book card", () => {
         year: null,
         format: "epub",
         sizeBytes: null,
+        languages: ["en"],
       }),
     ).toBe("books-web-nigella-express-good-food-fast-04cefa6a.epub");
-  });
-});
-
-describe("the page shows what the search asked for", () => {
-  const rerunFilter =
-    "rerun: bun test apps/books-web/tests/book-engine.test.ts";
-  const results = [
-    { id: "epub-en", extension: "epub", languages: ["en"] },
-    { id: "mobi-en", extension: "mobi", languages: ["en"] },
-    { id: "epub-fr", extension: "epub", languages: ["fr"] },
-  ];
-  const content = { query: "breath", total: 3, results };
-
-  test("a search call's arguments become the filter", () => {
-    expect(
-      [
-        parseBookFilter({ query: "x", language: "en", extension: "epub,pdf" }),
-        parseBookFilter({ query: "x", language: "EN", extension: " PDF " }),
-        parseBookFilter({ query: "x" }),
-        parseBookFilter(undefined),
-      ],
-      rerunFilter,
-    ).toEqual([
-      { language: "en", formats: ["epub", "pdf"] },
-      { language: "en", formats: ["pdf"] },
-      { language: null, formats: [] },
-      { language: null, formats: [] },
-    ]);
-  });
-
-  test("a search widened to every format shows every English format", () => {
-    const search = parseBookSearch(content, { language: "en", formats: [] });
-    expect(
-      { ids: search.books.map((book) => book.id), filter: search.filter },
-      rerunFilter,
-    ).toEqual({
-      ids: ["epub-en", "mobi-en"],
-      filter: { language: "en", formats: [] },
-    });
-  });
-
-  test("a search widened to every language shows every EPUB and PDF", () => {
-    const search = parseBookSearch(content, {
-      language: null,
-      formats: ["epub", "pdf"],
-    });
-    expect(
-      search.books.map((book) => book.id),
-      rerunFilter,
-    ).toEqual(["epub-en", "epub-fr"]);
-  });
-
-  test("the filter reads in plain words", () => {
-    expect(
-      [
-        filterWords({ language: "en", formats: ["epub", "pdf"] }),
-        filterWords({ language: "fr", formats: [] }),
-        filterWords({ language: null, formats: ["pdf"] }),
-        filterWords({ language: null, formats: [] }),
-      ],
-      rerunFilter,
-    ).toEqual([
-      ["English", "EPUB", "PDF"],
-      ["FR", "Every format"],
-      ["Every language", "PDF"],
-      ["Every language", "Every format"],
-    ]);
   });
 });

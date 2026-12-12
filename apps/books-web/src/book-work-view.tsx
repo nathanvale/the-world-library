@@ -3,10 +3,14 @@ import {
   type BookCard,
   type BookSearch,
   bookFileRoute,
-  filterWords,
   isReadableBook,
   readableSize,
 } from "./book-card";
+import {
+  type BookFilter,
+  filterBooks,
+  filterAnnouncement,
+} from "./book-filter";
 import { type BookWork, bookWorks, coverRoute, coverTint } from "./book-work";
 
 type Open = (book: BookCard) => void;
@@ -90,15 +94,26 @@ function EditionMeta({ book }: { readonly book: BookCard }) {
   );
 }
 
+function transitionName(named: boolean, book: BookCard): string | undefined {
+  return named
+    ? `book-${(book.md5 ?? book.id).replace(/[^a-z0-9]/gi, "")}`
+    : undefined;
+}
+
 export function BookWorkView(props: {
   readonly work: BookWork;
+  readonly named: boolean;
   readonly onOpen: Open;
 }) {
   const { work } = props;
   const [best, ...others] = work.editions;
   if (best === undefined) return null;
   return (
-    <li className="book" data-book-id={best.id}>
+    <li
+      className="book"
+      data-book-id={best.id}
+      style={{ viewTransitionName: transitionName(props.named, best) }}
+    >
       <CoverView work={work} />
       <div className="book-body">
         <h2 className="book-title">{work.title}</h2>
@@ -123,87 +138,31 @@ export function BookWorkView(props: {
   );
 }
 
-function summaryOf(search: BookSearch, shown: number): string {
-  const kind = filterWords(search.filter).join(", ");
-  if (shown === 0) return `No books found for “${search.query}” in ${kind}.`;
-  const books = shown === 1 ? "1 book" : `${String(shown)} books`;
-  return `Found ${search.total.toLocaleString("en-AU")} matches. Showing ${books}.`;
-}
-
-function WidenControls(props: {
-  readonly search: BookSearch;
-  readonly busy: boolean;
-  readonly onAsk: (text: string) => void;
-}) {
-  const { filter, query } = props.search;
-  const widen = [
-    ...(filter.formats.length > 0
-      ? [
-          {
-            label: "Show other formats",
-            ask: `Show other formats for “${query}”`,
-          },
-        ]
-      : []),
-    ...(filter.language === null
-      ? []
-      : [
-          {
-            label: "Show other languages",
-            ask: `Show other languages for “${query}”`,
-          },
-        ]),
-  ];
-  return (
-    <>
-      {widen.map((choice) => (
-        <li key={choice.label}>
-          <button
-            type="button"
-            className="chip chip-action"
-            aria-disabled={props.busy}
-            onClick={() => {
-              if (!props.busy) props.onAsk(choice.ask);
-            }}
-          >
-            {choice.label}
-          </button>
-        </li>
-      ))}
-    </>
-  );
-}
-
 export function BookSearchView(props: {
   readonly search: BookSearch;
-  readonly latest: boolean;
-  readonly busy: boolean;
+  readonly filter: BookFilter;
+  readonly fresh: boolean;
+  readonly named: boolean;
   readonly onOpen: Open;
-  readonly onAsk: (text: string) => void;
 }) {
-  const { search } = props;
-  const works = bookWorks(search.books);
+  const { search, filter } = props;
+  const works = bookWorks(filterBooks(search.books, filter));
   return (
     <div className="results">
-      <p className="results-summary">{summaryOf(search, works.length)}</p>
-      <ul className="chips" aria-label="Showing">
-        {filterWords(search.filter).map((word) => (
-          <li key={word} className="chip">
-            {word}
-          </li>
-        ))}
-        {props.latest ? (
-          <WidenControls
-            search={search}
-            busy={props.busy}
-            onAsk={props.onAsk}
-          />
-        ) : null}
-      </ul>
+      <p className="results-summary">
+        {works.length === 0
+          ? `No books found for “${search.query}”. Try a shorter title or just the author’s surname.`
+          : filterAnnouncement(works.length, filter)}
+      </p>
       {works.length === 0 ? null : (
-        <ul className="books">
+        <ul className="books" data-fresh={props.fresh}>
           {works.map((work) => (
-            <BookWorkView key={work.id} work={work} onOpen={props.onOpen} />
+            <BookWorkView
+              key={work.id}
+              work={work}
+              named={props.named}
+              onOpen={props.onOpen}
+            />
           ))}
         </ul>
       )}
