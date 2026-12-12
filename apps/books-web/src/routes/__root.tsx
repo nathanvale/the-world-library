@@ -27,7 +27,8 @@ export const Route = createRootRoute({
         content: "#000000",
         media: "(prefers-color-scheme: dark)",
       },
-      { title: "Books" },
+      { title: "Bestie Books" },
+      { name: "apple-mobile-web-app-title", content: "Bestie Books" },
     ],
   }),
   component: () => (
