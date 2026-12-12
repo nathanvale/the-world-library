@@ -20,6 +20,13 @@ for (const name of keptNames) {
   if (value !== undefined) env[name] = value;
 }
 
+const accountFlag = "--claude-config-dir=";
+const given = process.argv.slice(2);
+const account = given.find((each) => each.startsWith(accountFlag));
+if (account !== undefined) {
+  env.CLAUDE_CONFIG_DIR = account.slice(accountFlag.length);
+}
+
 const claude = Bun.which("claude");
 if (claude === null) {
   process.stderr.write(
@@ -28,8 +35,11 @@ if (claude === null) {
   process.exit(1);
 }
 
-const agent = Bun.spawn([claude, ...process.argv.slice(2)], {
-  env,
-  stdio: ["inherit", "inherit", "inherit"],
-});
+const agent = Bun.spawn(
+  [claude, ...given.filter((each) => !each.startsWith(accountFlag))],
+  {
+    env,
+    stdio: ["inherit", "inherit", "inherit"],
+  },
+);
 process.exit(await agent.exited);

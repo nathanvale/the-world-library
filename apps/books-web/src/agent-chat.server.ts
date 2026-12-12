@@ -64,6 +64,11 @@ function installedCommand(name: string): string {
   return found;
 }
 
+function claudeAccountArgs(): readonly string[] {
+  const folder = process.env.CLAUDE_CONFIG_DIR?.trim() ?? "";
+  return folder.length === 0 ? [] : [`--claude-config-dir=${folder}`];
+}
+
 async function hc(args: readonly string[]) {
   const run = Bun.spawn([installedCommand("hc"), ...args], {
     stdout: "pipe",
@@ -103,6 +108,7 @@ async function launchAgent(
     "bun",
     `--env-file=${envFile()}`,
     join(agent, "launch.ts"),
+    ...claudeAccountArgs(),
     sessionFlag,
     sessionId,
     "--tools",
