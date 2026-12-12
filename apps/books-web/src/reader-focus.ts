@@ -1,5 +1,11 @@
 import { flushSync } from "react-dom";
-import { type MouseEvent, useEffect, useRef, useState } from "react";
+import {
+  type MouseEvent,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   type Conversation,
   announcementFor,
@@ -123,6 +129,8 @@ function settledMotion(): ScrollBehavior {
     : "smooth";
 }
 
+const longestSettle = 600;
+
 function placeKey(place: string): string {
   return `thread-place:${place}`;
 }
@@ -156,6 +164,7 @@ export function useThreadFollow(
     const top = Number(saved);
     if (thread.scrollHeight - thread.clientHeight < top) return false;
     restored.current = place;
+    delete thread.dataset.settling;
     thread.scrollTo({ top, behavior: "instant" });
     lastTop.current = thread.scrollTop;
     following.current =
@@ -164,15 +173,29 @@ export function useThreadFollow(
     return true;
   }
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const thread = box.current;
     setFresh(false);
-    if (
-      thread !== null &&
-      restored.current !== place &&
-      restoredPlace(thread)
-    ) {
-      return;
+    if (thread !== null && restored.current !== place) {
+      if (restoredPlace(thread)) return;
+      if (restored.current !== place) {
+        thread.dataset.settling = "true";
+        const giveUp = window.setTimeout(() => {
+          if (restored.current === place) return;
+          restored.current = place;
+          delete thread.dataset.settling;
+          following.current = false;
+          thread.scrollTo({
+            top: Number(window.sessionStorage.getItem(placeKey(place))),
+            behavior: "instant",
+          });
+          lastTop.current = thread.scrollTop;
+        }, longestSettle);
+        return () => {
+          window.clearTimeout(giveUp);
+          delete thread.dataset.settling;
+        };
+      }
     }
     following.current = restart.length > 0;
     setAway(false);

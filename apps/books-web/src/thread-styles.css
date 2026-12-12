@@ -5,6 +5,10 @@
   scroll-padding-block-end: 2em;
 }
 
+.thread[data-settling] {
+  visibility: hidden;
+}
+
 .column {
   inline-size: min(100%, 50.5em);
   margin-inline: auto;
@@ -354,8 +358,8 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .book[data-called] {
-    animation: book-called 3.6s cubic-bezier(0.33, 0, 0.2, 1) both;
+  .books[data-fresh] > .book[data-called] {
+    animation: book-called 4s ease-in-out both;
   }
 }
 
@@ -363,10 +367,10 @@
   from {
     outline-color: transparent;
   }
-  12% {
+  10% {
     outline-color: var(--ink);
   }
-  40% {
+  30% {
     outline-color: var(--ink);
   }
   to {

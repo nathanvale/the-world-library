@@ -6,7 +6,7 @@ import type { ChatMessage } from "./chat-thread";
 export type WorkLinks = ReadonlyMap<string, string>;
 
 const shortest = 4;
-const calledFor = 3600;
+const calledFor = 4000;
 let request = 0;
 
 function settledMotion(): ScrollBehavior {
@@ -169,9 +169,18 @@ async function showWork(place: string) {
   if (asked !== request) return;
   card.focus({ preventScroll: true });
   card.dataset.called = "true";
-  window.setTimeout(() => {
+  const settle = () => {
+    window.clearTimeout(fallback);
+    card.removeEventListener("animationend", faded);
     delete card.dataset.called;
-  }, calledFor);
+  };
+  const faded = (event: AnimationEvent) => {
+    if (event.target === card && event.animationName === "book-called") {
+      settle();
+    }
+  };
+  const fallback = window.setTimeout(settle, calledFor + 500);
+  card.addEventListener("animationend", faded);
 }
 
 export function WorkLinkText(props: {

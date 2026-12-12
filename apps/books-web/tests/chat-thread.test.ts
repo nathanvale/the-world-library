@@ -79,7 +79,7 @@ describe("the live region says only what is new", () => {
 
   test("results, a reply, a saved file and a problem are spoken plainly", () => {
     expect(announcementFor([found, said, saved, problem]), rerun).toBe(
-      "Showing 2 EPUB or PDF books in English. Here is Breath by Tim Winton. The book is ready to save. The library did not answer.",
+      "2 EPUB or PDF books in English. Here is Breath by Tim Winton. The book is ready to save. The library did not answer.",
     );
   });
 

@@ -128,6 +128,22 @@ describe("where a fetched set starts", () => {
 });
 
 describe("what each chip says", () => {
+  test("a chip counts books, so two editions of one book count once", () => {
+    const editions = [
+      { ...book("breath-1", "epub", ["en"]), title: "Breath" },
+      { ...book("breath-2", "epub", ["en"]), title: "Breath" },
+      { ...book("breath-3", "pdf", ["en"]), title: "Breath" },
+      { ...book("dirt-music", "epub", ["en"]), title: "Dirt Music" },
+    ];
+    expect(
+      [chip(editions, household, "epub"), chip(editions, household, "en")],
+      rerun,
+    ).toEqual([
+      ["EPUB", 2, true, false],
+      ["English", 2, true, true],
+    ]);
+  });
+
   test("household chips come first, then the rest by how many there are", () => {
     const order = filterChips(shelf, household).map((each) => each.value);
     expect(order, rerun).toEqual(["epub", "pdf", "mobi", "en", "de", "fr"]);
@@ -247,10 +263,10 @@ describe("what the page says is showing", () => {
       ],
       rerun,
     ).toEqual([
-      "Showing 9 EPUB books in English.",
-      "Showing 1 EPUB or PDF book in English.",
-      "Showing 4 EPUB, PDF or MOBI books in English or French.",
-      "Showing 2 EPUB books.",
+      "9 EPUB books in English.",
+      "1 EPUB or PDF book in English.",
+      "4 EPUB, PDF or MOBI books in English or French.",
+      "2 EPUB books.",
     ]);
   });
 });
@@ -288,7 +304,7 @@ describe("the filter belongs to the latest results", () => {
     expect({ filter, touched, spoken }, rerun).toEqual({
       filter: wider.filter,
       touched: true,
-      spoken: { turn: 1, words: "Showing 1 MOBI book in English." },
+      spoken: { turn: 1, words: "1 MOBI book in English." },
     });
   });
 

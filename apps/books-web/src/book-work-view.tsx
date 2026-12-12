@@ -288,7 +288,8 @@ export function BookSearchView(props: {
             setOpen(true);
           }}
         >
-          Show all {works.length} books
+          Show {works.length - firstShown} more{" "}
+          {works.length - firstShown === 1 ? "book" : "books"}
         </button>
       ) : null}
     </div>

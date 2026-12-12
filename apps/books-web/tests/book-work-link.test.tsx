@@ -171,6 +171,6 @@ describe("a long result list shows six books first", () => {
     for (const work of bookWorks(books)) {
       expect(markup.includes(`id="${workName("m2", work)}"`), rerun).toBe(true);
     }
-    expect(markup.includes("Show all 8 books"), rerun).toBe(true);
+    expect(markup.includes("Show 2 more books"), rerun).toBe(true);
   });
 });
