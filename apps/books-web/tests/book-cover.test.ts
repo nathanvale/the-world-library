@@ -143,6 +143,15 @@ describe("which searched book's cover is used", () => {
     );
   });
 
+  test("a longer subtitle on their side still matches", () => {
+    const docs = [
+      { title: "Breath: the new science of a lost art", cover_i: 9 },
+    ];
+    expect(searchCoverLink({ docs }, "Breath"), rerun).toBe(
+      "https://covers.openlibrary.org/b/id/9-M.jpg?default=false",
+    );
+  });
+
   test("a different book's cover is not borrowed", () => {
     const docs = [{ title: "Breathing Lessons", cover_i: 7 }];
     expect(searchCoverLink({ docs }, "Breath"), rerun).toBeNull();

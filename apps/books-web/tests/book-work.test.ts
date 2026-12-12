@@ -110,6 +110,18 @@ describe("editions of one book become one work", () => {
     ]);
   });
 
+  test("a work's book is its recommended edition under the clean names", () => {
+    const [work] = bookWorks([
+      card("pdf", { format: "pdf", author: "Winton, Tim" }),
+      card("epub", { title: "BREATH", author: "Winton, Tim" }),
+      card("other", { author: "Winton, Tim" }),
+    ]);
+    expect(
+      [work?.book?.id, work?.book?.title, work?.book?.author],
+      rerun,
+    ).toEqual(["epub", "Breath", "Tim Winton"]);
+  });
+
   test("a title keeps its subtitle and loses stray spacing", () => {
     const [work] = bookWorks([
       card("a", { title: "Minimum of two : stories" }),

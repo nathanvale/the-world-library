@@ -4,6 +4,7 @@ export type BookWork = {
   readonly id: string;
   readonly title: string;
   readonly author: string;
+  readonly book: BookCard | null;
   readonly editions: readonly BookCard[];
 };
 
@@ -166,17 +167,21 @@ function mostWritten(values: readonly string[]): string {
   return best;
 }
 
+function workOf(id: string, group: readonly BookCard[]): BookWork {
+  const title = mostWritten(group.map(readerTitle));
+  const author = mostWritten(group.map((book) => readerName(book.author)));
+  const editions = group
+    .toSorted(byRank)
+    .map((edition) => ({ ...edition, title, author }));
+  return { id, title, author, book: editions[0] ?? null, editions };
+}
+
 export function bookWorks(books: readonly BookCard[]): BookWork[] {
   const groups = new Map<string, BookCard[]>();
   for (const { book, key } of placed(books)) {
     groups.set(key, [...(groups.get(key) ?? []), book]);
   }
-  return [...groups].map(([id, group]) => ({
-    id,
-    title: mostWritten(group.map(readerTitle)),
-    author: mostWritten(group.map((book) => readerName(book.author))),
-    editions: group.toSorted(byRank),
-  }));
+  return [...groups].map(([id, group]) => workOf(id, group));
 }
 
 const mostCoverEditions = 4;

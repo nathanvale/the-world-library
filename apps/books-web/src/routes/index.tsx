@@ -18,11 +18,15 @@ import {
   useNarrow,
 } from "../reader-focus";
 
+import { bookWorks } from "../book-work";
 export const Route = createFileRoute("/")({ component: BooksChat });
 
 function booksIn(conversation: Conversation): readonly BookCard[] {
-  return conversation.messages.flatMap((message) =>
+  const found = conversation.messages.flatMap((message) =>
     message.kind === "books" ? message.search.books : [],
+  );
+  return bookWorks(found).flatMap((work) =>
+    work.book === null ? [] : [work.book],
   );
 }
 

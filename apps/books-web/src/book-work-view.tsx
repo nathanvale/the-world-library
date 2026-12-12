@@ -54,14 +54,13 @@ function CoverView({ work }: { readonly work: BookWork }) {
 
 function EditionControls(props: {
   readonly book: BookCard;
-  readonly title: string;
   readonly onOpen: Open;
 }) {
-  const { book, title } = props;
+  const { book } = props;
   if (book.md5 === null) {
     return <p className="book-missing">No downloadable copy of this one.</p>;
   }
-  const named = `${title}, ${book.format ?? "file"}, ${metaOf(book)}`;
+  const named = `${book.title}, ${book.format ?? "file"}, ${metaOf(book)}`;
   return (
     <div className="book-actions">
       <a className="pill pill-primary" href={bookFileRoute(book, "save")}>
@@ -98,7 +97,6 @@ export function BookWorkView(props: {
   const { work } = props;
   const [best, ...others] = work.editions;
   if (best === undefined) return null;
-  const shown = { ...best, title: work.title, author: work.author };
   return (
     <li className="book" data-book-id={best.id}>
       <CoverView work={work} />
@@ -106,11 +104,7 @@ export function BookWorkView(props: {
         <h2 className="book-title">{work.title}</h2>
         <p className="book-author">{work.author}</p>
         <EditionMeta book={best} />
-        <EditionControls
-          book={shown}
-          title={work.title}
-          onOpen={props.onOpen}
-        />
+        <EditionControls book={best} onOpen={props.onOpen} />
         {others.length === 0 ? null : (
           <details className="editions">
             <summary>Other editions ({others.length})</summary>
@@ -118,15 +112,7 @@ export function BookWorkView(props: {
               {others.map((edition) => (
                 <li key={edition.id} className="edition">
                   <EditionMeta book={edition} />
-                  <EditionControls
-                    book={{
-                      ...edition,
-                      title: work.title,
-                      author: work.author,
-                    }}
-                    title={work.title}
-                    onOpen={props.onOpen}
-                  />
+                  <EditionControls book={edition} onOpen={props.onOpen} />
                 </li>
               ))}
             </ul>

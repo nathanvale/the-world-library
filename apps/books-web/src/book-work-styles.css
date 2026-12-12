@@ -260,20 +260,22 @@
 }
 
 .edition {
-  padding-block: 0.75em;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4em 1em;
+  padding-block: 0.5em;
   border-block-start: 1px solid var(--hairline);
 }
 
 .edition:last-child {
-  padding-block-end: 0.1em;
+  padding-block-end: 0;
 }
 
-.edition .book-meta {
-  margin: 0;
-}
-
+.edition .book-meta,
 .edition .book-actions {
-  margin-block-start: 0.6em;
+  margin: 0;
 }
 
 @media (max-width: 30em) {
