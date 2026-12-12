@@ -475,16 +475,6 @@
     {
       "word": "word",
       "reason": "Plain English noun for shared station configuration fields"
-    },
-    {
-      "word": "work",
-      "reason": "Library cataloguing term (FRBR): one book as a reader thinks of it, whatever editions exist (BookWork, book-work.ts)",
-      "approved": "Nathan, 12 December 2026 (books-web works pull request #46)"
-    },
-    {
-      "word": "works",
-      "reason": "Plural of work (bookWorks)",
-      "approved": "Nathan, 12 December 2026 (books-web works pull request #46)"
     }
   ]
 }

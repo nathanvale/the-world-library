@@ -126,8 +126,16 @@ _Avoid_: Genre, mood
 The books one Reader saved or opened in Bestie Books, newest first. The librarian reads its recent titles to choose read-alikes. See also **Reader Card**.
 _Avoid_: Bookcase
 
+**Work**:
+One book as Bestie Books shows it: the Catalog Records that share a title and author, gathered onto one card whatever their format or year. See also **Edition**, **Enrichment**.
+_Avoid_: Listing, book group
+
+**Edition**:
+One Catalog Record within a Work: a single file in one format, from one year and publisher. See also **Work**, **Catalog Record**.
+_Avoid_: Copy, printing
+
 **Enrichment**:
-Facts about a book's work that the search summary leaves out, such as its description and its reader rating, gathered after the results show and kept on disk. See also **Catalog Record**.
+Facts about a Work that the search summary leaves out, such as its description and its Open Library rating, gathered after the results show. It belongs to the Work, never to one Edition. See also **Work**, **Catalog Record**.
 _Avoid_: Metadata, details, extras
 
 ## Words that need a qualifier
