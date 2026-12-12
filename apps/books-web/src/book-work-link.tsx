@@ -6,7 +6,7 @@ import type { ChatMessage } from "./chat-thread";
 export type WorkLinks = ReadonlyMap<string, string>;
 
 const shortest = 4;
-const calledFor = 1600;
+const calledFor = 3600;
 let request = 0;
 
 function settledMotion(): ScrollBehavior {

@@ -355,22 +355,22 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .book[data-called] {
-    animation: book-called 1.6s var(--ease) both;
+    animation: book-called 3.6s cubic-bezier(0.33, 0, 0.2, 1) both;
   }
 }
 
 @keyframes book-called {
   from {
     outline-color: transparent;
-    outline-offset: 10px;
   }
-  20% {
+  12% {
     outline-color: var(--ink);
-    outline-offset: 2px;
+  }
+  40% {
+    outline-color: var(--ink);
   }
   to {
     outline-color: transparent;
-    outline-offset: 2px;
   }
 }
 

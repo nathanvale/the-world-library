@@ -156,9 +156,10 @@ export function useThreadFollow(
     const top = Number(saved);
     if (thread.scrollHeight - thread.clientHeight < top) return false;
     restored.current = place;
-    following.current = false;
     thread.scrollTo({ top, behavior: "instant" });
     lastTop.current = thread.scrollTop;
+    following.current =
+      thread.scrollHeight - thread.scrollTop - thread.clientHeight <= 1;
     setAway(!threadFollow(thread));
     return true;
   }
@@ -210,16 +211,18 @@ export function useThreadFollow(
     const thread = box.current;
     if (thread === null) return;
     const movedUp = thread.scrollTop < lastTop.current - 1;
+    const movedDown = thread.scrollTop > lastTop.current + 1;
     lastTop.current = thread.scrollTop;
-    following.current = movedUp
-      ? threadFollow(thread)
-      : following.current || threadFollow(thread);
+    if (movedUp) following.current = threadFollow(thread);
+    else if (movedDown) {
+      following.current = following.current || threadFollow(thread);
+    }
     setAway(!following.current);
     if (following.current) setFresh(false);
     if (restored.current !== place) return;
     window.sessionStorage.setItem(
       placeKey(place),
-      following.current ? "end" : String(Math.round(thread.scrollTop)),
+      String(Math.round(thread.scrollTop)),
     );
   }
 
