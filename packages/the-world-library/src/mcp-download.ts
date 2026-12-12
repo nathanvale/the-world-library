@@ -11,7 +11,10 @@ import {
 } from "./destination-path.ts";
 import { parseRecordDigest, resolveFastDownload } from "./fast-download.ts";
 import { libraryCauses } from "./library-causes.ts";
-import { inspectDestinationPath } from "./library-file.ts";
+import {
+  inspectDestinationPath,
+  readDestinationLibraryFile,
+} from "./library-file.ts";
 import {
   type LibraryDownloadHost,
   createLibraryDownload,
@@ -413,6 +416,13 @@ async function runLibraryDownloadMcp(
       kind: confined.kind,
       causeCode: resolveKindToCause(confined.kind),
     });
+  }
+  if (optionalBoolean(args, "overwrite") !== true) {
+    const saved = await readDestinationLibraryFile(confined.path, parsed.md5);
+    if (saved !== null) {
+      const data = { ...saved, already_saved: true };
+      return buildDownloadResult({ data, host, publicOrigin });
+    }
   }
   const built = await buildDownloadArgv({
     md5: parsed.md5,
