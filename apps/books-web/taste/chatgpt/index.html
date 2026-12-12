@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taste · ChatGPT (signed-in web app, dark)</title>
+<style>
+  :root { --canvas: #141414; --canvas-ink: #8a8a8a; --canvas-ink-strong: #ededed; --canvas-panel: rgba(28,28,28,.92); --canvas-line: rgba(255,255,255,.1); }
+  :root {
+    --taste-ground: #000000;
+    --taste-surface: rgba(27,27,27,.95);
+    --taste-bubble: rgba(50,50,50,.85);
+    --taste-hover: rgba(255,255,255,.1);
+    --taste-ink: #ededed;
+    --taste-ink-soft: #afafaf;
+    --taste-ink-strong: #ffffff;
+    --taste-hairline: inset 0 0 1px 0 rgba(255,255,255,.2);
+    --taste-accent: #63a8f8;
+    --taste-sans: -apple-system, ui-sans-serif, system-ui, "Segoe UI", Helvetica, Arial, sans-serif;
+    --taste-radius: 8px;
+    --taste-ease: cubic-bezier(.2,.8,.2,1);
+  }
+</style>
+<script src="canvas.js"></script>
+</head>
+<body>
+<!--
+TASTE · ChatGPT
+Source:   chatgpt.com, signed in, dark theme, 1440 wide · 12 December 2026, computed styles
+Feels:    near-black and quiet; one centred reading column; grey pills, no borders; colour only for one link
+Rules:    - Ink #ededed and #afafaf on pure #000; the only colour is link blue #63a8f8 at 14px 500
+          - Body 16/26 at 400, no tracking; hero 24/28.8 at 400; nav 14/20; captions 12/16 in #afafaf
+          - One column, max 768px, centred; the message box sits in the same 768 column, pinned to the bottom
+          - Surfaces are grey fills, never lines: message box #1b1b1b at 95% radius 26; your message rgba(50,50,50,.85) radius 22
+          - Pills radius 9999; rows radius 8, hover white at 10%
+          - Motion: 220ms cubic-bezier(.2,.8,.2,1) for panels; hover is colour only, no movement
+Swaps:    none: the system face (SF Pro on Apple devices) is what the source uses
+Avoid:    borders, drop shadows, weights above 600, coloured text other than the one link, lines wider than 768px
+-->
+<template id="palette" data-name="Palette · black ground, two greys of ink, one blue" data-w="640">
+  <style>
+    :host { display: block; background: #000; color: var(--taste-ink); font: 13px/18px var(--taste-sans); }
+    .wrap { padding: 28px; }
+    .strip { display: flex; height: 120px; border-radius: 10px; overflow: hidden; box-shadow: var(--taste-hairline); }
+    .keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 14px 16px; margin-top: 20px; }
+    .keys i { display: block; width: 14px; height: 14px; border-radius: 4px; margin-bottom: 8px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); }
+    .role { color: var(--taste-ink-soft); }
+  </style>
+  <div class="wrap">
+    <div class="strip">
+      <div style="flex:86;background:#000"></div><div style="flex:6;background:#1b1b1b"></div><div style="flex:3;background:#323232"></div><div style="flex:3;background:#ededed"></div><div style="flex:1;background:#afafaf"></div><div style="flex:1;background:#63a8f8"></div>
+    </div>
+    <div class="keys">
+      <div><i style="background:#000"></i>#000000<div class="role">ground · page, rail, sidebar</div></div>
+      <div><i style="background:#1b1b1b"></i>#1b1b1b @95%<div class="role">surface · message box, pills</div></div>
+      <div><i style="background:#323232"></i>#323232 @85%<div class="role">your bubble</div></div>
+      <div><i style="background:#ededed"></i>#ededed<div class="role">ink · all reading text</div></div>
+      <div><i style="background:#afafaf"></i>#afafaf<div class="role">ink soft · captions, labels</div></div>
+      <div><i style="background:#63a8f8"></i>#63a8f8<div class="role">link · the one colour</div></div>
+    </div>
+  </div>
+</template>
+
+<template id="fonts" data-name="Fonts · the system face, three weights (plus 510 for titles)" data-w="560">
+  <style>
+    :host { display: block; background: #000; color: var(--taste-ink); font-family: var(--taste-sans); }
+    .card { padding: 28px; display: grid; grid-template-columns: auto 1fr; gap: 6px 28px; align-items: end; }
+    .aa { font-size: 120px; line-height: .8; font-weight: 400; }
+    .set { font-size: 15px; line-height: 22px; color: var(--taste-ink-soft); word-break: break-all; }
+    .weights { grid-column: 1 / -1; margin-top: 22px; }
+    .weights div { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 0; box-shadow: 0 1px 0 rgba(255,255,255,.08); font-size: 22px; }
+    .weights span { font-size: 12px; font-weight: 400; color: var(--taste-ink-soft); }
+    .name { grid-column: 1 / -1; margin-top: 14px; font-size: 13px; color: var(--taste-ink-soft); }
+  </style>
+  <div class="card">
+    <div class="aa">Aa</div>
+    <div class="set">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789</div>
+    <div class="weights">
+      <div style="font-weight:600">Read more slowly <span>600 · bold inside answers</span></div>
+      <div style="font-weight:500">Read more slowly <span>500 · links, section labels, name</span></div>
+      <div style="font-weight:400">Read more slowly <span>400 · everything you read</span></div>
+    </div>
+    <div class="name">-apple-system, ui-sans-serif, system-ui (SF Pro on Mac and iPad). No swap.</div>
+  </div>
+</template>
+
+<template id="type-scale" data-name="Type scale · hero to caption" data-w="720">
+  <style>
+    :host { display: block; background: #000; color: var(--taste-ink); font-family: var(--taste-sans); }
+    .row { display: grid; grid-template-columns: 1fr 220px; align-items: baseline; gap: 24px; padding: 14px 28px; box-shadow: 0 -1px 0 rgba(255,255,255,.08); }
+    .row:first-child { box-shadow: none; padding-top: 28px; }
+    .row:last-child { padding-bottom: 28px; }
+    .label { font-size: 12px; line-height: 16px; color: var(--taste-ink-soft); font-variant-numeric: tabular-nums; }
+  </style>
+  <div class="row"><span style="font: 400 24px/28.8px var(--taste-sans)">What would you like to read?</span><span class="label">hero · 400 · 24/28.8 · 0</span></div>
+  <div class="row"><span style="font: 400 16px/26px var(--taste-sans)">A gentle place to start is a short book that explains the idea with stories.</span><span class="label">body · 400 · 16/26 · 0</span></div>
+  <div class="row"><span style="font: 510 15px/20px var(--taste-sans)">Books about memory</span><span class="label">title · 510 · 15/20 · 0</span></div>
+  <div class="row"><span style="font: 400 12px/16px var(--taste-sans); color: var(--taste-ink-soft)">Answers can be wrong. Check before you rely on them.</span><span class="label">caption · 400 · 12/16 · #afafaf</span></div>
+</template>
+
+<template id="signature" data-name="Signature · the empty screen: one question over one pill" data-w="960" data-h="420">
+  <style>
+    :host { display: grid; place-content: center; height: 100%; background: #000; color: var(--taste-ink); font-family: var(--taste-sans); }
+    h2 { margin: 0 0 26px; text-align: center; font: 400 24px/28.8px var(--taste-sans); }
+    .box { width: 640px; display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border-radius: 26px; background: var(--taste-surface); box-shadow: var(--taste-hairline); }
+    .plus, .mic { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 9999px; color: var(--taste-ink); }
+    .field { flex: 1; font: 400 16px/26px var(--taste-sans); color: var(--taste-ink-soft); }
+    .go { width: 36px; height: 36px; border-radius: 9999px; background: #fff; display: grid; place-items: center; }
+    .go i { display: block; width: 2px; height: 12px; background: #000; border-radius: 1px; box-shadow: -5px 2px 0 -0 #000, 5px 2px 0 0 #000; }
+  </style>
+  <h2>What would you like to read?</h2>
+  <div class="box">
+    <span class="plus" aria-hidden="true">+</span>
+    <span class="field">Ask the librarian</span>
+    <span class="mic" aria-hidden="true">◦</span>
+    <span class="go" role="img" aria-label="Voice"><i></i></span>
+  </div>
+</template>
+
+<template id="composer" data-name="Input · the message box, empty and with text" data-w="720">
+  <style>
+    :host { display: block; background: #000; padding: 24px; font-family: var(--taste-sans); }
+    .label { font: 12px/16px var(--taste-sans); color: var(--taste-ink-soft); margin: 14px 0 6px 4px; }
+    .label:first-child { margin-top: 0; }
+    .box { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 18px; border-radius: 26px; background: var(--taste-surface); box-shadow: var(--taste-hairline); }
+    input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--taste-ink); font: 400 16px/26px var(--taste-sans); }
+    input::placeholder { color: var(--taste-ink-soft); }
+    .box:focus-within, .box.is-focus { box-shadow: inset 0 0 1px 0 rgba(255,255,255,.2), 0 0 0 2px rgba(255,255,255,.12); }
+    .send { width: 36px; height: 36px; border: 0; border-radius: 9999px; background: #fff; color: #000; font: 600 16px/1 var(--taste-sans); cursor: pointer; transition: opacity 220ms var(--taste-ease); }
+    .send:disabled { opacity: .3; cursor: default; }
+    .send:focus-visible { outline: 2px solid var(--taste-accent); outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+  <div class="label">rest</div>
+  <div class="box"><input placeholder="Ask the librarian" aria-label="Message, rest"><button class="send" type="button" disabled aria-label="Send">↑</button></div>
+  <div class="label">with text</div>
+  <div class="box"><input value="Something calm about sleep" aria-label="Message, with text"><button class="send" type="button" aria-label="Send">↑</button></div>
+</template>
+
+<template id="thread" data-name="Message · your bubble, then the answer, then its quiet actions" data-w="720">
+  <style>
+    :host { display: block; background: #000; color: var(--taste-ink); font: 400 16px/26px var(--taste-sans); padding: 28px; }
+    .me { display: flex; justify-content: flex-end; margin-bottom: 26px; }
+    .me div { max-width: 70%; padding: 10px 16px; border-radius: 22px; background: var(--taste-bubble); color: #fff; }
+    p { margin: 0 0 16px; }
+    ol { margin: 0 0 16px; padding-left: 26px; }
+    strong { font-weight: 600; }
+    .acts { display: flex; gap: 6px; color: var(--taste-ink-soft); }
+    .acts button { width: 32px; height: 32px; border: 0; border-radius: var(--taste-radius); background: transparent; color: inherit; font: 15px/1 var(--taste-sans); cursor: pointer; transition: background-color 220ms var(--taste-ease); }
+    .acts button:hover { background: var(--taste-hover); }
+    .acts button:focus-visible { outline: 2px solid var(--taste-accent); outline-offset: 1px; }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+  <div class="me"><div>Something readable about how memory works</div></div>
+  <p>Two good places to start, both written for curious readers rather than students:</p>
+  <ol><li><strong>Story-led:</strong> a neurologist's case stories, about 200 pages.</li><li><strong>Practical:</strong> a writer who trained her own memory.</li></ol>
+  <div class="acts"><button type="button" aria-label="Copy">⧉</button><button type="button" aria-label="Good answer">♡</button><button type="button" aria-label="Read aloud">◖</button><button type="button" aria-label="More">⋯</button></div>
+</template>
+
+<template id="pills" data-name="Button · pills and the one link, rest, hover, focus" data-w="560">
+  <style>
+    :host { display: block; background: #000; font-family: var(--taste-sans); }
+    .grid { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 16px 22px; padding: 28px; align-items: center; }
+    .label { font: 12px/16px var(--taste-sans); color: var(--taste-ink-soft); }
+    .pill { font: 400 14px/20px var(--taste-sans); color: var(--taste-ink); background: #1b1b1b; border: 0; border-radius: 9999px; padding: 8px 14px; cursor: pointer; transition: background-color 220ms var(--taste-ease); }
+    .pill:hover, .pill.is-hover { background: #2a2a2a; }
+    .link { font: 500 14px/20px var(--taste-sans); color: var(--taste-accent); background: transparent; border: 0; border-radius: var(--taste-radius); padding: 7px 10px; cursor: pointer; transition: background-color 220ms var(--taste-ease); }
+    .link:hover, .link.is-hover { background: var(--taste-hover); }
+    button:focus-visible, button.is-focus { outline: 2px solid var(--taste-accent); outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+  <div class="grid">
+    <span class="label">rest</span><span class="label">hover</span><span class="label">focus</span>
+    <button class="pill" type="button">Epub only</button><button class="pill is-hover" type="button">Epub only</button><button class="pill is-focus" type="button">Epub only</button>
+    <button class="link" type="button">See more</button><button class="link is-hover" type="button">See more</button><button class="link is-focus" type="button">See more</button>
+  </div>
+</template>
+<template id="application" data-name="Application · books-web: a book card and the text size control" data-w="560">
+  <style>
+    :host { display: block; background: #000; color: var(--taste-ink); font-family: var(--taste-sans); padding: 28px; }
+    .size { display: inline-flex; gap: 4px; padding: 4px; border-radius: 9999px; background: #1b1b1b; }
+    .size button { min-width: 44px; height: 36px; border: 0; border-radius: 9999px; background: transparent; color: var(--taste-ink-soft); cursor: pointer; font-family: var(--taste-sans); transition: background-color 220ms var(--taste-ease); }
+    .size button:nth-child(1) { font-size: 14px; } .size button:nth-child(2) { font-size: 17px; } .size button:nth-child(3) { font-size: 20px; }
+    .size button[aria-pressed="true"] { background: #323232; color: #fff; }
+    .size button:focus-visible { outline: 2px solid var(--taste-accent); outline-offset: 2px; }
+    .card { margin-top: 20px; padding: 18px 20px; border-radius: 22px; background: #1b1b1b; box-shadow: var(--taste-hairline); }
+    .meta { font: 400 14px/20px var(--taste-sans); color: var(--taste-ink-soft); }
+    h4 { margin: 4px 0 2px; font: 600 19px/26px var(--taste-sans); }
+    .why { margin: 10px 0 16px; font: 400 19px/30px var(--taste-sans); }
+    .acts { display: flex; gap: 10px; }
+    .primary { height: 44px; padding: 0 20px; border: 0; border-radius: 9999px; background: #fff; color: #000; font: 500 17px/1 var(--taste-sans); cursor: pointer; }
+    .secondary { height: 44px; padding: 0 20px; border: 0; border-radius: 9999px; background: #323232; color: var(--taste-ink); font: 500 17px/1 var(--taste-sans); cursor: pointer; }
+    .primary:focus-visible, .secondary:focus-visible { outline: 2px solid var(--taste-accent); outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+  <div class="size" role="group" aria-label="Text size">
+    <button type="button" aria-pressed="false">A</button><button type="button" aria-pressed="true">A</button><button type="button" aria-pressed="false">A</button>
+  </div>
+  <div class="card">
+    <div class="meta">EPUB · 2012 · 1.4 MB</div>
+    <h4>The Quiet Mind Handbook</h4>
+    <p class="why">Short chapters and plain language. A good first book if you want ideas you can try tonight.</p>
+    <div class="acts"><button class="primary" type="button">Open in Books</button><button class="secondary" type="button">Save</button></div>
+  </div>
+</template>
+</body>
+</html>

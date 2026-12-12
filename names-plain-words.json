@@ -48,6 +48,10 @@
       "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
     },
     {
+      "word": "chatgpt",
+      "reason": "Names the design reference a taste canvas was extracted from (apps/books-web/taste/chatgpt); proposed in the taste canvas pull request"
+    },
+    {
       "word": "children",
       "reason": "Forced by TanStack Router generated or required names (routeTree.gen.ts, getRouter, vite.config.ts default export)",
       "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
@@ -255,6 +259,10 @@
       "word": "styles",
       "reason": "Conventional stylesheet file name (styles.css)",
       "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
+    },
+    {
+      "word": "taste",
+      "reason": "Folder the extract-taste skill writes a design reference canvas into (apps/books-web/taste/); proposed in the taste canvas pull request"
     },
     {
       "word": "thread",
