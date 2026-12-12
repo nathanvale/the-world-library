@@ -12,6 +12,7 @@ import {
   enrichmentFromEnvironment,
   enrichmentRequest,
 } from "./book-enrichment.server";
+import { bookPageFromEnvironment, bookPageRequest } from "./book-page.server";
 import { getReader } from "./reader-server";
 
 function sessionOf(input: unknown): string {
@@ -57,4 +58,11 @@ export const readEnrichment = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     await getReader();
     return enrichmentFromEnvironment(data);
+  });
+
+export const readBook = createServerFn({ method: "POST" })
+  .validator(bookPageRequest)
+  .handler(async ({ data }) => {
+    await getReader();
+    return bookPageFromEnvironment(data);
   });

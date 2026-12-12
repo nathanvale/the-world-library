@@ -58,6 +58,14 @@ function parseBookCard(entry: unknown): BookCard | null {
   };
 }
 
+export function isBookMd5(text: string): boolean {
+  return /^[0-9a-f]{32}$/.test(text);
+}
+
+export function parseBookRecord(reply: unknown): BookCard | null {
+  return parseBookCard(catalogRecord(reply));
+}
+
 export function parseBookSearch(content: unknown): BookSearch {
   if (!isRecord(content) || !Array.isArray(content.results)) {
     throw new Error("search_catalog returned no results list");

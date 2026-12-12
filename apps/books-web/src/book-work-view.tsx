@@ -15,6 +15,7 @@ import {
 import { type BookWork, bookWorks, coverRoute, coverTint } from "./book-work";
 import { EnrichmentView } from "./book-enrichment-view";
 import { workName } from "./book-work-link";
+import { SendLinkControl } from "./send-link-control";
 
 type Open = (book: BookCard) => void;
 
@@ -24,7 +25,7 @@ function metaOf(book: BookCard): string {
   );
 }
 
-function CoverView({ work }: { readonly work: BookWork }) {
+export function CoverView({ work }: { readonly work: BookWork }) {
   const picture = useRef<HTMLImageElement>(null);
   const [loaded, setLoaded] = useState(false);
   const route = coverRoute(work);
@@ -61,6 +62,7 @@ function CoverView({ work }: { readonly work: BookWork }) {
 
 function EditionControls(props: {
   readonly book: BookCard;
+  readonly shared: boolean;
   readonly onOpen: Open;
 }) {
   const { book } = props;
@@ -86,6 +88,13 @@ function EditionControls(props: {
         >
           Read here<span className="sr-only"> {named}</span>
         </button>
+      ) : null}
+      {props.shared ? (
+        <SendLinkControl
+          md5={book.md5}
+          title={book.title}
+          author={book.author}
+        />
       ) : null}
     </div>
   );
@@ -130,7 +139,7 @@ export function BookWorkView(props: {
         <p className="book-author">{work.author}</p>
         <EnrichmentView work={work} appeal={props.appeal} />
         <EditionMeta book={best} />
-        <EditionControls book={best} onOpen={props.onOpen} />
+        <EditionControls book={best} shared onOpen={props.onOpen} />
         {others.length === 0 ? null : (
           <details className="editions">
             <summary>Other editions ({others.length})</summary>
@@ -138,7 +147,11 @@ export function BookWorkView(props: {
               {others.map((edition) => (
                 <li key={edition.id} className="edition">
                   <EditionMeta book={edition} />
-                  <EditionControls book={edition} onOpen={props.onOpen} />
+                  <EditionControls
+                    book={edition}
+                    shared={false}
+                    onOpen={props.onOpen}
+                  />
                 </li>
               ))}
             </ul>
