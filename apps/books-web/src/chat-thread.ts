@@ -106,8 +106,21 @@ export function readerMessageCount(messages: readonly ChatMessage[]): number {
   return messages.filter((message) => message.kind === "asked").length;
 }
 
+function triedAgain(messages: readonly ChatMessage[], index: number): boolean {
+  const message = messages[index];
+  if (message?.kind !== "books" || message.search.books.length > 0) {
+    return false;
+  }
+  const next = messages
+    .slice(index + 1)
+    .find((later) => later.kind === "asked" || later.kind === "books");
+  return next?.kind === "books";
+}
+
 export function threadMessages(conversation: Conversation): ChatMessage[] {
-  const shown = [...conversation.messages];
+  const shown = conversation.messages.filter(
+    (_, index) => !triedAgain(conversation.messages, index),
+  );
   const { sending, failure } = conversation;
   if (
     sending !== null &&
