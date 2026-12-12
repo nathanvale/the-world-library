@@ -1,4 +1,5 @@
 import { type FormEvent, useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import { createFileRoute } from "@tanstack/react-router";
 import type { BookCard } from "../book-card";
 import { BookView } from "../book-card-view";
@@ -35,6 +36,11 @@ function BooksChat() {
   const [busy, setBusy] = useState(false);
   const [sideOpen, setSideOpen] = useState(false);
   const [openBook, setOpenBook] = useState<BookCard | undefined>(undefined);
+  const [textSize, setTextSize] = useState<TextSize>("standard");
+
+  useEffect(() => {
+    setTextSize(savedTextSize());
+  }, []);
 
   const active =
     conversations.find((conversation) => conversation.id === activeId) ??
@@ -148,110 +154,184 @@ function BooksChat() {
     event.preventDefault();
     const text = draft;
     setDraft("");
-    void search(text);
+    glide(() => void search(text));
+  }
+
+  function ask(text: string) {
+    glide(() => void search(text));
+  }
+
+  function glide(change: () => void) {
+    if (active.messages.length > 0 || !("startViewTransition" in document)) {
+      change();
+      return;
+    }
+    document.startViewTransition(() => {
+      flushSync(change);
+    });
+  }
+
+  function chooseSize(size: TextSize) {
+    setTextSize(size);
+    window.localStorage.setItem(textSizeKey, size);
   }
 
   return (
-    <div className="flex h-dvh flex-col">
-      <header className="flex h-[39px] shrink-0 items-center gap-[18px] px-[18px]">
-        <button
-          type="button"
-          className="md:hidden"
-          aria-expanded={sideOpen}
-          onClick={() => setSideOpen((open) => !open)}
-        >
-          Chats
-        </button>
-        <h1>books / household chat</h1>
-        <div className="hidden flex-1 md:block" />
-        <p className="hidden h-[27px] w-[540px] items-center px-3 lg:flex">
-          Search the library from the message box
-        </p>
-        <div className="flex-1" />
-        <div className="flex size-[25px] items-center justify-center">M</div>
-      </header>
-
-      <div className="flex min-h-0 flex-1">
-        <nav
-          aria-label="Conversations"
-          className={`${sideOpen ? "flex" : "hidden"} w-[210px] shrink-0 flex-col overflow-hidden md:flex`}
-        >
-          <div className="flex h-16 shrink-0 items-center justify-between px-5">
-            <span>Books</span>
-            <button
-              type="button"
-              aria-label="New chat"
-              onClick={startConversation}
-            >
-              +
-            </button>
-          </div>
-          <div className="mt-[18px] flex items-center gap-2.5 px-5">
-            <span>All chats</span>
-            <span className="flex-1" />
-            <span>{conversations.length}</span>
-          </div>
-          <p className="mt-[23px] mb-2 px-5">CHATS</p>
-          {conversations.map((conversation) => (
-            <button
-              key={conversation.id}
-              type="button"
-              aria-current={conversation.id === active.id}
-              className="mx-2.5 flex h-[33px] items-center gap-[9px] px-2.5 text-left"
-              onClick={() => {
-                setActiveId(conversation.id);
-                setOpenBook(undefined);
-                setSideOpen(false);
-              }}
-            >
-              <span>#</span>
-              <span className="flex-1 truncate">{conversation.title}</span>
-            </button>
-          ))}
-          <p className="mt-[23px] mb-2 px-5">BOOKS IN THIS CHAT</p>
-          <div className="flex min-h-0 flex-col overflow-hidden">
+    <div className="reader" data-text-size={textSize}>
+      <div
+        className="scrim"
+        data-open={sideOpen}
+        aria-hidden="true"
+        onClick={() => setSideOpen(false)}
+      />
+      <nav aria-label="Chats" className="side" data-open={sideOpen}>
+        <div className="side-top">
+          <span className="side-name">Books</span>
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="New chat"
+            onClick={startConversation}
+          >
+            <NewChatIcon />
+          </button>
+        </div>
+        <p className="side-label">Chats</p>
+        {conversations.map((conversation) => (
+          <button
+            key={conversation.id}
+            type="button"
+            aria-current={conversation.id === active.id}
+            className="side-row"
+            onClick={() => {
+              setActiveId(conversation.id);
+              setOpenBook(undefined);
+              setSideOpen(false);
+            }}
+          >
+            {conversation.title}
+          </button>
+        ))}
+        {activeBooks.length > 0 ? (
+          <>
+            <p className="side-label">Books in this chat</p>
             {activeBooks.map((book) => (
               <button
                 key={book.id}
                 type="button"
-                className="mx-2.5 flex h-[39px] shrink-0 flex-col justify-center px-2.5 text-left"
-                onClick={() => setOpenBook(book)}
+                className="side-row"
+                onClick={() => {
+                  setOpenBook(book);
+                  setSideOpen(false);
+                }}
               >
-                <span className="w-full truncate">{book.title}</span>
-                <span className="w-full truncate">{book.author}</span>
+                {book.title}
+                <span className="side-row-soft">{book.author}</span>
+              </button>
+            ))}
+          </>
+        ) : null}
+        <p className="side-note">
+          {activeBooks.length === 1
+            ? "1 book found in this chat"
+            : `${String(activeBooks.length)} books found in this chat`}
+        </p>
+      </nav>
+
+      <main className="main">
+        <header className="top">
+          <button
+            type="button"
+            className="icon-button only-narrow"
+            aria-label="Chats"
+            aria-expanded={sideOpen}
+            onClick={() => setSideOpen((open) => !open)}
+          >
+            <SideIcon />
+          </button>
+          <h1 className="top-title">{active.title}</h1>
+          <div className="text-size" role="group" aria-label="Text size">
+            {textSizes.map((size) => (
+              <button
+                key={size.value}
+                type="button"
+                aria-label={size.label}
+                aria-pressed={textSize === size.value}
+                onClick={() => chooseSize(size.value)}
+              >
+                A
               </button>
             ))}
           </div>
-          <div className="flex-1" />
-          <p className="flex h-12 shrink-0 items-center px-5">
-            {activeBooks.length} books found
-          </p>
-        </nav>
-
+        </header>
         <ChatThreadView
           conversation={active}
           busy={busy}
           draft={draft}
           onDraft={setDraft}
           onSend={send}
+          onAsk={ask}
           onOpen={setOpenBook}
         />
+      </main>
 
-        <aside
-          aria-label="Book"
-          className="hidden min-w-0 flex-1 flex-col md:flex"
-        >
-          <header className="flex h-[65px] shrink-0 items-center gap-2.5 px-[18px]">
-            <h2>Book</h2>
-            <span className="truncate">{openBook?.title ?? ""}</span>
-            <span className="flex-1" />
-            <span>Live catalog</span>
-          </header>
-          <div className="min-h-0 flex-1">
-            <BookView book={openBook} />
-          </div>
-        </aside>
-      </div>
+      {openBook === undefined ? null : (
+        <BookView book={openBook} onClose={() => setOpenBook(undefined)} />
+      )}
     </div>
+  );
+}
+
+type TextSize = "standard" | "larger" | "largest";
+
+const textSizeKey = "books-web.text-size";
+
+const textSizes: readonly {
+  readonly value: TextSize;
+  readonly label: string;
+}[] = [
+  { value: "standard", label: "Standard text" },
+  { value: "larger", label: "Larger text" },
+  { value: "largest", label: "Largest text" },
+];
+
+function savedTextSize(): TextSize {
+  const saved = window.localStorage.getItem(textSizeKey);
+  return textSizes.find((size) => size.value === saved)?.value ?? "standard";
+}
+
+function NewChatIcon() {
+  return (
+    <svg className="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M12 4.5H6.5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V12"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+      />
+      <path
+        d="M17.6 3.9a1.9 1.9 0 0 1 2.7 2.7l-7.4 7.4-3.4.7.7-3.4 7.4-7.4Z"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function SideIcon() {
+  return (
+    <svg className="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect
+        x="3.5"
+        y="4.5"
+        width="17"
+        height="15"
+        rx="2.5"
+        stroke="currentColor"
+        strokeWidth="1.75"
+      />
+      <path d="M9.5 4.5v15" stroke="currentColor" strokeWidth="1.75" />
+    </svg>
   );
 }

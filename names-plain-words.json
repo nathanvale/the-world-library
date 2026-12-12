@@ -84,6 +84,10 @@
       "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
     },
     {
+      "word": "design",
+      "reason": "DESIGN.md and .impeccable/design.json are file names the impeccable design skill reads; it cannot be renamed"
+    },
+    {
       "word": "discard",
       "reason": "Plain English verb for removing an uncommitted temporary file"
     },
@@ -134,6 +138,10 @@
       "word": "get",
       "reason": "Forced by TanStack Router generated or required names (routeTree.gen.ts, getRouter, vite.config.ts default export)",
       "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
+    },
+    {
+      "word": "impeccable",
+      "reason": "The impeccable design skill keeps its surface briefs and design sidecar in a .impeccable folder; the name is fixed by the tool"
     },
     {
       "word": "inspect",
@@ -293,6 +301,10 @@
       "word": "triage",
       "reason": "Fixed filename convention for agent skill triage label mapping (docs/agents/triage-labels.md)",
       "approved": "setup-matt-pocock-skills: fixed docs/agents/ filename required by installed engineering skills"
+    },
+    {
+      "word": "tsx",
+      "reason": "The impeccable skill names a surface brief after its source file, so src/routes/index.tsx becomes src-routes-index-tsx.md"
     },
     {
       "word": "use",
