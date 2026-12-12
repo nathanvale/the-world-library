@@ -81,6 +81,8 @@ function withSaved(
   ];
 }
 
+let remembered: readonly Conversation[] | null = null;
+
 const lastChatKey = "last-chat";
 
 function useLastChat(
@@ -116,14 +118,18 @@ export function useChatRead(
   choose: (conversationId: string) => void,
 ): ChatRead {
   const [busy, setBusy] = useState(false);
-  const [chatsLoaded, setChatsLoaded] = useState(false);
+  const [chatsLoaded, setChatsLoaded] = useState(() => remembered !== null);
   const [conversations, setConversations] = useState<readonly Conversation[]>(
-    () => [newConversation("chat-0")],
+    () => remembered ?? [newConversation("chat-0")],
   );
   const active =
     conversations.find((conversation) => conversation.id === activeId) ??
     conversations[0] ??
     newConversation("chat-0");
+
+  useEffect(() => {
+    remembered = conversations;
+  }, [conversations]);
 
   function update(
     conversationId: string,
