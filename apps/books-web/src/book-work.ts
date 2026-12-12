@@ -124,17 +124,27 @@ function turned(book: BookCard): BookCard {
 
 type Placed = { readonly book: BookCard; readonly key: string };
 
-function placed(books: readonly BookCard[]): Placed[] {
+function tally(keys: readonly string[]): Map<string, number> {
   const count = new Map<string, number>();
+  for (const key of keys) count.set(key, (count.get(key) ?? 0) + 1);
+  return count;
+}
+
+function placed(books: readonly BookCard[]): Placed[] {
   const own = books.map(workKey);
-  for (const key of own) count.set(key, (count.get(key) ?? 0) + 1);
+  const works = tally(own);
+  const writers = tally(books.map((book) => nameKey(book.author)));
+  const seen = (count: Map<string, number>, key: string) => count.get(key) ?? 0;
   return books.map((book, index) => {
     const key = own[index] ?? "";
     const swapped = workKey(turned(book));
-    if ((count.get(swapped) ?? 0) <= (count.get(key) ?? 0)) {
-      return { book, key };
-    }
-    return { book: turned(book), key: swapped };
+    const likelier = seen(works, swapped) > seen(works, key);
+    const misfiled =
+      seen(writers, nameKey(book.title)) > 1 &&
+      seen(writers, nameKey(book.author)) < 2;
+    return likelier || misfiled
+      ? { book: turned(book), key: swapped }
+      : { book, key };
   });
 }
 
@@ -183,7 +193,9 @@ export function bookWorks(books: readonly BookCard[]): BookWork[] {
   for (const { book, key } of placed(books)) {
     groups.set(key, [...(groups.get(key) ?? []), book]);
   }
-  return [...groups].map(([id, group]) => workOf(id, group));
+  return [...groups]
+    .map(([id, group]) => workOf(id, group))
+    .sort((a, b) => b.editions.length - a.editions.length);
 }
 
 const mostCoverEditions = 4;

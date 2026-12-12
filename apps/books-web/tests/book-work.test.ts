@@ -199,16 +199,78 @@ describe("editions of one book become one work", () => {
     ]);
   });
 
-  test("works keep the order the catalogue ranked them in", () => {
+  test("the work with the most editions comes first, ties in catalogue order", () => {
     const books = [
-      card("a", { title: "Dirt Music" }),
-      card("b", {}),
-      card("c", { title: "Dirt Music" }),
+      card("a", { title: "A Study Guide to Breath", author: "Helen Parr" }),
+      card("b", { title: "Dirt Music" }),
+      card("c", {}),
+      card("d", {}),
     ];
     expect(
       shape(books).map((work) => work.title),
       rerun,
-    ).toEqual(["Dirt Music", "Breath"]);
+    ).toEqual(["Breath", "A Study Guide to Breath", "Dirt Music"]);
+  });
+
+  test("two swapped records join the larger group written the right way", () => {
+    const swapped = { title: "Tim Winton", author: "Breath" };
+    const books = [
+      card("a", {}),
+      card("b", {}),
+      card("c", {}),
+      card("d", swapped),
+      card("e", swapped),
+    ];
+    expect(shape(books), rerun).toEqual([
+      {
+        title: "Breath",
+        author: "Tim Winton",
+        editions: ["a", "b", "c", "d", "e"],
+      },
+    ]);
+  });
+
+  test("a lone record with title and author swapped is turned by the set's authors", () => {
+    const books = [
+      card("a", { title: "Cloudstreet" }),
+      card("b", { title: "Dirt Music" }),
+      card("c", { title: "Tim Winton", author: "Breath" }),
+    ];
+    expect(shape(books).at(-1), rerun).toEqual({
+      title: "Breath",
+      author: "Tim Winton",
+      editions: ["c"],
+    });
+  });
+
+  test("a book about one author by another known author is left alone", () => {
+    const books = [
+      card("a", { title: "Cloudstreet" }),
+      card("b", { title: "Dirt Music" }),
+      card("c", { title: "Study Notes", author: "Helen Parr" }),
+      card("d", { title: "Tim Winton", author: "Helen Parr" }),
+    ];
+    expect(shape(books).at(-1), rerun).toEqual({
+      title: "Tim Winton",
+      author: "Helen Parr",
+      editions: ["d"],
+    });
+  });
+
+  test("one other book by that name is not enough to turn a record", () => {
+    const books = [
+      card("a", { title: "Cloudstreet" }),
+      card("b", { title: "Tim Winton", author: "A Life" }),
+    ];
+    expect(shape(books).at(-1)?.title, rerun).toBe("Tim Winton");
+  });
+
+  test("a book titled with a name nobody else wrote under is left alone", () => {
+    const books = [
+      card("a", { title: "Cloudstreet" }),
+      card("b", { title: "Jane Eyre", author: "Charlotte Bronte" }),
+    ];
+    expect(shape(books).at(-1)?.title, rerun).toBe("Jane Eyre");
   });
 });
 
