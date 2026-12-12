@@ -4,7 +4,16 @@ if (mcpKey.length === 0) {
   process.exit(1);
 }
 
-const keptNames = ["HOME", "PATH", "TERM", "USER", "LANG", "TMPDIR", "SHELL"];
+const keptNames = [
+  "HOME",
+  "PATH",
+  "TERM",
+  "USER",
+  "LANG",
+  "TMPDIR",
+  "SHELL",
+  "CLAUDE_CONFIG_DIR",
+];
 const env: Record<string, string> = { WORLD_LIBRARY_MCP_KEY: mcpKey };
 for (const name of keptNames) {
   const value = process.env[name];
