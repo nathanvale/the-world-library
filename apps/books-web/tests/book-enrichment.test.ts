@@ -3,33 +3,37 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
   enrichmentRequest,
-  workEnrichment,
+  createEnrichment,
 } from "../src/book-enrichment.server";
 import { testFolder } from "./support/test-folder";
 
 const rerun = "rerun: bun test apps/books-web/tests/book-enrichment.test.ts";
 const first = "04cefa6a0000000000000000000000aa";
 const day = 24 * 60 * 60 * 1000;
+const startsAt = 1_000_000_000;
 
 type World = {
   readonly records: Readonly<Record<string, unknown>>;
   readonly answers: Readonly<Record<string, unknown>>;
-  readonly start?: number;
   readonly folder?: string;
 };
 
 async function worldOf(world: World) {
   const folder = world.folder ?? testFolder("books-web-enrichment-");
   const asked: string[] = [];
+  const looked: string[] = [];
   const waited: number[] = [];
   let wrote: () => void = () => undefined;
   const written = new Promise<void>((resolve) => {
     wrote = resolve;
   });
-  let clock = world.start ?? 1_000_000_000;
+  let clock = startsAt;
   const settings = {
     folder,
-    record: (md5: string) => Promise.resolve(world.records[md5]),
+    record: (md5: string) => {
+      looked.push(md5);
+      return Promise.resolve(world.records[md5]);
+    },
     fetch: (url: string) => {
       asked.push(url.replace("https://openlibrary.org", ""));
       const answer = world.answers[url.replace("https://openlibrary.org", "")];
@@ -50,7 +54,15 @@ async function worldOf(world: World) {
       wrote();
     },
   };
-  return { folder, asked, waited, settings, written };
+  return {
+    folder,
+    asked,
+    looked,
+    waited,
+    settings,
+    written,
+    enrich: createEnrichment(settings),
+  };
 }
 
 const reeves = {
@@ -65,14 +77,15 @@ const wellRated = { summary: { average: 4.2256, count: 1108 } };
 
 describe("what a work's enrichment holds", () => {
   test("the catalogue's description, cleaned, and the work's rating with its count", async () => {
-    const { settings, asked } = await worldOf({
+    const { enrich, asked } = await worldOf({
       records: { [first]: reeves },
       answers: { "/works/OL28107349W/ratings.json": wellRated },
     });
-    const enrichment = await workEnrichment(
-      { editions: [first], title: "Of Boys and Men", author: "Richard Reeves" },
-      settings,
-    );
+    const enrichment = await enrich({
+      editions: [first],
+      title: "Of Boys and Men",
+      author: "Richard Reeves",
+    });
     expect(enrichment, rerun).toEqual({
       description:
         "“A landmark” — David Brooks Real, practical solutions for boys and men who are struggling.".replace(
@@ -85,7 +98,7 @@ describe("what a work's enrichment holds", () => {
   });
 
   test("a rating from fewer than ten readers is left out", async () => {
-    const { settings } = await worldOf({
+    const { enrich } = await worldOf({
       records: { [first]: reeves },
       answers: {
         "/works/OL28107349W/ratings.json": {
@@ -93,22 +106,24 @@ describe("what a work's enrichment holds", () => {
         },
       },
     });
-    const enrichment = await workEnrichment(
-      { editions: [first], title: "Of Boys and Men", author: "Richard Reeves" },
-      settings,
-    );
+    const enrichment = await enrich({
+      editions: [first],
+      title: "Of Boys and Men",
+      author: "Richard Reeves",
+    });
     expect(enrichment.rating, rerun).toBeNull();
   });
 
   const ratedWith = async (summary: { average: number; count: number }) => {
-    const { settings } = await worldOf({
+    const { enrich } = await worldOf({
       records: { [first]: reeves },
       answers: { "/works/OL28107349W/ratings.json": { summary } },
     });
-    const enrichment = await workEnrichment(
-      { editions: [first], title: "Of Boys and Men", author: "Richard Reeves" },
-      settings,
-    );
+    const enrichment = await enrich({
+      editions: [first],
+      title: "Of Boys and Men",
+      author: "Richard Reeves",
+    });
     return enrichment.rating;
   };
 
@@ -135,7 +150,7 @@ describe("what a work's enrichment holds", () => {
   });
 
   test("an Open Library description given as plain text is used too", async () => {
-    const { settings } = await worldOf({
+    const { enrich } = await worldOf({
       records: {
         [first]: { record: { identifiers: { open_library: ["OL501810W"] } } },
       },
@@ -146,17 +161,18 @@ describe("what a work's enrichment holds", () => {
         },
       },
     });
-    const enrichment = await workEnrichment(
-      { editions: [first], title: "Breath", author: "Tim Winton" },
-      settings,
-    );
+    const enrichment = await enrich({
+      editions: [first],
+      title: "Breath",
+      author: "Tim Winton",
+    });
     expect(enrichment.description, rerun).toBe(
       "Two boys on a wild coast learn to surf, and to scare themselves, under an older man's eye.",
     );
   });
 
   test("with no description in the catalogue, the Open Library work's description is used", async () => {
-    const { settings } = await worldOf({
+    const { enrich } = await worldOf({
       records: {
         [first]: {
           record: {
@@ -175,10 +191,11 @@ describe("what a work's enrichment holds", () => {
         "/works/OL501810W/ratings.json": wellRated,
       },
     });
-    const enrichment = await workEnrichment(
-      { editions: [first], title: "Breath", author: "Tim Winton" },
-      settings,
-    );
+    const enrichment = await enrich({
+      editions: [first],
+      title: "Breath",
+      author: "Tim Winton",
+    });
     expect(enrichment.description, rerun).toBe(
       "When a paramedic on a late shift comes across a dead teenager, it brings back memories.",
     );
@@ -189,15 +206,11 @@ describe("which catalogue descriptions are worth showing", () => {
   const story =
     "A funny and tender memoir about the rules boys are taught, and what it costs to follow them.";
   const shown = async (description: string, title = "") => {
-    const { settings } = await worldOf({
+    const { enrich } = await worldOf({
       records: { [first]: { record: { description, identifiers: {} } } },
       answers: {},
-      start: 21_000_000_000,
     });
-    const enrichment = await workEnrichment(
-      { editions: [first], title, author: "" },
-      settings,
-    );
+    const enrichment = await enrich({ editions: [first], title, author: "" });
     return enrichment.description;
   };
 
@@ -276,7 +289,7 @@ describe("how a work without an Open Library key is found by title", () => {
     "/search.json?title=Breath&author=Tim+Winton&limit=3&fields=key%2Ctitle%2Cauthor_name";
 
   test("the same title by an author of the same surname is a confident match", async () => {
-    const { settings, asked } = await worldOf({
+    const { enrich, asked } = await worldOf({
       records: { [first]: { record: { identifiers: {} } } },
       answers: {
         [search]: {
@@ -291,16 +304,17 @@ describe("how a work without an Open Library key is found by title", () => {
         "/works/OL501810W/ratings.json": wellRated,
       },
     });
-    const enrichment = await workEnrichment(
-      { editions: [first], title: "Breath", author: "Tim Winton" },
-      settings,
-    );
+    const enrichment = await enrich({
+      editions: [first],
+      title: "Breath",
+      author: "Tim Winton",
+    });
     expect(enrichment.rating, rerun).toEqual({ average: 4.2, count: 1108 });
     expect(asked, rerun).toContain("/works/OL501810W/ratings.json");
   });
 
   test("the same title by another author is not used", async () => {
-    const { settings, asked } = await worldOf({
+    const { enrich, asked } = await worldOf({
       records: { [first]: { record: { identifiers: {} } } },
       answers: {
         [search]: {
@@ -314,16 +328,17 @@ describe("how a work without an Open Library key is found by title", () => {
         },
       },
     });
-    const enrichment = await workEnrichment(
-      { editions: [first], title: "Breath", author: "Tim Winton" },
-      settings,
-    );
+    const enrichment = await enrich({
+      editions: [first],
+      title: "Breath",
+      author: "Tim Winton",
+    });
     expect(enrichment, rerun).toEqual({ description: null, rating: null });
     expect(asked, rerun).toEqual([search]);
   });
 
   test("another title by the same author is not used", async () => {
-    const { settings } = await worldOf({
+    const { enrich } = await worldOf({
       records: { [first]: { record: { identifiers: {} } } },
       answers: {
         [search]: {
@@ -338,17 +353,18 @@ describe("how a work without an Open Library key is found by title", () => {
         "/works/OL2W/ratings.json": wellRated,
       },
     });
-    const enrichment = await workEnrichment(
-      { editions: [first], title: "Breath", author: "Tim Winton" },
-      settings,
-    );
+    const enrichment = await enrich({
+      editions: [first],
+      title: "Breath",
+      author: "Tim Winton",
+    });
     expect(enrichment.rating, rerun).toBeNull();
   });
 });
 
 describe("how enrichment is kept and refreshed", () => {
   test("Open Library is asked at most once a second", async () => {
-    const { settings, waited } = await worldOf({
+    const { enrich, waited } = await worldOf({
       records: {
         [first]: { record: { identifiers: { open_library: ["OL501810W"] } } },
       },
@@ -356,12 +372,8 @@ describe("how enrichment is kept and refreshed", () => {
         "/works/OL501810W.json": {},
         "/works/OL501810W/ratings.json": wellRated,
       },
-      start: 5_000_000_000,
     });
-    await workEnrichment(
-      { editions: [first], title: "Breath", author: "Tim Winton" },
-      settings,
-    );
+    await enrich({ editions: [first], title: "Breath", author: "Tim Winton" });
     expect(waited, rerun).toEqual([1000]);
   });
 
@@ -373,19 +385,19 @@ describe("how enrichment is kept and refreshed", () => {
     };
     await writeFile(
       join(folder, `${first}.json`),
-      JSON.stringify({ savedAt: 9_000_000_000 - 29 * day, enrichment: saved }),
+      JSON.stringify({ savedAt: startsAt - 29 * day, enrichment: saved }),
     );
-    const { settings, asked } = await worldOf({
+    const { enrich, asked, looked } = await worldOf({
       records: { [first]: reeves },
       answers: {},
-      start: 9_000_000_000,
       folder,
     });
-    const enrichment = await workEnrichment(
-      { editions: [first], title: "Of Boys and Men", author: "Richard Reeves" },
-      settings,
-    );
-    expect([enrichment, asked], rerun).toEqual([saved, []]);
+    const enrichment = await enrich({
+      editions: [first],
+      title: "Of Boys and Men",
+      author: "Richard Reeves",
+    });
+    expect([enrichment, asked, looked], rerun).toEqual([saved, [], []]);
   });
 
   test("an older one is served at once and refreshed behind it", async () => {
@@ -397,12 +409,11 @@ describe("how enrichment is kept and refreshed", () => {
     const path = join(folder, `${first}.json`);
     await writeFile(
       path,
-      JSON.stringify({ savedAt: 13_000_000_000 - 31 * day, enrichment: saved }),
+      JSON.stringify({ savedAt: startsAt - 31 * day, enrichment: saved }),
     );
-    const { settings, written } = await worldOf({
+    const { enrich, written } = await worldOf({
       records: { [first]: reeves },
       answers: { "/works/OL28107349W/ratings.json": wellRated },
-      start: 13_000_000_000,
       folder,
     });
     const request = {
@@ -410,7 +421,7 @@ describe("how enrichment is kept and refreshed", () => {
       title: "Of Boys and Men",
       author: "Richard Reeves",
     };
-    const served = await workEnrichment(request, settings);
+    const served = await enrich(request);
     expect(served, rerun).toEqual(saved);
     await written;
     const rewritten: unknown = JSON.parse(await readFile(path, "utf8"));
@@ -422,18 +433,17 @@ describe("how enrichment is kept and refreshed", () => {
 
 describe("a lookup that fails", () => {
   test("keeps what it found, is not saved, and is asked again next time", async () => {
-    const { settings, asked, folder } = await worldOf({
+    const { enrich, asked, folder } = await worldOf({
       records: { [first]: reeves },
       answers: {},
-      start: 17_000_000_000,
     });
     const request = {
       editions: [first],
       title: "Of Boys and Men",
       author: "Richard Reeves",
     };
-    const once = await workEnrichment(request, settings);
-    await workEnrichment(request, settings);
+    const once = await enrich(request);
+    await enrich(request);
     expect(once.description?.startsWith('"A landmark"'), rerun).toBe(true);
     expect(await Bun.file(join(folder, `${first}.json`)).exists(), rerun).toBe(
       false,

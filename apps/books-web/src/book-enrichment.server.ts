@@ -41,10 +41,9 @@ type Settings = {
 
 type Saved = { readonly savedAt: number; readonly enrichment: Enrichment };
 
+type Ask = (path: string) => Promise<unknown>;
+
 const nothing: Enrichment = { description: null, rating: null };
-const refreshing = new Map<string, Promise<Enrichment>>();
-let openLibraryTurn: Promise<unknown> = Promise.resolve();
-let openLibraryLast = 0;
 
 export function enrichmentRequest(input: unknown): EnrichmentRequest {
   const editions =
@@ -151,21 +150,22 @@ function workOf(records: readonly Record<string, unknown>[]): string | null {
   return null;
 }
 
-async function askOpenLibrary(
-  path: string,
-  settings: Settings,
-): Promise<unknown> {
-  const turn = openLibraryTurn.then(async () => {
-    const waited = openLibraryLast + openLibraryGap - settings.now();
-    if (waited > 0) await settings.wait(waited);
-    openLibraryLast = settings.now();
-    const reply = await settings.fetch(`${openLibrary}${path}`);
-    if (!reply.ok)
-      throw new Error(`Open Library answered ${String(reply.status)}`);
-    return reply.json() as Promise<unknown>;
-  });
-  openLibraryTurn = turn.catch(() => undefined);
-  return turn;
+function openLibraryQueue(settings: Settings): Ask {
+  let turn: Promise<unknown> = Promise.resolve();
+  let last = Number.NEGATIVE_INFINITY;
+  return (path) => {
+    const asked = turn.then(async () => {
+      const waited = last + openLibraryGap - settings.now();
+      if (waited > 0) await settings.wait(waited);
+      last = settings.now();
+      const reply = await settings.fetch(`${openLibrary}${path}`);
+      if (!reply.ok)
+        throw new Error(`Open Library answered ${String(reply.status)}`);
+      return reply.json() as Promise<unknown>;
+    });
+    turn = asked.catch(() => undefined);
+    return asked;
+  };
 }
 
 function surname(author: string): string {
@@ -216,11 +216,12 @@ type Gathered = { readonly enrichment: Enrichment; readonly whole: boolean };
 async function gathered(
   request: EnrichmentRequest,
   settings: Settings,
+  openLibraryAsk: Ask,
 ): Promise<Gathered> {
   let whole = true;
   const ask = async (path: string): Promise<unknown> => {
     try {
-      return await askOpenLibrary(path, settings);
+      return await openLibraryAsk(path);
     } catch (error) {
       whole = false;
       console.error(`books-web: enrichment ${path} failed:`, error);
@@ -262,49 +263,63 @@ function savedOf(text: string): Saved | null {
   }
 }
 
-function refreshed(
-  request: EnrichmentRequest,
-  path: string,
+export function createEnrichment(
   settings: Settings,
-): Promise<Enrichment> {
-  const already = refreshing.get(path);
-  if (already !== undefined) return already;
-  const next = gathered(request, settings)
-    .then(async ({ enrichment, whole }) => {
-      if (!whole) return enrichment;
-      await mkdir(settings.folder, { recursive: true, mode: 0o700 });
-      const saved: Saved = { savedAt: settings.now(), enrichment };
-      await settings.write(path, JSON.stringify(saved));
-      return enrichment;
-    })
-    .finally(() => refreshing.delete(path));
-  refreshing.set(path, next);
-  return next;
+): (request: EnrichmentRequest) => Promise<Enrichment> {
+  const ask = openLibraryQueue(settings);
+  const refreshing = new Map<string, Promise<Enrichment>>();
+
+  function refreshed(
+    request: EnrichmentRequest,
+    path: string,
+  ): Promise<Enrichment> {
+    const already = refreshing.get(path);
+    if (already !== undefined) return already;
+    const next = gathered(request, settings, ask)
+      .then(async ({ enrichment, whole }) => {
+        if (!whole) return enrichment;
+        await mkdir(settings.folder, { recursive: true, mode: 0o700 });
+        const saved: Saved = { savedAt: settings.now(), enrichment };
+        await settings.write(path, JSON.stringify(saved));
+        return enrichment;
+      })
+      .finally(() => refreshing.delete(path));
+    refreshing.set(path, next);
+    return next;
+  }
+
+  return async (request) => {
+    const [first] = request.editions;
+    if (first === undefined) return nothing;
+    const path = join(settings.folder, `${first}.json`);
+    const file = Bun.file(path);
+    const saved = (await file.exists()) ? savedOf(await file.text()) : null;
+    if (saved === null) return refreshed(request, path);
+    if (settings.now() - saved.savedAt > freshFor) {
+      refreshed(request, path).catch((error: unknown) => {
+        console.error(`books-web: enrichment ${first} refresh failed:`, error);
+      });
+    }
+    return saved.enrichment;
+  };
 }
 
-export async function workEnrichment(
-  request: EnrichmentRequest,
-  settings: Settings,
-): Promise<Enrichment> {
-  const [first] = request.editions;
-  if (first === undefined) return nothing;
-  const path = join(settings.folder, `${first}.json`);
-  const file = Bun.file(path);
-  const saved = (await file.exists()) ? savedOf(await file.text()) : null;
-  if (saved === null) return refreshed(request, path, settings);
-  if (settings.now() - saved.savedAt > freshFor) {
-    refreshed(request, path, settings).catch((error: unknown) => {
-      console.error(`books-web: enrichment ${first} refresh failed:`, error);
-    });
-  }
-  return saved.enrichment;
-}
+let fromEnvironment:
+  | ((request: EnrichmentRequest) => Promise<Enrichment>)
+  | null = null;
 
 export function enrichmentFromEnvironment(
   request: EnrichmentRequest,
 ): Promise<Enrichment> {
+  fromEnvironment ??= enrichmentForThisServer();
+  return fromEnvironment(request);
+}
+
+function enrichmentForThisServer(): (
+  request: EnrichmentRequest,
+) => Promise<Enrichment> {
   const engine = createBookEngine(bookEngineSettingsFromEnvironment());
-  return workEnrichment(request, {
+  return createEnrichment({
     folder: join(booksWebState(), "enrichment"),
     record: (md5) => engine.record(md5),
     fetch: (url) =>
