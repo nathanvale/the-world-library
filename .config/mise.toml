@@ -57,11 +57,117 @@ cat <<EOF > "$PLIST"
 EOF
 
 launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
+waited=0
+while launchctl print "gui/$(id -u)/$LABEL" >/dev/null 2>&1; do
+  if [ "$waited" -ge 40 ]; then
+    echo "$LABEL is still loaded 10 s after bootout, so the new copy was not started. Repair: run launchctl bootout gui/$(id -u)/$LABEL, wait until launchctl print gui/$(id -u)/$LABEL fails, then rerun." >&2
+    exit 1
+  fi
+  sleep 0.25
+  waited=$((waited + 1))
+done
 launchctl bootstrap "gui/$(id -u)" "$PLIST"
 launchctl kickstart -k "gui/$(id -u)/$LABEL"
 sleep 2
 curl -fsS "http://$HOST:$PORT/health"
 echo ""
+"""
+
+[tasks."books-web:install"]
+description = "Build books-web and install the macOS launchd agent (com.user.books-web) that serves it from this checkout, restarted at login and on exit"
+run = """
+set -eu
+LABEL="com.user.books-web"
+PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
+REPO_DIR="$(pwd)"
+APP_DIR="$REPO_DIR/apps/books-web"
+ENV_FILE="${BOOKS_WEB_ENV_FILE:-$REPO_DIR/.env}"
+PORT="${BOOKS_WEB_PORT:-3018}"
+BUN_BIN="$(mise which bun 2>/dev/null || command -v bun)"
+LOG_DIR="$HOME/Library/Logs"
+for tool in hc claude; do
+  if ! command -v "$tool" >/dev/null 2>&1; then
+    echo "books-web:install: $tool is not on PATH. Repair: install herdr-core (hc) and Claude Code (claude) on this host, then rerun." >&2
+    exit 1
+  fi
+done
+if [ ! -f "$ENV_FILE" ]; then
+  echo "books-web:install: $ENV_FILE is missing. Repair: create it with WORLD_LIBRARY_MCP_KEY (see docs/setup.md), or set BOOKS_WEB_ENV_FILE, then rerun." >&2
+  exit 1
+fi
+AGENT_PATH="$(dirname "$(command -v hc)"):$(dirname "$(command -v claude)"):$(dirname "$BUN_BIN"):/usr/bin:/bin:/usr/sbin:/sbin"
+
+(cd "$APP_DIR" && "$BUN_BIN" run build)
+mkdir -p "$HOME/Library/LaunchAgents" "$LOG_DIR"
+
+cat <<EOF > "$PLIST"
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>$LABEL</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>$BUN_BIN</string>
+    <string>--env-file=$ENV_FILE</string>
+    <string>serve.ts</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>$APP_DIR</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>BOOKS_WEB_ENV_FILE</key>
+    <string>$ENV_FILE</string>
+    <key>PORT</key>
+    <string>$PORT</string>
+    <key>PATH</key>
+    <string>$AGENT_PATH</string>
+  </dict>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>StandardOutPath</key>
+  <string>$LOG_DIR/books-web.out.log</string>
+  <key>StandardErrorPath</key>
+  <string>$LOG_DIR/books-web.err.log</string>
+</dict>
+</plist>
+EOF
+
+launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
+waited=0
+while launchctl print "gui/$(id -u)/$LABEL" >/dev/null 2>&1; do
+  if [ "$waited" -ge 40 ]; then
+    echo "$LABEL is still loaded 10 s after bootout, so the new copy was not started. Repair: run launchctl bootout gui/$(id -u)/$LABEL, wait until launchctl print gui/$(id -u)/$LABEL fails, then rerun." >&2
+    exit 1
+  fi
+  sleep 0.25
+  waited=$((waited + 1))
+done
+launchctl bootstrap "gui/$(id -u)" "$PLIST"
+launchctl kickstart -k "gui/$(id -u)/$LABEL"
+for attempt in 1 2 3 4 5 6 7 8 9 10; do
+  if curl -fsS -o /dev/null "http://127.0.0.1:$PORT/" 2>/dev/null; then
+    echo "books-web is serving on port $PORT ($LABEL)"
+    exit 0
+  fi
+  sleep 1
+done
+echo "books-web:install: nothing answered on port $PORT after 10 s. Repair: read $LOG_DIR/books-web.err.log, fix the error, then rerun." >&2
+exit 1
+"""
+
+[tasks."books-web:uninstall"]
+description = "Stop, unload, and remove the macOS launchd agent (com.user.books-web)"
+run = """
+set -eu
+LABEL="com.user.books-web"
+PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
+launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
+rm -f "$PLIST"
+echo "Removed $LABEL ($PLIST)"
 """
 
 [tasks."mcp:uninstall"]
@@ -169,15 +275,10 @@ curl -fsS "$BASE/_cat/indices/$PATTERN?v&s=index"
 """
 
 [tasks."index:start"]
-description = "Start this repo's Elasticsearch container (verifying external volume mount first)"
+description = "Start this repo's Elasticsearch container (verifying the Catalog Index data dir's volume is mounted first)"
 run = """
 set -eu
-DATA_DIR="${WORLD_LIBRARY_DATA_DIR:-/Volumes/LibraryData/allthethings-elastic-data}"
-VOLUME_ROOT="$(printf '%s' "$DATA_DIR" | cut -d/ -f1-3)"
-if [ "$VOLUME_ROOT" = "/Volumes/LibraryData" ] && ! mount | grep -q " on /Volumes/LibraryData "; then
-  echo "Refusing to start: /Volumes/LibraryData is not mounted." >&2
-  exit 1
-fi
+bun --no-env-file packages/the-world-library/scripts/catalog-index-volume.ts index:start
 docker compose up -d --wait elasticsearch
 curl -fsS "${WORLD_LIBRARY_INDEX_URL:-http://127.0.0.1:9200}/_cluster/health"
 echo ""
@@ -191,12 +292,7 @@ run = "docker compose stop elasticsearch"
 description = "Restart this repo's Elasticsearch container and wait for health"
 run = """
 set -eu
-DATA_DIR="${WORLD_LIBRARY_DATA_DIR:-/Volumes/LibraryData/allthethings-elastic-data}"
-VOLUME_ROOT="$(printf '%s' "$DATA_DIR" | cut -d/ -f1-3)"
-if [ "$VOLUME_ROOT" = "/Volumes/LibraryData" ] && ! mount | grep -q " on /Volumes/LibraryData "; then
-  echo "Refusing to restart: /Volumes/LibraryData is not mounted." >&2
-  exit 1
-fi
+bun --no-env-file packages/the-world-library/scripts/catalog-index-volume.ts index:restart
 docker compose restart elasticsearch
 for _ in $(seq 1 30); do
   if curl -fsS "${WORLD_LIBRARY_INDEX_URL:-http://127.0.0.1:9200}/_cluster/health" >/dev/null 2>&1; then

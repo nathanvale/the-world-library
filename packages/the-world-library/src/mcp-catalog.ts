@@ -298,7 +298,7 @@ export const mcpCatalogServer = [
   {
     name: "download_library_file",
     description:
-      "Resolve a fast-download link, download the library file, verify its MD5 record digest, and save it atomically inside the MCP server's configured WORLD_LIBRARY_DOWNLOAD_DIR. Consumes daily fast-download quota. Pass a relative filename or subpath in out (paths escaping WORLD_LIBRARY_DOWNLOAD_DIR are refused). Never pass overwrite: true without explicit user approval. Returns a short-lived signed HTTPS file_url (and resource_link) so any client or user can fetch the verified file over HTTP. On DOMAIN_LIBRARY_DOWNLOAD_HELD, DOMAIN_LIBRARY_DOWNLOAD_UNRESOLVED, or DOMAIN_LIBRARY_DOWNLOAD_UNCONFIRMED, call list_pending_downloads to inspect blocked destinations.",
+      "Resolve a fast-download link, download the library file, verify its MD5 record digest, and save it atomically inside the MCP server's configured WORLD_LIBRARY_DOWNLOAD_DIR. Consumes daily fast-download quota. Pass a relative filename or subpath in out (paths escaping WORLD_LIBRARY_DOWNLOAD_DIR are refused). Never pass overwrite: true without explicit user approval. Returns a short-lived signed HTTPS file_url (and resource_link) so any client or user can fetch the verified file over HTTP. When out already holds a file with this MD5, returns that file with already_saved: true and uses no quota. On DOMAIN_LIBRARY_DOWNLOAD_HELD, DOMAIN_LIBRARY_DOWNLOAD_UNRESOLVED, or DOMAIN_LIBRARY_DOWNLOAD_UNCONFIRMED, call list_pending_downloads to inspect blocked destinations.",
     annotations: {
       title: "Download Library File",
       readOnlyHint: false,

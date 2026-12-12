@@ -76,7 +76,9 @@ describe("MCP download and pending tools", () => {
           },
         }),
     );
+    let fastDownloadCalls = 0;
     const libraryHost = startServer((request) => {
+      fastDownloadCalls += 1;
       const url = new URL(request.url);
       expect(url.pathname).toBe("/dyn/api/fast_download.json");
       expect(url.searchParams.get("md5")).toBe(PAYLOAD_MD5);
@@ -171,6 +173,7 @@ describe("MCP download and pending tools", () => {
     expect(fetched.status).toBe(200);
     expect(Buffer.from(await fetched.arrayBuffer())).toEqual(PAYLOAD);
 
+    const callsBeforeRepeat = fastDownloadCalls;
     expect(
       await callMcp(mcpServer.url.origin, {
         jsonrpc: "2.0",
@@ -184,6 +187,33 @@ describe("MCP download and pending tools", () => {
     ).toMatchObject({
       id: 13,
       result: {
+        isError: false,
+        structuredContent: {
+          md5: PAYLOAD_MD5,
+          path: targetPath,
+          bytes: PAYLOAD.byteLength,
+          already_saved: true,
+          file_url: expectedFileUrl,
+        },
+      },
+    });
+    expect(fastDownloadCalls).toBe(callsBeforeRepeat);
+
+    const otherPath = join(outDir, "other.pdf");
+    writeFileSync(otherPath, "different bytes\n");
+    expect(
+      await callMcp(mcpServer.url.origin, {
+        jsonrpc: "2.0",
+        id: 131,
+        method: "tools/call",
+        params: {
+          name: "download_library_file",
+          arguments: { md5: PAYLOAD_MD5, out: "other.pdf" },
+        },
+      }),
+    ).toMatchObject({
+      id: 131,
+      result: {
         isError: true,
         structuredContent: {
           kind: "failed",
@@ -192,6 +222,8 @@ describe("MCP download and pending tools", () => {
         },
       },
     });
+    expect(fastDownloadCalls).toBe(callsBeforeRepeat);
+    expect(readFileSync(otherPath, "utf8")).toBe("different bytes\n");
 
     expect(
       await callMcp(mcpServer.url.origin, {

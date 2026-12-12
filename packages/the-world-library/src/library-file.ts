@@ -399,3 +399,19 @@ export async function readLibraryFileDigest(
   }
   return hasher.digest("hex");
 }
+
+export async function readDestinationLibraryFile(
+  out: string,
+  md5: string,
+): Promise<{
+  readonly md5: string;
+  readonly path: string;
+  readonly bytes: number;
+} | null> {
+  const destination = await inspectDestinationPath(out);
+  if (destination.kind !== "existing-file") return null;
+  const onDisk = await readLibraryFileDigest(destination.path);
+  if (onDisk !== md5.trim().toLowerCase()) return null;
+  const { size } = await stat(destination.path);
+  return { md5: onDisk, path: destination.path, bytes: size };
+}
