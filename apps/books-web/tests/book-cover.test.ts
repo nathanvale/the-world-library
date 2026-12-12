@@ -17,6 +17,7 @@ const picture = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]);
 const isbn = "9780312428396";
 const withIsbn = { identifiers: { isbn13: [isbn] } };
 const isbnLink = `https://covers.openlibrary.org/b/isbn/${isbn}-M.jpg?default=false`;
+const googleLink = `https://books.google.com/books/content?vid=ISBN${isbn}&printsec=frontcover&img=1&zoom=1&fife=w480-h720`;
 const searchLink =
   "https://openlibrary.org/search.json?title=Breath&author=Tim+Winton&limit=5&fields=title%2Ccover_i";
 const searchedLink =
@@ -235,7 +236,7 @@ describe("fetching a work's cover", () => {
     ];
     expect({ fetched, asked }, rerun).toEqual({
       fetched: [null, null],
-      asked: [isbnLink, searchLink],
+      asked: [isbnLink, searchLink, googleLink],
     });
   });
 
@@ -253,7 +254,7 @@ describe("fetching a work's cover", () => {
     ];
     expect({ fetched, asks: asked.length }, rerun).toEqual({
       fetched: [null, null],
-      asks: 4,
+      asks: 6,
     });
   });
 
@@ -287,5 +288,61 @@ describe("fetching a work's cover", () => {
       fetched: null,
       saved: [`${first}.none`],
     });
+  });
+
+  test("with nothing at Open Library, Google Books is asked by ISBN last", async () => {
+    const { settings, asked } = library(
+      { [first]: withIsbn },
+      {
+        [searchLink]: { status: 200, json: { docs: [] } },
+        [googleLink]: { status: 200, bytes: picture },
+      },
+    );
+    const fetched = await bytesAt(await bookCover(wanted([first]), settings));
+    expect({ fetched, asked }, rerun).toEqual({
+      fetched: [...picture],
+      asked: [isbnLink, searchLink, googleLink],
+    });
+  });
+
+  test("Google's image-not-available picture is not saved as a cover", async () => {
+    const placeholder = new Uint8Array([
+      0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10,
+    ]);
+    const { settings } = library(
+      { [first]: withIsbn },
+      {
+        [searchLink]: { status: 200, json: { docs: [] } },
+        [googleLink]: { status: 200, bytes: placeholder },
+      },
+    );
+    const fetched = await bookCover(wanted([first]), settings);
+    const saved = await readdir(settings.folder);
+    expect({ fetched, saved }, rerun).toEqual({
+      fetched: null,
+      saved: [`${first}.none`],
+    });
+  });
+
+  test("Google Books struggling means the work is asked again next time", async () => {
+    const { settings, asked } = library(
+      { [first]: withIsbn },
+      {
+        [searchLink]: { status: 200, json: { docs: [] } },
+        [googleLink]: { status: 429 },
+      },
+    );
+    await bookCover(wanted([first]), settings);
+    await bookCover(wanted([first]), settings);
+    expect(asked.filter((link) => link === googleLink).length, rerun).toBe(2);
+  });
+
+  test("editions that share an ISBN ask for its cover once", async () => {
+    const { settings, asked } = library(
+      { [first]: withIsbn, [second]: withIsbn },
+      { [searchLink]: { status: 200, json: { docs: [] } } },
+    );
+    await bookCover(wanted([first, second]), settings);
+    expect(asked, rerun).toEqual([isbnLink, searchLink, googleLink]);
   });
 });
