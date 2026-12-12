@@ -1,5 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { bookFileRequest, bookFileResponse } from "../book-file.server";
+import {
+  bookFileRequest,
+  bookFileResponse,
+  readerMessage,
+} from "../book-file.server";
 
 export const Route = createFileRoute("/books/$md5")({
   server: {
@@ -15,7 +19,11 @@ export const Route = createFileRoute("/books/$md5")({
         try {
           return await bookFileResponse(wanted);
         } catch (error) {
-          return new Response(String(error), { status: 502 });
+          console.error(`books-web: book ${wanted.md5} failed:`, error);
+          return new Response(readerMessage(error), {
+            status: 502,
+            headers: { "Content-Type": "text/plain; charset=utf-8" },
+          });
         }
       },
     },
