@@ -215,12 +215,14 @@ export function BookView({
           </p>
         </div>
         {book.md5 === null ? null : (
-          <DownloadControl
-            md5={book.md5}
-            route={bookFileRoute(book, "save")}
-            plain="Download"
-            named={book.title}
-          />
+          <div className="pane-actions">
+            <DownloadControl
+              md5={book.md5}
+              route={bookFileRoute(book, "save")}
+              plain="Download"
+              named={book.title}
+            />
+          </div>
         )}
         <button
           type="button"

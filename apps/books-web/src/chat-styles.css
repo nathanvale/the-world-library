@@ -185,8 +185,26 @@
 }
 
 .pane-heading {
-  flex: 1;
-  min-inline-size: 0;
+  flex: 1 1 10em;
+  min-inline-size: 8em;
+}
+
+.pane-actions {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5em;
+  max-inline-size: 24em;
+}
+
+.pane-actions .pill {
+  white-space: nowrap;
+}
+
+.pane-actions .fetch-note {
+  text-align: end;
 }
 
 .pane-title {
