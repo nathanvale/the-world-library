@@ -1,4 +1,9 @@
-import { type FormEvent, type KeyboardEvent, useRef } from "react";
+import {
+  type FormEvent,
+  type KeyboardEvent,
+  type ReactNode,
+  useRef,
+} from "react";
 import { type BookCard, fileLinkRoute } from "./book-card";
 import { DownloadControl } from "./book-card-view";
 import { type FilterChip, startFilter } from "./book-filter";
@@ -22,13 +27,10 @@ type ThreadProps = {
   readonly onOpen: (book: BookCard) => void;
   readonly filtering: ThreadFilter;
   readonly onFilter: (chip: FilterChip) => void;
+  readonly greeting: string;
+  readonly ideas: readonly string[];
+  readonly intro: ReactNode;
 };
-
-const ideas = [
-  "Pride and Prejudice",
-  "Books by Ursula K. Le Guin",
-  "A cosy mystery set in Cornwall",
-];
 
 function NoticeIcon() {
   return (
@@ -183,10 +185,15 @@ function MessageBox(props: ThreadProps) {
 function Welcome(props: ThreadProps) {
   return (
     <div className="welcome column">
-      <h2>What would you like to read?</h2>
+      {props.intro}
+      <h2>{props.greeting}</h2>
       <MessageBox {...props} />
-      <ul className="ideas" aria-label="Ideas to try">
-        {ideas.map((idea) => (
+      <ul
+        className="ideas"
+        aria-label="Ideas to try"
+        hidden={props.intro !== null}
+      >
+        {props.ideas.map((idea) => (
           <li key={idea}>
             <button
               type="button"

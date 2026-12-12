@@ -95,6 +95,11 @@ if [ ! -f "$ENV_FILE" ]; then
   echo "books-web:install: $ENV_FILE is missing. Repair: create it with WORLD_LIBRARY_MCP_KEY (see docs/setup.md), or set BOOKS_WEB_ENV_FILE, then rerun." >&2
   exit 1
 fi
+HOUSEHOLD="${BOOKS_WEB_HOUSEHOLD:-${XDG_CONFIG_HOME:-$HOME/.config}/nathanvale.com/books-web/household.json}"
+if [ ! -f "$HOUSEHOLD" ]; then
+  echo "books-web:install: $HOUSEHOLD is missing, so nobody could sign in. Repair: write it as apps/books-web/README.md describes (Household file), or set BOOKS_WEB_HOUSEHOLD, then rerun." >&2
+  exit 1
+fi
 AGENT_PATH="$(dirname "$(command -v hc)"):$(dirname "$(command -v claude)"):$(dirname "$BUN_BIN"):/usr/bin:/bin:/usr/sbin:/sbin"
 
 (cd "$APP_DIR" && "$BUN_BIN" run build)
@@ -119,6 +124,8 @@ cat <<EOF > "$PLIST"
   <dict>
     <key>BOOKS_WEB_ENV_FILE</key>
     <string>$ENV_FILE</string>
+    <key>BOOKS_WEB_HOUSEHOLD</key>
+    <string>$HOUSEHOLD</string>
     <key>PORT</key>
     <string>$PORT</string>
     <key>PATH</key>

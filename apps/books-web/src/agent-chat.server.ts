@@ -8,6 +8,8 @@ import {
   transcriptStep,
 } from "./agent-transcript";
 import type { ChatMessage } from "./chat-thread";
+import { saveLibrarianFile } from "./reader-state.server";
+import type { Reader } from "./reader-assertion";
 import { booksWebState } from "./state-folder.server";
 
 type AgentState = "starting" | "idle" | "working" | "blocked" | "ended";
@@ -31,8 +33,8 @@ const streamLimitMilliseconds = 5 * 60_000;
 const sessionPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-function stateFolder(): string {
-  return join(booksWebState(), "chats");
+function stateFolder(reader: Reader): string {
+  return join(booksWebState(), "chats", reader.id);
 }
 
 function agentFolder(): string {
@@ -47,9 +49,9 @@ function envFile(): string {
   return file;
 }
 
-function terminalName(sessionId: string): string {
+function terminalName(reader: Reader, sessionId: string): string {
   if (!sessionPattern.test(sessionId)) throw new Error("Unknown chat");
-  return `books-${sessionId.slice(0, 8)}`;
+  return `books-${reader.id}-${sessionId.slice(0, 8)}`;
 }
 
 function installedCommand(name: string): string {
@@ -76,20 +78,26 @@ async function hc(args: readonly string[]) {
 }
 
 async function launchAgent(
+  reader: Reader,
   sessionId: string,
   sessionFlag: "--session-id" | "--resume",
 ): Promise<void> {
   const agent = agentFolder();
-  await mkdir(stateFolder(), { recursive: true, mode: 0o700 });
+  const folder = stateFolder(reader);
+  await mkdir(folder, { recursive: true, mode: 0o700 });
+  const librarian = await saveLibrarianFile(
+    reader,
+    join(agent, "librarian.md"),
+  );
   const started = await hc([
     "run",
     "--bg",
     "--no-parent",
     "--outlive-parent",
     "--name",
-    terminalName(sessionId),
+    terminalName(reader, sessionId),
     "--cwd",
-    stateFolder(),
+    folder,
     "--label",
     "app=books-web",
     "bun",
@@ -110,23 +118,24 @@ async function launchAgent(
     "dontAsk",
     "--disable-slash-commands",
     "--system-prompt-file",
-    join(agent, "librarian.md"),
+    librarian,
   ]);
   if (started.code !== 0) {
     throw new Error(`Could not start the librarian: ${started.stderr.trim()}`);
   }
 }
 
-export async function startAgentChat(): Promise<string> {
+export async function startAgentChat(reader: Reader): Promise<string> {
   const sessionId = crypto.randomUUID();
-  await launchAgent(sessionId, "--session-id");
+  await launchAgent(reader, sessionId, "--session-id");
   return sessionId;
 }
 
 async function agentStatus(
+  reader: Reader,
   sessionId: string,
 ): Promise<{ readonly state: AgentState; readonly waitingFor: string | null }> {
-  const got = await hc(["get", terminalName(sessionId), "--json"]);
+  const got = await hc(["get", terminalName(reader, sessionId), "--json"]);
   if (got.code !== 0) return { state: "ended", waitingFor: null };
   let record: unknown;
   try {
@@ -158,23 +167,28 @@ function projectsFolder(): string {
   );
 }
 
-function chatLogFolder(): string {
-  return join(projectsFolder(), stateFolder().replace(/[^A-Za-z0-9]/g, "-"));
+function chatLogFolder(reader: Reader): string {
+  return join(
+    projectsFolder(),
+    stateFolder(reader).replace(/[^A-Za-z0-9]/g, "-"),
+  );
 }
 
-async function transcriptFile(sessionId: string): Promise<string | null> {
-  const projects = projectsFolder();
-  for await (const found of new Bun.Glob(`*/${sessionId}.jsonl`).scan(
-    projects,
-  )) {
-    return join(projects, found);
-  }
-  return null;
+async function transcriptFile(
+  reader: Reader,
+  sessionId: string,
+): Promise<string | null> {
+  if (!sessionPattern.test(sessionId)) throw new Error("Unknown chat");
+  const file = join(chatLogFolder(reader), `${sessionId}.jsonl`);
+  return (await Bun.file(file).exists()) ? file : null;
 }
 
-export async function readAgentChat(sessionId: string): Promise<AgentChat> {
-  const status = await agentStatus(sessionId);
-  const file = await transcriptFile(sessionId);
+export async function readAgentChat(
+  reader: Reader,
+  sessionId: string,
+): Promise<AgentChat> {
+  const status = await agentStatus(reader, sessionId);
+  const file = await transcriptFile(reader, sessionId);
   const transcript = file ? await Bun.file(file).text() : "";
   return {
     ...status,
@@ -184,13 +198,14 @@ export async function readAgentChat(sessionId: string): Promise<AgentChat> {
 }
 
 export async function* streamAgentChat(
+  reader: Reader,
   sessionId: string,
   signal?: AbortSignal,
 ): AsyncGenerator<AgentChat> {
   const until = Date.now() + streamLimitMilliseconds;
   let last = "";
   while (signal?.aborted !== true && Date.now() < until) {
-    const chat = await readAgentChat(sessionId);
+    const chat = await readAgentChat(reader, sessionId);
     const seen = JSON.stringify(chat);
     if (seen !== last) {
       last = seen;
@@ -200,8 +215,10 @@ export async function* streamAgentChat(
   }
 }
 
-export async function readAgentChats(): Promise<readonly ChatSummary[]> {
-  const folder = chatLogFolder();
+export async function readAgentChats(
+  reader: Reader,
+): Promise<readonly ChatSummary[]> {
+  const folder = chatLogFolder(reader);
   const chats: ChatSummary[] = [];
   try {
     for await (const found of new Bun.Glob("*.jsonl").scan(folder)) {
@@ -222,17 +239,18 @@ export async function readAgentChats(): Promise<readonly ChatSummary[]> {
 }
 
 export async function sendToAgentChat(
+  reader: Reader,
   sessionId: string,
   text: string,
 ): Promise<void> {
-  const name = terminalName(sessionId);
+  const name = terminalName(reader, sessionId);
   let resumed = false;
   for (let attempt = 0; attempt < 60; attempt += 1) {
-    const status = await agentStatus(sessionId);
+    const status = await agentStatus(reader, sessionId);
     if (status.state === "ended") {
       if (resumed) throw new Error("The librarian could not reopen this chat");
       await hc(["kill", name]);
-      await launchAgent(sessionId, "--resume");
+      await launchAgent(reader, sessionId, "--resume");
       resumed = true;
     }
     if (status.state === "blocked") {

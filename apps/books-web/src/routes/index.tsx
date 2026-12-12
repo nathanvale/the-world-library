@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import { createFileRoute } from "@tanstack/react-router";
 import type { BookCard } from "../book-card";
@@ -8,6 +8,13 @@ import { type Conversation, newConversation } from "../chat-thread";
 import { ChatTitleView, chatTitleId, useTextSize } from "../chat-title-view";
 import { ChatThreadView } from "../chat-thread-view";
 import { ConversationView } from "../conversation-view";
+import { emptyCard, ideasFor } from "../reader-card";
+import {
+  FirstQuestionsView,
+  ReaderCardDialog,
+  ReaderNoteView,
+} from "../reader-card-view";
+import { type ReaderPageState, useReaderPage } from "../reader-page";
 import {
   focusById,
   focusSend,
@@ -55,6 +62,62 @@ function OpenBookView(props: { readonly opened: Opened }) {
   return <BookView book={book} modal={modal} onClose={close} />;
 }
 
+function introFor(reader: ReaderPageState): ReactNode {
+  const { page } = reader;
+  if (page === null) return null;
+  if (page.note !== null) {
+    return (
+      <ReaderNoteView
+        note={page.note}
+        onClose={() => void reader.closeNote()}
+      />
+    );
+  }
+  if (page.once.firstQuestions !== "waiting") return null;
+  return (
+    <FirstQuestionsView
+      name={page.name}
+      onAnswer={(card) => void reader.answer(card)}
+    />
+  );
+}
+
+function greetingFor(reader: ReaderPageState): string {
+  const name = reader.page?.name;
+  return name === undefined
+    ? "What would you like to read?"
+    : `Hi ${name}, what would you like to read?`;
+}
+
+function cardOf(reader: ReaderPageState) {
+  return reader.page?.card ?? emptyCard;
+}
+
+function shelfOf(reader: ReaderPageState) {
+  return reader.page?.shelf ?? [];
+}
+
+function ReaderCardFor(props: {
+  readonly reader: ReaderPageState;
+  readonly open: boolean;
+  readonly onClose: () => void;
+}) {
+  const { reader, open, onClose } = props;
+  return (
+    <ReaderCardDialog
+      open={open}
+      card={cardOf(reader)}
+      notes={reader.page?.notes ?? ""}
+      onSave={(card) => {
+        void reader.save(card);
+        onClose();
+      }}
+      onClear={() => void reader.clear()}
+      onClose={onClose}
+    />
+  );
+}
+
 function landingFor(conversation: Conversation): string {
   return conversation.session === null ? messageBoxId : chatTitleId;
 }
@@ -71,12 +134,19 @@ function BooksChat() {
   const filtering = useBookFilter(active.messages);
   const announcement = useAnnouncement(active, working, filtering.spoken);
   const empty = active.messages.length === 0;
+  const reader = useReaderPage();
+  const [cardOpen, setCardOpen] = useState(false);
 
   useEffect(() => {
     document.title = `${active.title} · Bestie Books`;
   }, [active.title]);
 
   useReaderEscape(opened, drawer);
+
+  function openCard() {
+    drawer.hide();
+    setCardOpen(true);
+  }
 
   function goTo(conversationId: string, focusAfter: string) {
     flushSync(() => {
@@ -142,6 +212,8 @@ function BooksChat() {
         onNew={startConversation}
         onChoose={chooseConversation}
         onOpenBook={openBookFrom}
+        shelf={shelfOf(reader)}
+        onCard={openCard}
       />
 
       <main className="main" inert={drawer.modal || opened.modal}>
@@ -163,10 +235,18 @@ function BooksChat() {
           onOpen={openBookFrom}
           filtering={filtering}
           onFilter={filtering.press}
+          greeting={greetingFor(reader)}
+          ideas={ideasFor(cardOf(reader))}
+          intro={introFor(reader)}
         />
       </main>
 
       <OpenBookView opened={opened} />
+      <ReaderCardFor
+        reader={reader}
+        open={cardOpen}
+        onClose={() => setCardOpen(false)}
+      />
       <p className="sr-only" role="status">
         {announcement}
       </p>

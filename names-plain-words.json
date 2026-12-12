@@ -11,6 +11,10 @@
       "approved": "Nathan, 12 December 2026 (books-web style pull requests #41 and #42)"
     },
     {
+      "word": "answer",
+      "reason": "A reader reply to the first-visit questions (answerFirstQuestions)"
+    },
+    {
       "word": "apps",
       "reason": "Standard monorepo folder for deployable applications (apps/books-web)",
       "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
@@ -37,11 +41,6 @@
     {
       "word": "byte",
       "reason": "Standard unit of measure for file size"
-    },
-    {
-      "word": "card",
-      "reason": "UI word for one result block in the chat thread (title, author, year, format, size)",
-      "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
     },
     {
       "word": "cause",
@@ -120,6 +119,10 @@
       "approved": "Nathan, 12 December 2026 (books-web style pull requests #41 and #42)"
     },
     {
+      "word": "dialog",
+      "reason": "The HTML dialog element that holds the Reader Card (ReaderCardDialog)"
+    },
+    {
       "word": "discard",
       "reason": "Plain English verb for removing an uncommitted temporary file"
     },
@@ -139,9 +142,17 @@
       "approved": "Nathan, 12 December 2026 (books-web style pull requests #41 and #42)"
     },
     {
+      "word": "email",
+      "reason": "The address a reader signs in with, named by the Access Token (accessEmail)"
+    },
+    {
       "word": "engine",
       "reason": "Plain word for the books MCP server the website calls",
       "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
+    },
+    {
+      "word": "entries",
+      "reason": "The lines of one Reader Card list (entriesFromText)"
     },
     {
       "word": "env",
@@ -212,6 +223,10 @@
       "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
     },
     {
+      "word": "ideas",
+      "reason": "The suggestions under the welcome message box (ideasFor)"
+    },
+    {
       "word": "impeccable",
       "reason": "The impeccable design skill keeps its surface briefs and design sidecar in a .impeccable folder; the name is fixed by the tool",
       "approved": "Nathan, 12 December 2026 (books-web style pull requests #41 and #42)"
@@ -267,6 +282,10 @@
       "reason": "General CLI term for named options"
     },
     {
+      "word": "page",
+      "reason": "Everything one reader screen shows: name, Reader Card, Shelf and first-visit state (ReaderPage)"
+    },
+    {
       "word": "parse",
       "reason": "Plain English validation and parsing verb"
     },
@@ -276,9 +295,17 @@
       "approved": "Nathan, 12 December 2026 (books-web works pull request #46)"
     },
     {
+      "word": "picture",
+      "reason": "The comic shown with the note on a reader first visit (notePictureFile)"
+    },
+    {
       "word": "product",
       "reason": "PRODUCT.md is the fixed file name the impeccable design skill reads for product truth",
       "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
+    },
+    {
+      "word": "questions",
+      "reason": "The three skippable first-visit questions (FirstQuestionsView)"
     },
     {
       "word": "rank",
@@ -291,11 +318,6 @@
     {
       "word": "readable",
       "reason": "Plain adjective for human-readable formatting (readableSize)",
-      "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
-    },
-    {
-      "word": "reader",
-      "reason": "the person chatting; every message reaches the agent as 'Reader: <text>'",
       "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
     },
     {
@@ -328,6 +350,10 @@
     {
       "word": "run",
       "reason": "Plain English verb for executing a search"
+    },
+    {
+      "word": "save",
+      "reason": "Keep a reader change on disk (saveCard, saveToShelf, saveOnce, saveLibrarianPrompt)"
     },
     {
       "word": "send",

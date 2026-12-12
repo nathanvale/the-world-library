@@ -12,6 +12,12 @@ import {
 } from "../src/chat-thread";
 import { ChatThreadView } from "../src/chat-thread-view";
 import { ConversationView } from "../src/conversation-view";
+import { emptyCard, ideasFor, shelfWith } from "../src/reader-card";
+import {
+  FirstQuestionsView,
+  ReaderCardDialog,
+  ReaderNoteView,
+} from "../src/reader-card-view";
 import { viewFailures } from "./support/view-failure";
 
 const rerun = "rerun: bun test apps/books-web/tests/reader-view.test.tsx";
@@ -65,6 +71,9 @@ function threadView(conversation: Conversation) {
       onOpen={() => undefined}
       filtering={threadFilter(conversation.messages, null)}
       onFilter={() => undefined}
+      greeting="Hi Melanie, what would you like to read?"
+      ideas={ideasFor(emptyCard)}
+      intro={null}
     />
   );
 }
@@ -82,6 +91,15 @@ function conversationView(modal: boolean, loading = false) {
       onNew={() => undefined}
       onChoose={() => undefined}
       onOpenBook={() => undefined}
+      shelf={shelfWith(
+        [],
+        {
+          md5: "04cefa6a0000000000000000000000aa",
+          name: "books-web-breath.pdf",
+        },
+        1,
+      )}
+      onCard={() => undefined}
     />
   );
 }
@@ -156,6 +174,37 @@ describe("books-web views pass every axe rule that applies to a fragment", () =>
       <BookView book={epubBook()} modal onClose={() => undefined} />,
     );
     expect({ region, dialog }, rerun).toEqual({ region: [], dialog: [] });
+  });
+
+  test("the first-visit questions, the note and the reader card", async () => {
+    const questions = await viewFailures(
+      <main>
+        <FirstQuestionsView name="Melanie" onAnswer={() => undefined} />
+      </main>,
+    );
+    const note = await viewFailures(
+      <main>
+        <ReaderNoteView
+          note={{ text: "Hi Mel.\n\nI made this for you.", picture: true }}
+          onClose={() => undefined}
+        />
+      </main>,
+    );
+    const card = await viewFailures(
+      <ReaderCardDialog
+        open
+        card={emptyCard}
+        notes="You are talking with Melanie."
+        onSave={() => undefined}
+        onClear={() => undefined}
+        onClose={() => undefined}
+      />,
+    );
+    expect({ questions, note, card }, rerun).toEqual({
+      questions: [],
+      note: [],
+      card: [],
+    });
   });
 
   test("the scan reports a nameless button, so a clean scan means something", async () => {

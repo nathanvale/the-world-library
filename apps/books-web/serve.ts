@@ -1,3 +1,10 @@
+import {
+  readerFromEnv,
+  readHousehold,
+  requestReader,
+} from "./src/reader.server";
+import { readerRoute } from "./src/reader-route";
+
 type StartHandler = {
   readonly fetch: (request: Request) => Response | Promise<Response>;
 };
@@ -23,6 +30,12 @@ function startHandlerOf(entry: unknown): StartHandler {
 }
 
 const startHandler = startHandlerOf(serverEntry);
+if (readerFromEnv().length > 0) {
+  throw new Error(
+    "BOOKS_WEB_DEV_READER is for bun run dev only: remove it from the books-web server environment",
+  );
+}
+const household = await readHousehold();
 const port = Number(process.env.PORT ?? 3018);
 const longestBookFetchSeconds = 255;
 
@@ -35,7 +48,9 @@ Bun.serve({
       const file = Bun.file(`${import.meta.dir}/dist/client${path}`);
       if (await file.exists()) return new Response(file);
     }
-    return startHandler.fetch(request);
+    const reader = await requestReader(request);
+    const turnedAway = readerRoute(request, reader !== null, household);
+    return turnedAway ?? startHandler.fetch(request);
   },
 });
 
