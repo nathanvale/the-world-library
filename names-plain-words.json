@@ -64,11 +64,13 @@
     },
     {
       "word": "chip",
-      "reason": "A small pill-shaped toggle that turns one format or language on or off (FilterChip)"
+      "reason": "A small pill-shaped toggle that turns one format or language on or off (FilterChip)",
+      "approved": "Nathan, 12 December 2026 (books-web works pull request #46)"
     },
     {
       "word": "chips",
-      "reason": "Plural of chip (FilterChips, filterChips)"
+      "reason": "Plural of chip (FilterChips, filterChips)",
+      "approved": "Nathan, 12 December 2026 (books-web works pull request #46)"
     },
     {
       "word": "cli",
@@ -85,7 +87,8 @@
     },
     {
       "word": "control",
-      "reason": "A button or link the reader presses (DownloadControl)"
+      "reason": "A button or link the reader presses (DownloadControl)",
+      "approved": "Nathan, 12 December 2026 (books-web works pull request #46)"
     },
     {
       "word": "conversation",
@@ -94,11 +97,13 @@
     },
     {
       "word": "cover",
-      "reason": "The front picture of a book, shown as the thumbnail on a result card (book-cover.server.ts, coverRoute)"
+      "reason": "The front picture of a book, shown as the thumbnail on a result card (book-cover.server.ts, coverRoute)",
+      "approved": "Nathan, 12 December 2026 (books-web works pull request #46)"
     },
     {
       "word": "covers",
-      "reason": "Plural of cover, for the /covers/$md5 route file"
+      "reason": "Plural of cover, for the /covers/$md5 route file",
+      "approved": "Nathan, 12 December 2026 (books-web works pull request #46)"
     },
     {
       "word": "create",
@@ -149,15 +154,18 @@
     },
     {
       "word": "event",
-      "reason": "One thing the Mini reports while it fetches a book: started, ready or failed (BookFetchEvent)"
+      "reason": "One thing the Mini reports while it fetches a book: started, ready or failed (BookFetchEvent)",
+      "approved": "Nathan, 12 December 2026 (books-web works pull request #46)"
     },
     {
       "word": "events",
-      "reason": "Plural of event (bookFileEvents)"
+      "reason": "Plural of event (bookFileEvents)",
+      "approved": "Nathan, 12 December 2026 (books-web works pull request #46)"
     },
     {
       "word": "failed",
-      "reason": "A fetch that did not bring the book back (fetchFailedText)"
+      "reason": "A fetch that did not bring the book back (fetchFailedText)",
+      "approved": "Nathan, 12 December 2026 (books-web works pull request #46)"
     },
     {
       "word": "failure",
@@ -170,7 +178,8 @@
     },
     {
       "word": "filter",
-      "reason": "The language and formats a search was narrowed to, shown as chips (BookFilter, parseBookFilter)"
+      "reason": "The language and formats a search was narrowed to, shown as chips (BookFilter, parseBookFilter)",
+      "approved": "Nathan, 12 December 2026 (books-web works pull request #46)"
     },
     {
       "word": "focus",
@@ -179,7 +188,8 @@
     },
     {
       "word": "follow",
-      "reason": "The thread keeps the newest message in view while the reader is at the end (useThreadFollow, threadFollow)"
+      "reason": "The thread keeps the newest message in view while the reader is at the end (useThreadFollow, threadFollow)",
+      "approved": "Nathan, 12 December 2026 (books-web works pull request #46)"
     },
     {
       "word": "from",
@@ -249,7 +259,8 @@
     },
     {
       "word": "once",
-      "reason": "Work that runs a single time while it is in flight (oncePerKey)"
+      "reason": "Work that runs a single time while it is in flight (oncePerKey)",
+      "approved": "Nathan, 12 December 2026 (books-web works pull request #46)"
     },
     {
       "word": "option",
@@ -261,7 +272,8 @@
     },
     {
       "word": "per",
-      "reason": "For each (oncePerKey)"
+      "reason": "For each (oncePerKey)",
+      "approved": "Nathan, 12 December 2026 (books-web works pull request #46)"
     },
     {
       "word": "product",
@@ -366,11 +378,13 @@
     },
     {
       "word": "timing",
-      "reason": "The Server-Timing header that says how long each step took (serverTiming)"
+      "reason": "The Server-Timing header that says how long each step took (serverTiming)",
+      "approved": "Nathan, 12 December 2026 (books-web works pull request #46)"
     },
     {
       "word": "tint",
-      "reason": "The background colour of a drawn cover when no picture exists (coverTint)"
+      "reason": "The background colour of a drawn cover when no picture exists (coverTint)",
+      "approved": "Nathan, 12 December 2026 (books-web works pull request #46)"
     },
     {
       "word": "to",
@@ -379,7 +393,8 @@
     },
     {
       "word": "toggled",
-      "reason": "A filter after one chip has been switched on or off (toggledFilter)"
+      "reason": "A filter after one chip has been switched on or off (toggledFilter)",
+      "approved": "Nathan, 12 December 2026 (books-web works pull request #46)"
     },
     {
       "word": "tracker",
@@ -437,11 +452,13 @@
     },
     {
       "word": "work",
-      "reason": "Library cataloguing term (FRBR): one book as a reader thinks of it, whatever editions exist (BookWork, book-work.ts)"
+      "reason": "Library cataloguing term (FRBR): one book as a reader thinks of it, whatever editions exist (BookWork, book-work.ts)",
+      "approved": "Nathan, 12 December 2026 (books-web works pull request #46)"
     },
     {
       "word": "works",
-      "reason": "Plural of work (bookWorks)"
+      "reason": "Plural of work (bookWorks)",
+      "approved": "Nathan, 12 December 2026 (books-web works pull request #46)"
     }
   ]
 }
