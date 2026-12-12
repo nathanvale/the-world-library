@@ -1,5 +1,6 @@
 import { type FormEvent, type KeyboardEvent, useRef } from "react";
 import { type BookCard, fileLinkRoute } from "./book-card";
+import { DownloadControl } from "./book-card-view";
 import { type FilterChip, startFilter } from "./book-filter";
 import { type ThreadFilter, FilterChips } from "./book-filter-view";
 import { BookSearchView } from "./book-work-view";
@@ -112,11 +113,14 @@ function ThreadMessage({
   }
   if (message.kind === "file") {
     return (
-      <p className="said">
-        <a className="pill pill-primary" href={fileLinkRoute(message.link)}>
-          Save the book to this iPad
-        </a>
-      </p>
+      <div className="said book-actions">
+        <DownloadControl
+          md5={message.link.md5}
+          route={fileLinkRoute(message.link)}
+          plain="Save the book to this iPad"
+          named=""
+        />
+      </div>
     );
   }
   if (message.kind === "problem") {

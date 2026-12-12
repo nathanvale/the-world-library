@@ -84,6 +84,10 @@
       "approved": "ADR catalog-index-mcp-server: single-repo deployment unit owns compose.yaml"
     },
     {
+      "word": "control",
+      "reason": "A button or link the reader presses (DownloadControl)"
+    },
+    {
       "word": "conversation",
       "reason": "Product word for one chat with its own message thread",
       "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
@@ -142,6 +146,18 @@
       "word": "escape",
       "reason": "The Escape key that closes the drawer and the book pane (useEscape)",
       "approved": "Nathan, 12 December 2026 (books-web style pull requests #41 and #42)"
+    },
+    {
+      "word": "event",
+      "reason": "One thing the Mini reports while it fetches a book: started, ready or failed (BookFetchEvent)"
+    },
+    {
+      "word": "events",
+      "reason": "Plural of event (bookFileEvents)"
+    },
+    {
+      "word": "failed",
+      "reason": "A fetch that did not bring the book back (fetchFailedText)"
     },
     {
       "word": "failure",
@@ -232,12 +248,20 @@
       "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
     },
     {
+      "word": "once",
+      "reason": "Work that runs a single time while it is in flight (oncePerKey)"
+    },
+    {
       "word": "option",
       "reason": "General CLI term for named options"
     },
     {
       "word": "parse",
       "reason": "Plain English validation and parsing verb"
+    },
+    {
+      "word": "per",
+      "reason": "For each (oncePerKey)"
     },
     {
       "word": "product",
@@ -339,6 +363,10 @@
       "word": "thread",
       "reason": "Product word for the message list of one conversation",
       "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
+    },
+    {
+      "word": "timing",
+      "reason": "The Server-Timing header that says how long each step took (serverTiming)"
     },
     {
       "word": "tint",

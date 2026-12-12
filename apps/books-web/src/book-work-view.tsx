@@ -1,3 +1,4 @@
+import { DownloadControl } from "./book-card-view";
 import { useEffect, useRef, useState } from "react";
 import {
   type BookCard,
@@ -67,9 +68,12 @@ function EditionControls(props: {
   const named = `${book.title}, ${book.format ?? "file"}, ${metaOf(book)}`;
   return (
     <div className="book-actions">
-      <a className="pill pill-primary" href={bookFileRoute(book, "save")}>
-        Download<span className="sr-only"> {named}</span>
-      </a>
+      <DownloadControl
+        md5={book.md5}
+        route={bookFileRoute(book, "save")}
+        plain="Download"
+        named={named}
+      />
       {isReadableBook(book) ? (
         <button
           type="button"

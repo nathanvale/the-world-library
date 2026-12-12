@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import {
+  bookFetchResponse,
   bookFileRequest,
   bookFileResponse,
   readerMessage,
@@ -15,6 +16,9 @@ export const Route = createFileRoute("/books/$md5")({
         );
         if (wanted === null) {
           return new Response("Unknown book file", { status: 404 });
+        }
+        if (new URL(request.url).searchParams.get("as") === "ready") {
+          return bookFetchResponse(wanted);
         }
         try {
           return await bookFileResponse(wanted);
