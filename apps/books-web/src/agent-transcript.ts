@@ -148,3 +148,47 @@ export function readerMessage(text: string): string {
   const oneLine = text.replace(/\s+/g, " ").trim().slice(0, 1000);
   return `${readerPrefix}${oneLine}`;
 }
+
+const toolSteps: Readonly<Record<string, string>> = {
+  mcp__books__get_catalog_record: "Checking a catalogue record.",
+  mcp__books__download_library_file: "Fetching the book.",
+};
+
+function calledStep(block: Readonly<Record<string, unknown>>): string {
+  const input = isRecord(block.input) ? block.input : {};
+  if (block.name === searchTool && typeof input.query === "string") {
+    return `Searching the catalogue for “${input.query}”.`;
+  }
+  return toolSteps[String(block.name)] ?? "Working on your request.";
+}
+
+function resultStep(payload: unknown): string {
+  if (isRecord(payload) && typeof payload.total === "number") {
+    return `Looking through ${payload.total.toLocaleString("en-AU")} matches.`;
+  }
+  return "Reading the results.";
+}
+
+function entryStep(entry: TranscriptEntry, step: string | null) {
+  if (entry.type === "user" && readerText(entry) !== null) {
+    return "Reading your request.";
+  }
+  let next = step;
+  for (const block of blocksOf(entry)) {
+    if (!isRecord(block)) continue;
+    if (block.type === "tool_use") next = calledStep(block);
+    if (block.type === "tool_result") {
+      next = resultStep(toolPayload(entry, block));
+    }
+  }
+  return next;
+}
+
+export function transcriptStep(transcript: string): string | null {
+  let step: string | null = null;
+  for (const line of transcript.split("\n")) {
+    const entry = parseEntry(line);
+    if (entry !== null) step = entryStep(entry, step);
+  }
+  return step;
+}

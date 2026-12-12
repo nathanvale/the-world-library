@@ -226,7 +226,10 @@ export function ChatThreadView(props: ThreadProps) {
           ))}
           {working ? (
             <p className="working">
-              The librarian is looking
+              {(conversation.step ?? "The librarian is looking.").replace(
+                /\.$/,
+                "",
+              )}
               <span>.</span>
               <span>.</span>
               <span>.</span>

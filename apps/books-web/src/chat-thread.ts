@@ -12,6 +12,7 @@ export type Conversation = {
   readonly session: string | null;
   readonly state: string;
   readonly waitingFor: string | null;
+  readonly step: string | null;
   readonly title: string;
   readonly messages: readonly ChatMessage[];
 };
@@ -22,6 +23,7 @@ export function newConversation(id: string): Conversation {
     session: null,
     state: "new",
     waitingFor: null,
+    step: null,
     title: "New chat",
     messages: [],
   };

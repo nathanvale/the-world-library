@@ -81,10 +81,15 @@ export function useAnnouncement(
     if (spoken.length > 0) setWords(spoken);
   }, [conversation]);
 
+  const step = conversation.step;
   useEffect(() => {
     if (working && !wasWorking.current) setWords("The librarian is looking.");
     wasWorking.current = working;
   }, [working]);
+
+  useEffect(() => {
+    if (working && step !== null) setWords(step);
+  }, [working, step]);
 
   return words;
 }
