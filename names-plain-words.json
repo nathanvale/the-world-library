@@ -53,7 +53,8 @@
     },
     {
       "word": "chatgpt",
-      "reason": "Names the design reference a taste canvas was extracted from (apps/books-web/taste/chatgpt); proposed in the taste canvas pull request"
+      "reason": "Names the design reference a taste canvas was extracted from (apps/books-web/taste/chatgpt); proposed in the taste canvas pull request",
+      "approved": "Nathan, 12 December 2026 (books-web style pull requests #41 and #42)"
     },
     {
       "word": "children",
@@ -290,7 +291,8 @@
     },
     {
       "word": "taste",
-      "reason": "Folder the extract-taste skill writes a design reference canvas into (apps/books-web/taste/); proposed in the taste canvas pull request"
+      "reason": "Folder the extract-taste skill writes a design reference canvas into (apps/books-web/taste/); proposed in the taste canvas pull request",
+      "approved": "Nathan, 12 December 2026 (books-web style pull requests #41 and #42)"
     },
     {
       "word": "thread",
