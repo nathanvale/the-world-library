@@ -11,6 +11,12 @@ import { booksWebState } from "./state-folder.server";
 
 const md5Pattern = /^[0-9a-f]{32}$/;
 const workPattern = /^OL\d+W$/;
+
+type OpenLibraryWork = string & { readonly __brand: "OpenLibraryWork" };
+
+function isOpenLibraryWork(value: unknown): value is OpenLibraryWork {
+  return typeof value === "string" && workPattern.test(value);
+}
 const mostEditions = 4;
 const mostLetters = 200;
 const longestDescription = 1200;
@@ -135,16 +141,16 @@ function descriptionOf(value: unknown, title: string): string | null {
   return readsAsDescription(text, title) ? text : null;
 }
 
-function workOf(records: readonly Record<string, unknown>[]): string | null {
+function workOf(
+  records: readonly Record<string, unknown>[],
+): OpenLibraryWork | null {
   for (const record of records) {
     const identifiers = record.identifiers;
     const keys =
       isRecord(identifiers) && Array.isArray(identifiers.open_library)
         ? identifiers.open_library
         : [];
-    const work = keys.find(
-      (key): key is string => typeof key === "string" && workPattern.test(key),
-    );
+    const work = keys.find(isOpenLibraryWork);
     if (work !== undefined) return work;
   }
   return null;
@@ -176,7 +182,7 @@ function surname(author: string): string {
 async function workByTitle(
   request: EnrichmentRequest,
   ask: (path: string) => Promise<unknown>,
-): Promise<string | null> {
+): Promise<OpenLibraryWork | null> {
   if (request.title.length === 0 || request.author.length === 0) return null;
   const query = new URLSearchParams({
     title: request.title,
@@ -197,33 +203,39 @@ async function workByTitle(
       typeof doc.title === "string" &&
       titleKey(doc.title) === titleKey(request.title);
     const work = doc.key.replace("/works/", "");
-    if (sameAuthor && sameTitle && workPattern.test(work)) return work;
+    if (sameAuthor && sameTitle && isOpenLibraryWork(work)) return work;
   }
   return null;
 }
 
-function ratingOf(reply: unknown): Enrichment["rating"] {
-  const summary = isRecord(reply) ? reply.summary : undefined;
-  if (!isRecord(summary)) return null;
-  const { average, count } = summary;
+function shownRating(value: unknown): Enrichment["rating"] {
+  if (!isRecord(value)) return null;
+  const { average, count } = value;
   if (typeof average !== "number" || typeof count !== "number") return null;
   if (count < fewestRatings || average <= 0 || average > 5) return null;
   return { average: Math.round(average * 10) / 10, count };
 }
 
-type Gathered = { readonly enrichment: Enrichment; readonly whole: boolean };
+function ratingOf(reply: unknown): Enrichment["rating"] {
+  return shownRating(isRecord(reply) ? reply.summary : undefined);
+}
+
+type Gathered = {
+  readonly kind: "whole" | "partial";
+  readonly enrichment: Enrichment;
+};
 
 async function gathered(
   request: EnrichmentRequest,
   settings: Settings,
   openLibraryAsk: Ask,
 ): Promise<Gathered> {
-  let whole = true;
+  let kind: Gathered["kind"] = "whole";
   const ask = async (path: string): Promise<unknown> => {
     try {
       return await openLibraryAsk(path);
     } catch (error) {
-      whole = false;
+      kind = "partial";
       console.error(`books-web: enrichment ${path} failed:`, error);
       return null;
     }
@@ -239,7 +251,7 @@ async function gathered(
       .find((text) => text !== null) ?? null;
   const work = workOf(records) ?? (await workByTitle(request, ask));
   if (work === null) {
-    return { enrichment: { description: fromCatalog, rating: null }, whole };
+    return { kind, enrichment: { description: fromCatalog, rating: null } };
   }
   const description =
     fromCatalog ??
@@ -248,7 +260,7 @@ async function gathered(
       request.title,
     );
   const rating = ratingOf(await ask(`/works/${work}/ratings.json`));
-  return { enrichment: { description, rating }, whole };
+  return { kind, enrichment: { description, rating } };
 }
 
 function savedOf(text: string): Saved | null {
@@ -257,7 +269,15 @@ function savedOf(text: string): Saved | null {
     if (!isRecord(saved) || typeof saved.savedAt !== "number") return null;
     const enrichment = saved.enrichment;
     if (!isRecord(enrichment)) return null;
-    return { savedAt: saved.savedAt, enrichment: enrichment as Enrichment };
+    const { description } = enrichment;
+    if (description !== null && typeof description !== "string") return null;
+    if (enrichment.rating !== null && shownRating(enrichment.rating) === null) {
+      return null;
+    }
+    return {
+      savedAt: saved.savedAt,
+      enrichment: { description, rating: shownRating(enrichment.rating) },
+    };
   } catch {
     return null;
   }
@@ -276,8 +296,8 @@ export function createEnrichment(
     const already = refreshing.get(path);
     if (already !== undefined) return already;
     const next = gathered(request, settings, ask)
-      .then(async ({ enrichment, whole }) => {
-        if (!whole) return enrichment;
+      .then(async ({ kind, enrichment }) => {
+        if (kind === "partial") return enrichment;
         await mkdir(settings.folder, { recursive: true, mode: 0o700 });
         const saved: Saved = { savedAt: settings.now(), enrichment };
         await settings.write(path, JSON.stringify(saved));

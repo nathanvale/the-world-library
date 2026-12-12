@@ -55,13 +55,11 @@ function Stars(props: { readonly average: number }) {
       ))}
     </svg>
   );
+  const filled: CSSProperties & { readonly "--filled": string } = {
+    "--filled": `${String((props.average / 5) * 100)}%`,
+  };
   return (
-    <span
-      className="stars"
-      style={
-        { "--filled": `${String((props.average / 5) * 100)}%` } as CSSProperties
-      }
-    >
+    <span className="stars" style={filled}>
       {shape(false)}
       <span className="stars-filled">{shape(true)}</span>
     </span>
