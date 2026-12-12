@@ -25,6 +25,7 @@ export const fetchFailedText =
   "This book could not be fetched just now. Try again in a minute. If it fails again, ask the librarian for a different copy.";
 
 const slowAfterMs = 10_000;
+const slowNote = "Large books can take a little longer.";
 const idle: BookFetchState = { kind: "idle" };
 
 export function fetchEventLine(event: BookFetchEvent): string {
@@ -152,7 +153,7 @@ export function fetchWords(
       ? {
           label: "Still fetching…",
           busy: true,
-          note: "Large books can take a little longer.",
+          note: slowNote,
         }
       : { label: "Fetching…", busy: true, note: "" };
   }
@@ -163,5 +164,27 @@ export function fetchWords(
     label: state.kind === "done" && state.saved ? "Downloaded" : plain,
     busy: false,
     note: "",
+  };
+}
+
+export function readerView(
+  state: BookFetchState,
+  drawn: boolean,
+): {
+  readonly kind: "loading" | "shown" | "failed";
+  readonly spoken: string;
+  readonly note: string;
+  readonly frame: boolean;
+} {
+  if (state.kind === "failed") {
+    return { kind: "failed", spoken: state.message, note: "", frame: false };
+  }
+  const frame = state.kind === "done";
+  if (frame && drawn) return { kind: "shown", spoken: "", note: "", frame };
+  return {
+    kind: "loading",
+    spoken: "Loading this book.",
+    note: state.kind === "waiting" && state.slow ? slowNote : "",
+    frame,
   };
 }

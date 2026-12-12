@@ -1,5 +1,10 @@
-import { useEffect, useSyncExternalStore } from "react";
-import { type BookFetchState, createBookFetch, fetchWords } from "./book-fetch";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import {
+  type BookFetchState,
+  createBookFetch,
+  fetchWords,
+  readerView,
+} from "./book-fetch";
 import {
   type BookCard,
   bookFileRoute,
@@ -120,32 +125,66 @@ function BookReader({ book }: { readonly book: BookCard }) {
       </p>
     );
   }
-  if (state.kind === "done") {
-    return <iframe title={`Reading ${book.title}`} src={route} />;
-  }
-  if (state.kind === "failed") {
-    return (
-      <div className="pane-empty" role="status">
-        <p>{state.message}</p>
-        <button
-          type="button"
-          className="pill pill-quiet"
-          onClick={() => {
-            fetches.start({ md5, route, save: false });
-          }}
-        >
-          Try again
-        </button>
-      </div>
-    );
-  }
   return (
-    <p className="pane-empty" role="status">
-      <span className="spinner" aria-hidden="true" />
-      {state.kind === "waiting" && state.slow
-        ? "Still fetching this book. Large books can take a little longer."
-        : "Fetching this book from the library…"}
-    </p>
+    <ReaderPane
+      book={book}
+      route={route}
+      state={state}
+      onAgain={() => {
+        fetches.start({ md5, route, save: false });
+      }}
+    />
+  );
+}
+
+function ReaderPane(props: {
+  readonly book: BookCard;
+  readonly route: string;
+  readonly state: BookFetchState;
+  readonly onAgain: () => void;
+}) {
+  const { route } = props;
+  const [drawn, setDrawn] = useState<string | null>(null);
+  const [listening, setListening] = useState(false);
+  useEffect(() => {
+    setListening(true);
+  }, []);
+  const phase = readerView(props.state, drawn === route);
+  return (
+    <>
+      {phase.frame ? (
+        <iframe
+          title={`Reading ${props.book.title}`}
+          src={route}
+          data-drawn={drawn === route}
+          onLoad={() => {
+            setDrawn(route);
+          }}
+        />
+      ) : null}
+      <p className="sr-only" role="status">
+        {listening ? phase.spoken : ""}
+      </p>
+      {phase.kind === "loading" ? (
+        <div className="pane-loading" aria-hidden="true">
+          <span className="spinner spinner-large" />
+          <p>Loading this book…</p>
+          <p className="pane-loading-note">{phase.note}</p>
+        </div>
+      ) : null}
+      {phase.kind === "failed" ? (
+        <div className="pane-loading">
+          <p aria-hidden="true">{phase.spoken}</p>
+          <button
+            type="button"
+            className="pill pill-quiet"
+            onClick={props.onAgain}
+          >
+            Try again
+          </button>
+        </div>
+      ) : null}
+    </>
   );
 }
 

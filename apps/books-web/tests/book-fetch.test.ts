@@ -5,6 +5,7 @@ import {
   fetchEventLine,
   fetchWords,
   parseFetchEvent,
+  readerView,
 } from "../src/book-fetch";
 
 const rerun = "rerun: bun test apps/books-web/tests/book-fetch.test.ts";
@@ -288,6 +289,51 @@ describe("the words on the download control", () => {
       { label: "Downloaded", busy: false, note: "" },
       { label: "Download", busy: false, note: "" },
       { label: "Try again", busy: false, note: "Gone." },
+    ]);
+  });
+});
+
+describe("what the reading pane shows", () => {
+  const phases = (drawn: boolean) =>
+    (
+      [
+        { kind: "idle" },
+        { kind: "waiting", slow: false },
+        { kind: "waiting", slow: true },
+        { kind: "done", saved: false },
+        { kind: "failed", message: "Gone." },
+      ] satisfies BookFetchState[]
+    ).map((state) => readerView(state, drawn));
+
+  test("it is loading from the moment it opens until the first page is drawn", () => {
+    const loading = {
+      kind: "loading" as const,
+      spoken: "Loading this book.",
+      note: "",
+      frame: false,
+    };
+    expect(phases(false), rerun).toEqual([
+      loading,
+      loading,
+      { ...loading, note: "Large books can take a little longer." },
+      { ...loading, frame: true },
+      { kind: "failed", spoken: "Gone.", note: "", frame: false },
+    ]);
+  });
+
+  test("once the page is drawn the loading state goes, and says nothing more", () => {
+    expect(phases(true)[3], rerun).toEqual({
+      kind: "shown",
+      spoken: "",
+      note: "",
+      frame: true,
+    });
+  });
+
+  test("a page drawn for an earlier book does not hide a failure or a new wait", () => {
+    expect([phases(true)[1]?.kind, phases(true)[4]?.kind], rerun).toEqual([
+      "loading",
+      "failed",
     ]);
   });
 });
