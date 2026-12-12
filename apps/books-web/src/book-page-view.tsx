@@ -57,7 +57,7 @@ export function BookPageView({ book }: { readonly book: BookCard }) {
         <div className="work-stage">
           <span className="work-glow" aria-hidden="true" />
           <div className="work-book">
-            <CoverView work={work} />
+            <CoverView work={work} eager />
             <span className="work-pages" aria-hidden="true" />
           </div>
           <span className="work-floor" aria-hidden="true" />

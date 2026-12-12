@@ -347,11 +347,10 @@
   inline-size: 100%;
   block-size: 100%;
   object-fit: cover;
-  opacity: 0;
 }
 
-.cover-picture[data-loaded="true"] {
-  opacity: 1;
+.cover-picture[data-loaded="false"] {
+  opacity: 0;
 }
 
 .cover:has(.cover-picture[data-loaded="true"]) > span {

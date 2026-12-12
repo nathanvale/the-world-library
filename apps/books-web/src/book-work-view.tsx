@@ -26,14 +26,20 @@ function metaOf(book: BookCard): string {
   );
 }
 
-export function CoverView({ work }: { readonly work: BookWork }) {
+export function CoverView({
+  work,
+  eager = false,
+}: {
+  readonly work: BookWork;
+  readonly eager?: boolean;
+}) {
   const picture = useRef<HTMLImageElement>(null);
-  const [loaded, setLoaded] = useState(false);
+  const [loaded, setLoaded] = useState<boolean | undefined>(undefined);
   const route = coverRoute(work);
 
   useEffect(() => {
     const image = picture.current;
-    if (image?.complete === true && image.naturalWidth > 1) setLoaded(true);
+    setLoaded(image?.complete === true && image.naturalWidth > 1);
   }, []);
 
   return (
@@ -49,7 +55,8 @@ export function CoverView({ work }: { readonly work: BookWork }) {
           alt=""
           width={96}
           height={144}
-          loading="lazy"
+          loading={eager ? "eager" : "lazy"}
+          fetchPriority={eager ? "high" : "auto"}
           decoding="async"
           referrerPolicy="no-referrer"
           onLoad={(event) => {
