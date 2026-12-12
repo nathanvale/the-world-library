@@ -3,6 +3,7 @@ import {
   readHousehold,
   requestReader,
 } from "./src/reader.server";
+import { linkPreviewResponse } from "./src/link-preview.server";
 import { readerRoute } from "./src/reader-route";
 
 type StartHandler = {
@@ -48,6 +49,8 @@ Bun.serve({
       const file = Bun.file(`${import.meta.dir}/dist/client${path}`);
       if (await file.exists()) return new Response(file);
     }
+    const preview = await linkPreviewResponse(request, household.publicOrigin);
+    if (preview !== null) return preview;
     const reader = await requestReader(request);
     const turnedAway = readerRoute(request, reader !== null, household);
     return turnedAway ?? startHandler.fetch(request);
