@@ -27,6 +27,11 @@ export function isRecord(value: unknown): value is UnknownRecord {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+export function catalogRecord(reply: unknown): UnknownRecord {
+  if (!isRecord(reply)) return {};
+  return isRecord(reply.record) ? reply.record : reply;
+}
+
 function text(value: unknown): string | null {
   return typeof value === "string" && value.length > 0 ? value : null;
 }

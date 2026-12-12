@@ -1,6 +1,6 @@
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
-import { isRecord } from "./book-card";
+import { catalogRecord, isRecord } from "./book-card";
 import { titleKey } from "./book-work";
 import {
   bookEngineSettingsFromEnvironment,
@@ -51,7 +51,7 @@ function isbnsOf(list: unknown): string[] {
 }
 
 export function coverLinks(record: unknown): string[] {
-  const identifiers = isRecord(record) ? record.identifiers : undefined;
+  const identifiers = catalogRecord(record).identifiers;
   if (!isRecord(identifiers)) return [];
   return [...isbnsOf(identifiers.isbn13), ...isbnsOf(identifiers.isbn10)]
     .slice(0, mostLinks)

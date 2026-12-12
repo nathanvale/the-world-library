@@ -126,4 +126,8 @@ _Avoid_: Genre, mood
 The books one Reader saved or opened in Bestie Books, newest first. The librarian reads its recent titles to choose read-alikes. See also **Reader Card**.
 _Avoid_: Bookcase
 
+**Enrichment**:
+Facts about a book's work that the search summary leaves out, such as its description and its reader rating, gathered after the results show and kept on disk. See also **Catalog Record**.
+_Avoid_: Metadata, details, extras
+
 ## Words that need a qualifier

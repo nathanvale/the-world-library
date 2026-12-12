@@ -12,6 +12,7 @@ import { type ThreadFilter, FilterChips } from "./book-filter-view";
 import {
   type WorkLinks,
   WorkLinkText,
+  threadAppeal,
   threadWorkLinks,
 } from "./book-work-link";
 import { BookSearchView } from "./book-work-view";
@@ -111,11 +112,13 @@ function ThreadMessage({
   filtering,
   onOpen,
   links,
+  appeal,
 }: {
   readonly message: ChatMessage;
   readonly filtering: ThreadFilter;
   readonly onOpen: (book: BookCard) => void;
   readonly links: WorkLinks;
+  readonly appeal: ReadonlyMap<string, string>;
 }) {
   if (message.kind === "asked") {
     return (
@@ -150,6 +153,7 @@ function ThreadMessage({
   return (
     <BookSearchView
       place={message.id}
+      appeal={appeal}
       search={message.search}
       filter={latest ? filtering.filter : startFilter(message.search.books)}
       fresh={latest && !filtering.touched}
@@ -293,6 +297,10 @@ export function ChatThreadView(props: ThreadProps) {
     () => threadWorkLinks(conversation.messages),
     [conversation.messages],
   );
+  const appeal = useMemo(
+    () => threadAppeal(conversation.messages),
+    [conversation.messages],
+  );
 
   if (count === 0 && conversation.session !== null) {
     return (
@@ -335,6 +343,7 @@ export function ChatThreadView(props: ThreadProps) {
               filtering={props.filtering}
               onOpen={props.onOpen}
               links={links.get(message.id) ?? noLinks}
+              appeal={appeal}
             />
           ))}
           {working ? (

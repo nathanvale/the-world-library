@@ -8,6 +8,10 @@ import {
   startAgentChat,
 } from "./agent-chat.server";
 import { isRecord } from "./book-card";
+import {
+  enrichmentFromEnvironment,
+  enrichmentRequest,
+} from "./book-enrichment.server";
 import { getReader } from "./reader-server";
 
 function sessionOf(input: unknown): string {
@@ -47,3 +51,10 @@ export const sendToChat = createServerFn({ method: "POST" })
   .handler(async ({ data }) =>
     sendToAgentChat(await getReader(), data.session, data.text),
   );
+
+export const readEnrichment = createServerFn({ method: "POST" })
+  .validator(enrichmentRequest)
+  .handler(async ({ data }) => {
+    await getReader();
+    return enrichmentFromEnvironment(data);
+  });

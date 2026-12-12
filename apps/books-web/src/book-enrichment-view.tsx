@@ -1,0 +1,174 @@
+import {
+  type CSSProperties,
+  Suspense,
+  use,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import type { Enrichment } from "./book-enrichment.server";
+import { readEnrichment } from "./book-server";
+import type { BookWork } from "./book-work";
+
+const mostEditions = 4;
+const nearby = "240px 0px";
+const asked = new Map<string, Promise<Enrichment>>();
+const nothing: Enrichment = { description: null, rating: null };
+const star =
+  "M12 2.6l2.83 5.94 6.53.78-4.8 4.5 1.24 6.47L12 17.13l-5.8 3.16 1.24-6.47-4.8-4.5 6.53-.78z";
+
+function editionsOf(work: BookWork): string[] {
+  return work.editions
+    .flatMap((edition) => (edition.md5 === null ? [] : [edition.md5]))
+    .slice(0, mostEditions);
+}
+
+function enrichmentOf(work: BookWork, editions: string[]): Promise<Enrichment> {
+  const key = editions.join(",");
+  const known = asked.get(key);
+  if (known !== undefined) return known;
+  const next = readEnrichment({
+    data: { editions, title: work.title, author: work.author },
+  }).catch(() => {
+    asked.delete(key);
+    return nothing;
+  });
+  asked.set(key, next);
+  return next;
+}
+
+function Stars(props: { readonly average: number }) {
+  const row = [0, 1, 2, 3, 4];
+  const shape = (filled: boolean) => (
+    <svg viewBox="0 0 120 24" className="stars-row" aria-hidden="true">
+      {row.map((index) => (
+        <path
+          key={index}
+          d={star}
+          transform={`translate(${String(index * 24)} 0)`}
+          fill={filled ? "currentColor" : "none"}
+          stroke="currentColor"
+          strokeWidth="1.4"
+          strokeLinejoin="round"
+        />
+      ))}
+    </svg>
+  );
+  return (
+    <span
+      className="stars"
+      style={
+        { "--filled": `${String((props.average / 5) * 100)}%` } as CSSProperties
+      }
+    >
+      {shape(false)}
+      <span className="stars-filled">{shape(true)}</span>
+    </span>
+  );
+}
+
+function Description(props: { readonly text: string }) {
+  const text = useRef<HTMLParagraphElement>(null);
+  const [open, setOpen] = useState(false);
+  const [longer, setLonger] = useState(false);
+  useLayoutEffect(() => {
+    const shown = text.current;
+    if (shown !== null) setLonger(shown.scrollHeight > shown.clientHeight + 1);
+  }, [props.text]);
+  return (
+    <div className="description-box">
+      <p ref={text} className="book-description" data-open={open}>
+        {props.text}
+      </p>
+      {longer || open ? (
+        <button
+          type="button"
+          className="description-more"
+          aria-expanded={open}
+          onClick={() => {
+            setOpen(!open);
+          }}
+        >
+          {open ? "Less" : "More"}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+function Arrived(props: { readonly promise: Promise<Enrichment> }) {
+  const { description, rating } = use(props.promise);
+  if (description === null && rating === null) return null;
+  return (
+    <div className="enrichment-arrived">
+      {rating === null ? null : (
+        <p
+          className="book-rating"
+          role="img"
+          aria-label={`Rated ${String(rating.average)} out of 5 by ${rating.count.toLocaleString("en-AU")} readers on Open Library`}
+        >
+          <Stars average={rating.average} />
+          <span aria-hidden="true">
+            {rating.average.toFixed(1)} · {rating.count.toLocaleString("en-AU")}{" "}
+            ratings
+          </span>
+        </p>
+      )}
+      {description === null ? null : <Description text={description} />}
+    </div>
+  );
+}
+
+function Waiting() {
+  return (
+    <div className="enrichment-waiting" aria-hidden="true">
+      <span />
+      <span />
+      <span />
+    </div>
+  );
+}
+
+export function EnrichmentView(props: {
+  readonly work: BookWork;
+  readonly appeal: string | null;
+}) {
+  const place = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(false);
+  const editions = editionsOf(props.work);
+  const wanted = editions.length > 0;
+
+  useEffect(() => {
+    const shown = place.current;
+    if (shown === null || near || !wanted) return;
+    const watch = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setNear(true);
+          watch.disconnect();
+        }
+      },
+      { rootMargin: nearby },
+    );
+    watch.observe(shown);
+    return () => watch.disconnect();
+  }, [near, wanted]);
+
+  return (
+    <div ref={place} className="enrichment">
+      {props.appeal === null ? null : (
+        <p className="book-appeal">
+          <strong>The librarian:</strong> {props.appeal}
+        </p>
+      )}
+      {!wanted ? null : near ? (
+        <Suspense fallback={<Waiting />}>
+          <Arrived promise={enrichmentOf(props.work, editions)} />
+        </Suspense>
+      ) : (
+        <Waiting />
+      )}
+    </div>
+  );
+}

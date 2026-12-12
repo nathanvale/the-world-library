@@ -1,0 +1,318 @@
+import { mkdir } from "node:fs/promises";
+import { join } from "node:path";
+import { catalogRecord, isRecord } from "./book-card";
+import { titleKey } from "./book-work";
+import {
+  bookEngineSettingsFromEnvironment,
+  createBookEngine,
+} from "./book-engine.server";
+import { booksWebState } from "./state-folder.server";
+
+const md5Pattern = /^[0-9a-f]{32}$/;
+const workPattern = /^OL\d+W$/;
+const mostEditions = 4;
+const mostLetters = 200;
+const longestDescription = 1200;
+const fewestRatings = 10;
+const freshFor = 30 * 24 * 60 * 60 * 1000;
+const openLibraryGap = 1000;
+const openLibrary = "https://openlibrary.org";
+
+export type Enrichment = {
+  readonly description: string | null;
+  readonly rating: { readonly average: number; readonly count: number } | null;
+};
+
+type EnrichmentRequest = {
+  readonly editions: readonly string[];
+  readonly title: string;
+  readonly author: string;
+};
+
+type Settings = {
+  readonly folder: string;
+  readonly record: (md5: string) => Promise<unknown>;
+  readonly fetch: (url: string) => Promise<Response>;
+  readonly now: () => number;
+  readonly wait: (milliseconds: number) => Promise<void>;
+  readonly write: (path: string, text: string) => Promise<unknown>;
+};
+
+type Saved = { readonly savedAt: number; readonly enrichment: Enrichment };
+
+const nothing: Enrichment = { description: null, rating: null };
+const refreshing = new Map<string, Promise<Enrichment>>();
+let openLibraryTurn: Promise<unknown> = Promise.resolve();
+let openLibraryLast = 0;
+
+export function enrichmentRequest(input: unknown): EnrichmentRequest {
+  const editions =
+    isRecord(input) && Array.isArray(input.editions) ? input.editions : [];
+  const title = isRecord(input) ? input.title : undefined;
+  const author = isRecord(input) ? input.author : undefined;
+  if (
+    editions.length === 0 ||
+    editions.length > mostEditions ||
+    !editions.every((each) => typeof each === "string" && md5Pattern.test(each))
+  ) {
+    throw new Error("Unknown book");
+  }
+  if (
+    typeof title !== "string" ||
+    typeof author !== "string" ||
+    title.length > mostLetters ||
+    author.length > mostLetters
+  ) {
+    throw new Error("Unknown book");
+  }
+  return {
+    editions: editions as string[],
+    title: title.trim(),
+    author: author.trim(),
+  };
+}
+
+const named: Readonly<Record<string, string>> = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+  nbsp: " ",
+  rsquo: "’",
+  lsquo: "‘",
+  rdquo: "”",
+  ldquo: "“",
+  mdash: "\u2014",
+  ndash: "\u2013",
+  hellip: "…",
+};
+
+function readableText(raw: string): string {
+  const plain = raw
+    .replace(/<\s*(br|\/p|\/div|\/li)\s*\/?>/gi, " ")
+    .replace(/<[^>]*>/g, "")
+    .replace(/&#(\d+);/g, (_, code: string) =>
+      String.fromCodePoint(Number(code)),
+    )
+    .replace(/&#x([0-9a-f]+);/gi, (_, code: string) =>
+      String.fromCodePoint(Number.parseInt(code, 16)),
+    )
+    .replace(
+      /&([a-z]+);/gi,
+      (whole, name: string) => named[name.toLowerCase()] ?? whole,
+    )
+    .replace(/\s+/g, " ")
+    .trim();
+  if (plain.length <= longestDescription) return plain;
+  const cut = plain.slice(0, longestDescription);
+  return `${cut.slice(0, cut.lastIndexOf(" "))}…`;
+}
+
+const fewestWords = 12;
+const contentsMark = / -- /g;
+const shelfNote = /\b\d+\s*cm\b|^\d+\s*(?:volumes?|v\.|p\.|pages)\b/i;
+const sentenceEnd = /[.!?]["\u201d\u2019)]?(?:\s|$)/;
+
+function echoesTitle(text: string, title: string): boolean {
+  const titled = new Set(titleKey(title).split(" "));
+  const opening = titleKey(text).split(" ").slice(0, fewestWords);
+  const echoed = opening.filter((word) => titled.has(word)).length;
+  return opening.length > 0 && echoed / opening.length >= 0.75;
+}
+
+function readsAsDescription(text: string, title: string): boolean {
+  if (text.split(" ").length < fewestWords) return false;
+  if (echoesTitle(text, title)) return false;
+  if ((text.match(contentsMark) ?? []).length >= 2) return false;
+  return !shelfNote.test(text) && sentenceEnd.test(text);
+}
+
+function descriptionOf(value: unknown, title: string): string | null {
+  const raw = isRecord(value) ? value.value : value;
+  if (typeof raw !== "string") return null;
+  const text = readableText(raw);
+  return readsAsDescription(text, title) ? text : null;
+}
+
+function workOf(records: readonly Record<string, unknown>[]): string | null {
+  for (const record of records) {
+    const identifiers = record.identifiers;
+    const keys =
+      isRecord(identifiers) && Array.isArray(identifiers.open_library)
+        ? identifiers.open_library
+        : [];
+    const work = keys.find(
+      (key): key is string => typeof key === "string" && workPattern.test(key),
+    );
+    if (work !== undefined) return work;
+  }
+  return null;
+}
+
+async function askOpenLibrary(
+  path: string,
+  settings: Settings,
+): Promise<unknown> {
+  const turn = openLibraryTurn.then(async () => {
+    const waited = openLibraryLast + openLibraryGap - settings.now();
+    if (waited > 0) await settings.wait(waited);
+    openLibraryLast = settings.now();
+    const reply = await settings.fetch(`${openLibrary}${path}`);
+    if (!reply.ok)
+      throw new Error(`Open Library answered ${String(reply.status)}`);
+    return reply.json() as Promise<unknown>;
+  });
+  openLibraryTurn = turn.catch(() => undefined);
+  return turn;
+}
+
+function surname(author: string): string {
+  const words = titleKey(author).split(" ");
+  return words.at(-1) ?? "";
+}
+
+async function workByTitle(
+  request: EnrichmentRequest,
+  ask: (path: string) => Promise<unknown>,
+): Promise<string | null> {
+  if (request.title.length === 0 || request.author.length === 0) return null;
+  const query = new URLSearchParams({
+    title: request.title,
+    author: request.author,
+    limit: "3",
+    fields: "key,title,author_name",
+  });
+  const reply = await ask(`/search.json?${query.toString()}`);
+  const docs = isRecord(reply) && Array.isArray(reply.docs) ? reply.docs : [];
+  const family = surname(request.author);
+  for (const doc of docs) {
+    if (!isRecord(doc) || typeof doc.key !== "string") continue;
+    const authors = Array.isArray(doc.author_name) ? doc.author_name : [];
+    const sameAuthor = authors.some(
+      (each) => typeof each === "string" && surname(each) === family,
+    );
+    const sameTitle =
+      typeof doc.title === "string" &&
+      titleKey(doc.title) === titleKey(request.title);
+    const work = doc.key.replace("/works/", "");
+    if (sameAuthor && sameTitle && workPattern.test(work)) return work;
+  }
+  return null;
+}
+
+function ratingOf(reply: unknown): Enrichment["rating"] {
+  const summary = isRecord(reply) ? reply.summary : undefined;
+  if (!isRecord(summary)) return null;
+  const { average, count } = summary;
+  if (typeof average !== "number" || typeof count !== "number") return null;
+  if (count < fewestRatings || average <= 0 || average > 5) return null;
+  return { average: Math.round(average * 10) / 10, count };
+}
+
+type Gathered = { readonly enrichment: Enrichment; readonly whole: boolean };
+
+async function gathered(
+  request: EnrichmentRequest,
+  settings: Settings,
+): Promise<Gathered> {
+  let whole = true;
+  const ask = async (path: string): Promise<unknown> => {
+    try {
+      return await askOpenLibrary(path, settings);
+    } catch (error) {
+      whole = false;
+      console.error(`books-web: enrichment ${path} failed:`, error);
+      return null;
+    }
+  };
+  const records = await Promise.all(
+    request.editions.map(async (md5) =>
+      catalogRecord(await settings.record(md5)),
+    ),
+  );
+  const fromCatalog =
+    records
+      .map((record) => descriptionOf(record.description, request.title))
+      .find((text) => text !== null) ?? null;
+  const work = workOf(records) ?? (await workByTitle(request, ask));
+  if (work === null) {
+    return { enrichment: { description: fromCatalog, rating: null }, whole };
+  }
+  const description =
+    fromCatalog ??
+    descriptionOf(
+      catalogRecord(await ask(`/works/${work}.json`)).description,
+      request.title,
+    );
+  const rating = ratingOf(await ask(`/works/${work}/ratings.json`));
+  return { enrichment: { description, rating }, whole };
+}
+
+function savedOf(text: string): Saved | null {
+  try {
+    const saved: unknown = JSON.parse(text);
+    if (!isRecord(saved) || typeof saved.savedAt !== "number") return null;
+    const enrichment = saved.enrichment;
+    if (!isRecord(enrichment)) return null;
+    return { savedAt: saved.savedAt, enrichment: enrichment as Enrichment };
+  } catch {
+    return null;
+  }
+}
+
+function refreshed(
+  request: EnrichmentRequest,
+  path: string,
+  settings: Settings,
+): Promise<Enrichment> {
+  const already = refreshing.get(path);
+  if (already !== undefined) return already;
+  const next = gathered(request, settings)
+    .then(async ({ enrichment, whole }) => {
+      if (!whole) return enrichment;
+      await mkdir(settings.folder, { recursive: true, mode: 0o700 });
+      const saved: Saved = { savedAt: settings.now(), enrichment };
+      await settings.write(path, JSON.stringify(saved));
+      return enrichment;
+    })
+    .finally(() => refreshing.delete(path));
+  refreshing.set(path, next);
+  return next;
+}
+
+export async function workEnrichment(
+  request: EnrichmentRequest,
+  settings: Settings,
+): Promise<Enrichment> {
+  const [first] = request.editions;
+  if (first === undefined) return nothing;
+  const path = join(settings.folder, `${first}.json`);
+  const file = Bun.file(path);
+  const saved = (await file.exists()) ? savedOf(await file.text()) : null;
+  if (saved === null) return refreshed(request, path, settings);
+  if (settings.now() - saved.savedAt > freshFor) {
+    refreshed(request, path, settings).catch((error: unknown) => {
+      console.error(`books-web: enrichment ${first} refresh failed:`, error);
+    });
+  }
+  return saved.enrichment;
+}
+
+export function enrichmentFromEnvironment(
+  request: EnrichmentRequest,
+): Promise<Enrichment> {
+  const engine = createBookEngine(bookEngineSettingsFromEnvironment());
+  return workEnrichment(request, {
+    folder: join(booksWebState(), "enrichment"),
+    record: (md5) => engine.record(md5),
+    fetch: (url) =>
+      fetch(url, {
+        signal: AbortSignal.timeout(8000),
+        headers: { "User-Agent": "books-web enrichment" },
+      }),
+    now: () => Date.now(),
+    wait: (milliseconds) => Bun.sleep(milliseconds),
+    write: (path, text) => Bun.write(path, text),
+  });
+}

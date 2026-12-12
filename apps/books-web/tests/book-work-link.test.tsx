@@ -3,7 +3,12 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { BookCard } from "../src/book-card";
 import { startFilter } from "../src/book-filter";
 import { bookWorks } from "../src/book-work";
-import { WorkLinkText, threadWorkLinks, workName } from "../src/book-work-link";
+import {
+  WorkLinkText,
+  threadAppeal,
+  threadWorkLinks,
+  workName,
+} from "../src/book-work-link";
 import { BookSearchView } from "../src/book-work-view";
 import type { ChatMessage } from "../src/chat-thread";
 
@@ -92,11 +97,51 @@ describe("a book title in the librarian's reply links to its card", () => {
     );
   });
 
+  test("when two works in one search share a title, the one whose author the reply names is linked", () => {
+    const keane = book("03", "Of Boys and Men", "Stephen T Keane");
+    const reeves = book("04", "Of Boys and Men", "Richard Reeves");
+    const [reevesWork] = bookWorks([reeves]);
+    if (reevesWork === undefined) throw new Error(`no work ${rerun}`);
+    const links = threadWorkLinks([
+      {
+        kind: "books",
+        id: "m2",
+        search: { query: "reeves", total: 2, books: [keane, reeves] },
+      },
+      { kind: "said", id: "m3", text: "**Of Boys and Men** by Richard Reeves" },
+    ]);
+    expect(links.get("m3")?.get("of boys and men"), rerun).toBe(
+      workName("m2", reevesWork),
+    );
+  });
+
   test("a reply with no searches before it has no links", () => {
     const links = threadWorkLinks([
       { kind: "said", id: "m1", text: "How Not to Be a Boy" },
     ]);
     expect(links.get("m1")?.size, rerun).toBe(0);
+  });
+});
+
+describe("the librarian's reason for a pick reaches its card", () => {
+  test("each bulleted line that names one title becomes that card's appeal line", () => {
+    const [webbWork] = bookWorks([webb]);
+    const [gallowayWork] = bookWorks([galloway]);
+    if (webbWork === undefined || gallowayWork === undefined) {
+      throw new Error(`no work ${rerun}`);
+    }
+    const said: ChatMessage = {
+      kind: "said",
+      id: "m4",
+      text: "Two for you:\n\n- **How Not to Be a Boy** by Robert Webb has the driest wit of the three.\n- **The Algebra of Happiness** and **How Not to Be a Boy** both suit a long flight.",
+    };
+    const appeal = threadAppeal([...messages.slice(0, 3), said]);
+    expect([...appeal], rerun).toEqual([
+      [
+        workName("m2", webbWork),
+        "How Not to Be a Boy by Robert Webb has the driest wit of the three.",
+      ],
+    ]);
   });
 });
 

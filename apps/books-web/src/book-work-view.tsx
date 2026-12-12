@@ -13,6 +13,7 @@ import {
   filterAnnouncement,
 } from "./book-filter";
 import { type BookWork, bookWorks, coverRoute, coverTint } from "./book-work";
+import { EnrichmentView } from "./book-enrichment-view";
 import { workName } from "./book-work-link";
 
 type Open = (book: BookCard) => void;
@@ -107,6 +108,7 @@ function transitionName(named: boolean, book: BookCard): string | undefined {
 
 export function BookWorkView(props: {
   readonly place: string;
+  readonly appeal: string | null;
   readonly work: BookWork;
   readonly named: boolean;
   readonly onOpen: Open;
@@ -126,6 +128,7 @@ export function BookWorkView(props: {
       <div className="book-body">
         <h2 className="book-title">{work.title}</h2>
         <p className="book-author">{work.author}</p>
+        <EnrichmentView work={work} appeal={props.appeal} />
         <EditionMeta book={best} />
         <EditionControls book={best} onOpen={props.onOpen} />
         {others.length === 0 ? null : (
@@ -150,6 +153,7 @@ const firstShown = 6;
 
 export function BookSearchView(props: {
   readonly place: string;
+  readonly appeal?: ReadonlyMap<string, string>;
   readonly search: BookSearch;
   readonly filter: BookFilter;
   readonly fresh: boolean;
@@ -179,6 +183,7 @@ export function BookSearchView(props: {
     <BookWorkView
       key={work.id}
       place={props.place}
+      appeal={props.appeal?.get(workName(props.place, work)) ?? null}
       work={work}
       named={props.named}
       onOpen={props.onOpen}

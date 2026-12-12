@@ -126,6 +126,10 @@ describe("where a record's cover might be", () => {
     ]);
   });
 
+  test("a record as the catalogue tool returns it, wrapped in record, still gives its ISBN link", () => {
+    expect(coverLinks({ record: withIsbn }), rerun).toEqual([isbnLink]);
+  });
+
   test("a record with no identifiers has nowhere to look", () => {
     expect([coverLinks({}), coverLinks(null)], rerun).toEqual([[], []]);
   });

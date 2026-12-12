@@ -24,27 +24,108 @@ function titleWords(title: string): string {
   return (title.split(/[:;]/)[0] ?? "").trim().toLowerCase();
 }
 
+type Candidate = { readonly place: string; readonly surname: string };
+
+function surnameOf(author: string): string {
+  const words = author.toLowerCase().match(/\p{L}+/gu) ?? [];
+  return words.at(-1) ?? "";
+}
+
+function chosen(candidates: readonly Candidate[], said: string): string {
+  const named = said.toLowerCase();
+  const byAuthor = candidates.find(
+    (each) => each.surname.length > 1 && named.includes(each.surname),
+  );
+  return (byAuthor ?? candidates[0])?.place ?? "";
+}
+
+function searchCandidates(
+  place: string,
+  books: Parameters<typeof bookWorks>[0],
+): Map<string, Candidate[]> {
+  const found = new Map<string, Candidate[]>();
+  for (const work of bookWorks(books)) {
+    const words = titleWords(work.title);
+    if (words.length < shortest) continue;
+    const candidate = {
+      place: workName(place, work),
+      surname: surnameOf(work.author),
+    };
+    found.set(words, [...(found.get(words) ?? []), candidate]);
+  }
+  return found;
+}
+
+function chosenLinks(
+  known: ReadonlyMap<string, readonly Candidate[]>,
+  said: string,
+): WorkLinks {
+  return new Map(
+    [...known].map(([words, candidates]) => [words, chosen(candidates, said)]),
+  );
+}
+
 export function threadWorkLinks(
   messages: readonly ChatMessage[],
 ): ReadonlyMap<string, WorkLinks> {
-  const known = new Map<string, string>();
+  const known = new Map<string, readonly Candidate[]>();
   const links = new Map<string, WorkLinks>();
   for (const message of messages) {
     if (message.kind === "books") {
-      for (const work of bookWorks(message.search.books)) {
-        const words = titleWords(work.title);
-        if (words.length >= shortest) {
-          known.set(words, workName(message.id, work));
-        }
+      for (const [words, candidates] of searchCandidates(
+        message.id,
+        message.search.books,
+      )) {
+        known.set(words, candidates);
       }
     }
-    if (message.kind === "said") links.set(message.id, new Map(known));
+    if (message.kind === "said") {
+      links.set(message.id, chosenLinks(known, message.text));
+    }
   }
   return links;
 }
 
 function escaped(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function titlePattern(titles: readonly string[]): RegExp {
+  const longest = [...titles].sort((a, b) => b.length - a.length);
+  return new RegExp(
+    `(?<![\\p{L}\\p{N}])(${longest.map(escaped).join("|")})(?![\\p{L}\\p{N}])`,
+    "giu",
+  );
+}
+
+export function threadAppeal(
+  messages: readonly ChatMessage[],
+): ReadonlyMap<string, string> {
+  const appeal = new Map<string, string>();
+  for (const [id, links] of threadWorkLinks(messages)) {
+    const said = messages.find((message) => message.id === id);
+    if (said?.kind !== "said" || links.size === 0) continue;
+    const pattern = titlePattern([...links.keys()]);
+    for (const line of said.text.split("\n")) {
+      const plain = line
+        .replace(/^\s*[-*\u2022]\s+/, "")
+        .replace(/\*+/g, "")
+        .trim();
+      const named = [...plain.matchAll(pattern)].map((found) =>
+        (found[1] ?? "").toLowerCase(),
+      );
+      const [only] = named;
+      const place = only === undefined ? undefined : links.get(only);
+      if (
+        named.length === 1 &&
+        place !== undefined &&
+        plain.length > (only?.length ?? 0) + 20
+      ) {
+        appeal.set(place, plain);
+      }
+    }
+  }
+  return appeal;
 }
 
 function scrolled(thread: HTMLElement, options: ScrollToOptions) {
@@ -99,12 +180,7 @@ export function WorkLinkText(props: {
 }): ReactNode {
   const { text, links } = props;
   if (links.size === 0) return text;
-  const titles = [...links.keys()].sort((a, b) => b.length - a.length);
-  const pattern = new RegExp(
-    `(?<![\\p{L}\\p{N}])(${titles.map(escaped).join("|")})(?![\\p{L}\\p{N}])`,
-    "giu",
-  );
-  return text.split(pattern).map((part, index) => {
+  return text.split(titlePattern([...links.keys()])).map((part, index) => {
     const place = links.get(part.toLowerCase());
     const key = `${String(index)}-${part}`;
     if (place === undefined || index % 2 === 0) return part;

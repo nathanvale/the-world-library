@@ -138,6 +138,7 @@ describe("books-web views pass every axe rule that applies to a fragment", () =>
             <ul>
               <BookWorkView
                 place="m1"
+                appeal="A quiet, tender read about a boy and his horse."
                 work={work}
                 named={true}
                 onOpen={() => undefined}
