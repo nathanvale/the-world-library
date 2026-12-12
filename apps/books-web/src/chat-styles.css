@@ -70,7 +70,7 @@
   border-radius: 0.6em;
   background: transparent;
   color: var(--ink);
-  font: 400 0.9em / 1.4 var(--sans);
+  font: 400 0.875em / 1.43 var(--sans);
   text-align: start;
   cursor: pointer;
   transition: background-color 220ms var(--ease);
@@ -120,9 +120,9 @@
   flex: 1 1 8em;
   min-inline-size: 0;
   margin: 0;
-  font-size: 0.95em;
+  font-size: 0.9375em;
   font-weight: 510;
-  line-height: 1.3;
+  line-height: 1.333;
 }
 
 .text-size {
