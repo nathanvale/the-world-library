@@ -2,12 +2,18 @@ import {
   type FormEvent,
   type KeyboardEvent,
   type ReactNode,
+  useMemo,
   useRef,
 } from "react";
 import { type BookCard, fileLinkRoute } from "./book-card";
 import { DownloadControl } from "./book-card-view";
 import { type FilterChip, startFilter } from "./book-filter";
 import { type ThreadFilter, FilterChips } from "./book-filter-view";
+import {
+  type WorkLinks,
+  WorkLinkText,
+  threadWorkLinks,
+} from "./book-work-link";
 import { BookSearchView } from "./book-work-view";
 import {
   type ChatMessage,
@@ -67,17 +73,25 @@ function SendIcon() {
   );
 }
 
-function Emphasis({ text }: { readonly text: string }) {
-  const parts = text.split(/(\*\*[^*\n]+\*\*|\*[^*\n]+\*)/g);
+function Emphasis(props: { readonly text: string; readonly links: WorkLinks }) {
+  const parts = props.text.split(/(\*\*[^*\n]+\*\*|\*[^*\n]+\*)/g);
   return parts.map((part, index) => {
     const key = `${String(index)}-${part}`;
     if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
-      return <strong key={key}>{part.slice(2, -2)}</strong>;
+      return (
+        <strong key={key}>
+          <WorkLinkText text={part.slice(2, -2)} links={props.links} />
+        </strong>
+      );
     }
     if (part.startsWith("*") && part.endsWith("*") && part.length > 2) {
-      return <em key={key}>{part.slice(1, -1)}</em>;
+      return (
+        <em key={key}>
+          <WorkLinkText text={part.slice(1, -1)} links={props.links} />
+        </em>
+      );
     }
-    return part;
+    return <WorkLinkText key={key} text={part} links={props.links} />;
   });
 }
 
@@ -90,14 +104,18 @@ function Notice({ text }: { readonly text: string }) {
   );
 }
 
+const noLinks: WorkLinks = new Map();
+
 function ThreadMessage({
   message,
   filtering,
   onOpen,
+  links,
 }: {
   readonly message: ChatMessage;
   readonly filtering: ThreadFilter;
   readonly onOpen: (book: BookCard) => void;
+  readonly links: WorkLinks;
 }) {
   if (message.kind === "asked") {
     return (
@@ -109,7 +127,7 @@ function ThreadMessage({
   if (message.kind === "said") {
     return (
       <p className="said">
-        <Emphasis text={message.text} />
+        <Emphasis text={message.text} links={links} />
       </p>
     );
   }
@@ -131,6 +149,7 @@ function ThreadMessage({
   const latest = message.id === filtering.id;
   return (
     <BookSearchView
+      place={message.id}
       search={message.search}
       filter={latest ? filtering.filter : startFilter(message.search.books)}
       fresh={latest && !filtering.touched}
@@ -227,12 +246,18 @@ function ThreadSkeleton() {
   );
 }
 
-export function ThreadFollowControl(props: { readonly onJump: () => void }) {
+export function ThreadFollowControl(props: {
+  readonly onJump: () => void;
+  readonly fresh: boolean;
+}) {
   return (
     <button
       type="button"
       className="jump-to-latest"
-      aria-label="Jump to the latest message"
+      data-fresh={props.fresh}
+      aria-label={
+        props.fresh ? "Jump to the new reply" : "Jump to the latest message"
+      }
       onClick={(event) => {
         props.onJump();
         event.currentTarget
@@ -262,6 +287,11 @@ export function ChatThreadView(props: ThreadProps) {
   const follow = useThreadFollow(
     `${String(count)}:${String(working)}:${conversation.step ?? ""}`,
     `${conversation.id}:${String(readerMessageCount(conversation.messages))}`,
+    conversation.id,
+  );
+  const links = useMemo(
+    () => threadWorkLinks(conversation.messages),
+    [conversation.messages],
   );
 
   if (count === 0 && conversation.session !== null) {
@@ -295,6 +325,7 @@ export function ChatThreadView(props: ThreadProps) {
         className="thread"
         ref={follow.box}
         onScroll={follow.onScroll}
+        onClick={follow.onPress}
       >
         <div className="messages column">
           {conversation.messages.map((message) => (
@@ -303,6 +334,7 @@ export function ChatThreadView(props: ThreadProps) {
               message={message}
               filtering={props.filtering}
               onOpen={props.onOpen}
+              links={links.get(message.id) ?? noLinks}
             />
           ))}
           {working ? (
@@ -325,7 +357,9 @@ export function ChatThreadView(props: ThreadProps) {
         </div>
       </section>
       <div className="dock column">
-        {follow.away ? <ThreadFollowControl onJump={follow.jumpToEnd} /> : null}
+        {follow.away ? (
+          <ThreadFollowControl onJump={follow.jumpToEnd} fresh={follow.fresh} />
+        ) : null}
         <FilterChips chips={props.filtering.chips} onPress={props.onFilter} />
         <MessageBox {...props} />
         <p className="dock-note">

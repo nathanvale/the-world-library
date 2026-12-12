@@ -105,10 +105,11 @@ function conversationView(modal: boolean, loading = false) {
 }
 
 describe("books-web views pass every axe rule that applies to a fragment", () => {
-  test("the jump to the latest message arrow", async () => {
+  test("the jump to the latest message arrow, plain and with a new reply", async () => {
     const found = await viewFailures(
       <div className="dock">
-        <ThreadFollowControl onJump={() => undefined} />
+        <ThreadFollowControl onJump={() => undefined} fresh={false} />
+        <ThreadFollowControl onJump={() => undefined} fresh={true} />
       </div>,
     );
     expect(found, rerun).toEqual([]);
@@ -135,7 +136,12 @@ describe("books-web views pass every axe rule that applies to a fragment", () =>
         ? ["no work"]
         : await viewFailures(
             <ul>
-              <BookWorkView work={work} named={true} onOpen={() => undefined} />
+              <BookWorkView
+                place="m1"
+                work={work}
+                named={true}
+                onOpen={() => undefined}
+              />
             </ul>,
           );
     expect(found, rerun).toEqual([]);
@@ -149,6 +155,7 @@ describe("books-web views pass every axe rule that applies to a fragment", () =>
     };
     const view = (books: readonly BookCard[]) => (
       <BookSearchView
+        place="m1"
         search={{ ...search, books }}
         filter={startFilter(books)}
         fresh={true}

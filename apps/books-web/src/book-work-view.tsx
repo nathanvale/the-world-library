@@ -13,6 +13,7 @@ import {
   filterAnnouncement,
 } from "./book-filter";
 import { type BookWork, bookWorks, coverRoute, coverTint } from "./book-work";
+import { workName } from "./book-work-link";
 
 type Open = (book: BookCard) => void;
 
@@ -105,6 +106,7 @@ function transitionName(named: boolean, book: BookCard): string | undefined {
 }
 
 export function BookWorkView(props: {
+  readonly place: string;
   readonly work: BookWork;
   readonly named: boolean;
   readonly onOpen: Open;
@@ -115,6 +117,8 @@ export function BookWorkView(props: {
   return (
     <li
       className="book"
+      id={workName(props.place, work)}
+      tabIndex={-1}
       data-book-id={best.id}
       style={{ viewTransitionName: transitionName(props.named, best) }}
     >
@@ -142,7 +146,10 @@ export function BookWorkView(props: {
   );
 }
 
+const firstShown = 6;
+
 export function BookSearchView(props: {
+  readonly place: string;
   readonly search: BookSearch;
   readonly filter: BookFilter;
   readonly fresh: boolean;
@@ -151,6 +158,33 @@ export function BookSearchView(props: {
 }) {
   const { search, filter } = props;
   const works = bookWorks(filterBooks(search.books, filter));
+  const [open, setOpen] = useState(false);
+  const rest = useRef<HTMLDivElement>(null);
+  const more = works.length > firstShown;
+
+  useEffect(() => {
+    const later = rest.current;
+    if (later === null) return;
+    if ("onbeforematch" in HTMLElement.prototype && later.hidden) {
+      later.setAttribute("hidden", "until-found");
+    }
+    const reveal = () => {
+      setOpen(true);
+    };
+    later.addEventListener("beforematch", reveal);
+    return () => later.removeEventListener("beforematch", reveal);
+  }, [more]);
+
+  const view = (work: BookWork) => (
+    <BookWorkView
+      key={work.id}
+      place={props.place}
+      work={work}
+      named={props.named}
+      onOpen={props.onOpen}
+    />
+  );
+
   return (
     <div className="results">
       <p className="results-summary">
@@ -160,16 +194,27 @@ export function BookSearchView(props: {
       </p>
       {works.length === 0 ? null : (
         <ul className="books" data-fresh={props.fresh}>
-          {works.map((work) => (
-            <BookWorkView
-              key={work.id}
-              work={work}
-              named={props.named}
-              onOpen={props.onOpen}
-            />
-          ))}
+          {works.slice(0, firstShown).map(view)}
         </ul>
       )}
+      {more ? (
+        <div ref={rest} className="more-books" hidden={!open}>
+          <ul className="books" data-fresh={props.fresh}>
+            {works.slice(firstShown).map(view)}
+          </ul>
+        </div>
+      ) : null}
+      {more && !open ? (
+        <button
+          type="button"
+          className="show-books"
+          onClick={() => {
+            setOpen(true);
+          }}
+        >
+          Show all {works.length} books
+        </button>
+      ) : null}
     </div>
   );
 }

@@ -1,0 +1,131 @@
+import { describe, expect, test } from "bun:test";
+import { renderToStaticMarkup } from "react-dom/server";
+import type { BookCard } from "../src/book-card";
+import { startFilter } from "../src/book-filter";
+import { bookWorks } from "../src/book-work";
+import { WorkLinkText, threadWorkLinks, workName } from "../src/book-work-link";
+import { BookSearchView } from "../src/book-work-view";
+import type { ChatMessage } from "../src/chat-thread";
+
+const rerun = "rerun: bun test apps/books-web/tests/book-work-link.test.tsx";
+
+function book(id: string, title: string, author: string): BookCard {
+  return {
+    id: `md5:${id}`,
+    md5: `04cefa6a00000000000000000000${id.padStart(4, "0")}`,
+    title,
+    author,
+    year: "2018",
+    format: "epub",
+    sizeBytes: 1_200_000,
+    languages: ["en"],
+  };
+}
+
+const webb = book("01", "How Not to Be a Boy", "Robert Webb");
+const galloway = book(
+  "02",
+  "The Algebra of Happiness: Notes on the Pursuit of Success, Love, and Meaning",
+  "Scott Galloway",
+);
+
+const messages: readonly ChatMessage[] = [
+  { kind: "asked", id: "m1", text: "books like Notes on Being a Man" },
+  {
+    kind: "books",
+    id: "m2",
+    search: { query: "webb", total: 1, books: [webb] },
+  },
+  {
+    kind: "books",
+    id: "m3",
+    search: { query: "galloway", total: 1, books: [galloway] },
+  },
+  {
+    kind: "said",
+    id: "m4",
+    text: "**How Not to Be a Boy** by Robert Webb, and **The Algebra of Happiness**.",
+  },
+];
+
+function hrefs(markup: string): string[] {
+  return [...markup.matchAll(/href="#([^"]+)"/g)].map(
+    (found) => found[1] ?? "",
+  );
+}
+
+describe("a book title in the librarian's reply links to its card", () => {
+  test("each title the reply names points at the card of the search that found it", () => {
+    const links = threadWorkLinks(messages).get("m4") ?? new Map();
+    const [webbWork] = bookWorks([webb]);
+    const [gallowayWork] = bookWorks([galloway]);
+    expect(webbWork === undefined || gallowayWork === undefined, rerun).toBe(
+      false,
+    );
+    if (webbWork === undefined || gallowayWork === undefined) return;
+    const markup = renderToStaticMarkup(
+      <p>
+        <WorkLinkText
+          text="Try How Not to Be a Boy, then The Algebra of Happiness."
+          links={links}
+        />
+      </p>,
+    );
+    expect(hrefs(markup), rerun).toEqual([
+      workName("m2", webbWork),
+      workName("m3", gallowayWork),
+    ]);
+  });
+
+  test("a title inside a longer word is left as plain text", () => {
+    const links = new Map([["breath", "book-m2-breath"]]);
+    const markup = renderToStaticMarkup(
+      <p>
+        <WorkLinkText
+          text="Breathless and Rebreath are not Breath."
+          links={links}
+        />
+      </p>,
+    );
+    expect(markup, rerun).toBe(
+      '<p>Breathless and Rebreath are not <a class="work-link" href="#book-m2-breath">Breath</a>.</p>',
+    );
+  });
+
+  test("a reply with no searches before it has no links", () => {
+    const links = threadWorkLinks([
+      { kind: "said", id: "m1", text: "How Not to Be a Boy" },
+    ]);
+    expect(links.get("m1")?.size, rerun).toBe(0);
+  });
+});
+
+describe("a long result list shows six books first", () => {
+  const books = Array.from({ length: 8 }, (_, index) =>
+    book(
+      String(index + 10),
+      `Book number ${String(index + 1)}`,
+      `Writer ${String(index)}`,
+    ),
+  );
+  const markup = renderToStaticMarkup(
+    <BookSearchView
+      place="m2"
+      search={{ query: "many", total: books.length, books }}
+      filter={startFilter(books)}
+      fresh={false}
+      named={false}
+      onOpen={() => undefined}
+    />,
+  );
+
+  test("the rest start hidden and every card has its link target", () => {
+    const hidden = markup.slice(markup.indexOf('hidden=""'));
+    expect(markup.includes('hidden=""'), rerun).toBe(true);
+    expect((hidden.match(/class="book"/g) ?? []).length, rerun).toBe(2);
+    for (const work of bookWorks(books)) {
+      expect(markup.includes(`id="${workName("m2", work)}"`), rerun).toBe(true);
+    }
+    expect(markup.includes("Show all 8 books"), rerun).toBe(true);
+  });
+});

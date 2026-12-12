@@ -1,5 +1,5 @@
 import { flushSync } from "react-dom";
-import { useEffect, useRef, useState } from "react";
+import { type MouseEvent, useEffect, useRef, useState } from "react";
 import {
   type Conversation,
   announcementFor,
@@ -123,12 +123,23 @@ function settledMotion(): ScrollBehavior {
     : "smooth";
 }
 
-export function useThreadFollow(growth: string, restart: string) {
+function placeKey(place: string): string {
+  return `thread-place:${place}`;
+}
+
+export function useThreadFollow(
+  growth: string,
+  restart: string,
+  place: string,
+) {
   const box = useRef<HTMLElement>(null);
   const end = useRef<HTMLDivElement>(null);
   const following = useRef(true);
   const lastTop = useRef(0);
+  const restored = useRef("");
+  const seen = useRef({ growth: "", restart: "" });
   const [away, setAway] = useState(false);
+  const [fresh, setFresh] = useState(false);
 
   function toEnd(behavior: ScrollBehavior) {
     const thread = box.current;
@@ -136,14 +147,39 @@ export function useThreadFollow(growth: string, restart: string) {
     thread.scrollTo({ top: thread.scrollHeight, behavior });
   }
 
+  function restoredPlace(thread: HTMLElement): boolean {
+    restored.current = place;
+    const saved = window.sessionStorage.getItem(placeKey(place));
+    if (saved === null || saved === "end") return false;
+    following.current = false;
+    thread.scrollTo({ top: Number(saved), behavior: "instant" });
+    lastTop.current = thread.scrollTop;
+    setAway(!threadFollow(thread));
+    return true;
+  }
+
   useEffect(() => {
+    const thread = box.current;
+    setFresh(false);
+    if (
+      thread !== null &&
+      restored.current !== place &&
+      restoredPlace(thread)
+    ) {
+      return;
+    }
     following.current = restart.length > 0;
     setAway(false);
     toEnd("instant");
   }, [restart]);
 
   useEffect(() => {
-    if (following.current && growth.length > 0) toEnd("instant");
+    const grew =
+      seen.current.restart === restart && seen.current.growth !== growth;
+    seen.current = { growth, restart };
+    if (growth.length === 0) return;
+    if (following.current) toEnd("instant");
+    else if (grew) setFresh(true);
   }, [growth, restart]);
 
   useEffect(() => {
@@ -166,15 +202,31 @@ export function useThreadFollow(growth: string, restart: string) {
       ? threadFollow(thread)
       : following.current || threadFollow(thread);
     setAway(!following.current);
+    if (following.current) setFresh(false);
+    window.sessionStorage.setItem(
+      placeKey(place),
+      following.current ? "end" : String(Math.round(thread.scrollTop)),
+    );
+  }
+
+  function onPress(event: MouseEvent) {
+    const target = event.target;
+    if (
+      target instanceof Element &&
+      target.closest("button, summary") !== null
+    ) {
+      following.current = false;
+    }
   }
 
   function jumpToEnd() {
     following.current = true;
     setAway(false);
+    setFresh(false);
     toEnd(settledMotion());
   }
 
-  return { box, end, onScroll, away, jumpToEnd };
+  return { box, end, onScroll, onPress, away, fresh, jumpToEnd };
 }
 
 export function focusSend(

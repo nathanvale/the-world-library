@@ -1,6 +1,7 @@
 .thread {
   position: relative;
   overflow-y: auto;
+  overscroll-behavior-y: contain;
   scroll-padding-block-end: 2em;
 }
 
@@ -163,13 +164,10 @@
   border-radius: 1.625em;
   background: var(--surface);
   box-shadow: inset 0 0 0 1px var(--hairline);
-  transition: box-shadow 220ms var(--ease);
 }
 
-.box:focus-within {
-  box-shadow:
-    inset 0 0 0 1px var(--hairline),
-    0 0 0 2px light-dark(rgb(0 102 218 / 0.35), rgb(99 168 248 / 0.45));
+.box textarea:focus-visible {
+  outline: none;
 }
 
 .box textarea {
@@ -244,6 +242,31 @@
   }
 }
 
+.jump-to-latest[data-fresh="true"] {
+  background: var(--link);
+  box-shadow: none;
+  color: light-dark(#fff, #000);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .jump-to-latest[data-fresh="true"] {
+    animation:
+      jump-arrive 160ms var(--ease) both,
+      jump-nudge 1.2s var(--ease) 160ms 3;
+  }
+}
+
+@keyframes jump-nudge {
+  0%,
+  60%,
+  100% {
+    translate: -50% 0;
+  }
+  30% {
+    translate: -50% 0.35em;
+  }
+}
+
 @keyframes jump-arrive {
   from {
     opacity: 0;
@@ -312,4 +335,64 @@
 
 .asked[data-sending="true"] {
   opacity: 0.7;
+}
+
+.work-link {
+  color: var(--link);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+.book:focus {
+  outline: none;
+}
+
+.book[data-called] {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .book[data-called] {
+    animation: book-called 1.6s var(--ease) both;
+  }
+}
+
+@keyframes book-called {
+  from {
+    outline-color: transparent;
+    outline-offset: 10px;
+  }
+  20% {
+    outline-color: var(--link);
+    outline-offset: 2px;
+  }
+  to {
+    outline-color: transparent;
+    outline-offset: 2px;
+  }
+}
+
+.more-books {
+  margin-block-start: 0.75em;
+}
+
+.show-books {
+  display: block;
+  min-block-size: var(--target);
+  margin: 0.5em auto 0;
+  padding: 0 1.25em;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.875em;
+  cursor: pointer;
+}
+
+.show-books:hover {
+  background: light-dark(#dcdcdc, #3e3e3e);
 }
