@@ -81,6 +81,14 @@
       "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
     },
     {
+      "word": "cover",
+      "reason": "The front picture of a book, shown as the thumbnail on a result card (book-cover.server.ts, coverRoute)"
+    },
+    {
+      "word": "covers",
+      "reason": "Plural of cover, for the /covers/$md5 route file"
+    },
+    {
       "word": "create",
       "reason": "Plain English factory verb"
     },
@@ -135,6 +143,10 @@
       "word": "fetch",
       "reason": "Web platform verb; the injected HTTP function seam for the engine client",
       "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
+    },
+    {
+      "word": "filter",
+      "reason": "The language and formats a search was narrowed to, shown as chips (BookFilter, parseBookFilter)"
     },
     {
       "word": "focus",
@@ -317,6 +329,10 @@
       "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
     },
     {
+      "word": "tint",
+      "reason": "The background colour of a drawn cover when no picture exists (coverTint)"
+    },
+    {
       "word": "to",
       "reason": "Forced by TanStack Router generated or required names (routeTree.gen.ts, getRouter, vite.config.ts default export)",
       "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
@@ -374,6 +390,14 @@
     {
       "word": "word",
       "reason": "Plain English noun for shared station configuration fields"
+    },
+    {
+      "word": "work",
+      "reason": "Library cataloguing term (FRBR): one book as a reader thinks of it, whatever editions exist (BookWork, book-work.ts)"
+    },
+    {
+      "word": "works",
+      "reason": "Plural of work (bookWorks)"
     }
   ]
 }

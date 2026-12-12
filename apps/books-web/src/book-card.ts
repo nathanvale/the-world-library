@@ -8,9 +8,15 @@ export type BookCard = {
   readonly sizeBytes: number | null;
 };
 
+export type BookFilter = {
+  readonly language: string | null;
+  readonly formats: readonly string[];
+};
+
 export type BookSearch = {
   readonly query: string;
   readonly total: number;
+  readonly filter: BookFilter;
   readonly books: readonly BookCard[];
 };
 
@@ -49,30 +55,69 @@ function parseBookCard(entry: unknown): BookCard | null {
   };
 }
 
-const readableFormats = new Set(["epub", "pdf"]);
+const householdFilter: BookFilter = {
+  language: "en",
+  formats: ["epub", "pdf"],
+};
 
-function readable(entry: unknown, card: BookCard): boolean {
-  if (!readableFormats.has(card.format?.toLowerCase() ?? "")) return false;
+export function parseBookFilter(input: unknown): BookFilter {
+  const language = isRecord(input) ? text(input.language) : null;
+  const extension = isRecord(input) ? text(input.extension) : null;
+  return {
+    language: language?.trim().toLowerCase() ?? null,
+    formats: (extension ?? "")
+      .split(",")
+      .map((format) => format.trim().toLowerCase())
+      .filter((format) => format.length > 0),
+  };
+}
+
+const languageWords: Readonly<Record<string, string>> = { en: "English" };
+
+export function filterWords(filter: BookFilter): string[] {
+  const language =
+    filter.language === null
+      ? "Every language"
+      : (languageWords[filter.language] ?? filter.language.toUpperCase());
+  const formats =
+    filter.formats.length === 0
+      ? ["Every format"]
+      : filter.formats.map((format) => format.toUpperCase());
+  return [language, ...formats];
+}
+
+function spoken(entry: unknown, language: string | null): boolean {
+  if (language === null) return true;
   const languages =
     isRecord(entry) && Array.isArray(entry.languages)
       ? entry.languages.filter((code) => typeof code === "string")
       : [];
   return (
     languages.length === 0 ||
-    languages.some((code) => code.toLowerCase().split("-")[0] === "en")
+    languages.some((code) => code.toLowerCase().split("-")[0] === language)
   );
 }
 
-export function parseBookSearch(content: unknown): BookSearch {
+function readable(entry: unknown, card: BookCard, filter: BookFilter) {
+  const format = card.format?.toLowerCase() ?? "";
+  const wanted = filter.formats.length === 0 || filter.formats.includes(format);
+  return wanted && spoken(entry, filter.language);
+}
+
+export function parseBookSearch(
+  content: unknown,
+  filter: BookFilter = householdFilter,
+): BookSearch {
   if (!isRecord(content) || !Array.isArray(content.results)) {
     throw new Error("search_catalog returned no results list");
   }
   return {
     query: text(content.query) ?? "",
     total: wholeNumber(content.total) ?? 0,
+    filter,
     books: content.results.flatMap((entry) => {
       const card = parseBookCard(entry);
-      return card !== null && readable(entry, card) ? [card] : [];
+      return card !== null && readable(entry, card, filter) ? [card] : [];
     }),
   };
 }

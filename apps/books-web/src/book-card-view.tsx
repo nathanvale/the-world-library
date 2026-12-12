@@ -8,9 +8,7 @@ import {
 export const bookTitleId = "book-title";
 
 function DownloadControl({ book }: { readonly book: BookCard }) {
-  if (book.md5 === null) {
-    return <p className="book-missing">No downloadable copy of this one.</p>;
-  }
+  if (book.md5 === null) return null;
   return (
     <a className="pill pill-primary" href={bookFileRoute(book, "save")}>
       Download<span className="sr-only"> {book.title}</span>
@@ -34,37 +32,6 @@ function CloseIcon() {
 function metaOf(book: BookCard): string {
   return [book.year ?? "Year unknown", readableSize(book.sizeBytes)].join(
     " · ",
-  );
-}
-
-export function BookCardView({
-  book,
-  onOpen,
-}: {
-  readonly book: BookCard;
-  readonly onOpen: (book: BookCard) => void;
-}) {
-  return (
-    <li className="book" data-book-id={book.id}>
-      <p className="book-meta">
-        <span className="format">{book.format ?? "File"}</span>
-        <span>{metaOf(book)}</span>
-      </p>
-      <h2 className="book-title">{book.title}</h2>
-      <p className="book-author">{book.author}</p>
-      <div className="book-actions">
-        <DownloadControl book={book} />
-        {isReadableBook(book) ? (
-          <button
-            type="button"
-            className="pill pill-quiet"
-            onClick={() => onOpen(book)}
-          >
-            Read here<span className="sr-only"> {book.title}</span>
-          </button>
-        ) : null}
-      </div>
-    </li>
   );
 }
 

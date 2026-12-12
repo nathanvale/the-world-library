@@ -1,0 +1,197 @@
+import { describe, expect, test } from "bun:test";
+import type { BookCard } from "../src/book-card";
+import {
+  bookWorks,
+  coverRoute,
+  coverTint,
+  coverTintCount,
+  readerName,
+} from "../src/book-work";
+
+const rerun = "rerun: bun test apps/books-web/tests/book-work.test.ts";
+
+function card(id: string, over: Partial<BookCard>): BookCard {
+  return {
+    id,
+    md5: id.padEnd(32, "0"),
+    title: "Breath",
+    author: "Tim Winton",
+    year: "2008",
+    format: "epub",
+    sizeBytes: 1000,
+    ...over,
+  };
+}
+
+function shape(books: readonly BookCard[]) {
+  return bookWorks(books).map((work) => ({
+    title: work.title,
+    author: work.author,
+    editions: work.editions.map((edition) => edition.id),
+  }));
+}
+
+describe("a name reads the way a person would say it", () => {
+  test("surname first becomes first name first", () => {
+    expect(readerName("Winton, Tim"), rerun).toBe("Tim Winton");
+  });
+
+  test("a bracketed repeat is dropped", () => {
+    expect(readerName("Tim Winton [Winton, Tim]"), rerun).toBe("Tim Winton");
+  });
+
+  test("shouting becomes title case", () => {
+    expect(readerName("WINTON, TIM"), rerun).toBe("Tim Winton");
+  });
+
+  test("several authors each read first name first", () => {
+    expect(readerName("Gaiman, Neil; Pratchett, Terry"), rerun).toBe(
+      "Neil Gaiman, Terry Pratchett",
+    );
+  });
+
+  test("a name already in order is left alone", () => {
+    expect(readerName("Ursula K. Le Guin"), rerun).toBe("Ursula K. Le Guin");
+  });
+});
+
+describe("editions of one book become one work", () => {
+  test("the same title under differently written names is one work", () => {
+    const books = [
+      card("a", { author: "Winton, Tim" }),
+      card("b", { author: "Tim Winton [Winton, Tim]" }),
+      card("c", { author: "WINTON TIM", title: "BREATH (A-FORMAT)" }),
+    ];
+    expect(shape(books), rerun).toEqual([
+      { title: "Breath", author: "Tim Winton", editions: ["a", "b", "c"] },
+    ]);
+  });
+
+  test("a leading The does not split a work", () => {
+    const books = [
+      card("a", { title: "The Riders" }),
+      card("b", { title: "The Riders" }),
+      card("c", { title: "Riders" }),
+    ];
+    expect(shape(books), rerun).toEqual([
+      { title: "The Riders", author: "Tim Winton", editions: ["a", "b", "c"] },
+    ]);
+  });
+
+  test("a different title by the same author stays a separate work", () => {
+    const books = [
+      card("a", {}),
+      card("b", { title: "Cloudstreet" }),
+      card("c", { title: "Cloudstreet: The Screenplay" }),
+    ];
+    expect(
+      shape(books).map((work) => work.title),
+      rerun,
+    ).toEqual(["Breath", "Cloudstreet", "Cloudstreet: The Screenplay"]);
+  });
+
+  test("the same title by another author stays a separate work", () => {
+    const books = [card("a", {}), card("b", { author: "James Nestor" })];
+    expect(
+      shape(books).map((work) => work.author),
+      rerun,
+    ).toEqual(["Tim Winton", "James Nestor"]);
+  });
+
+  test("a record with title and author swapped joins the right work", () => {
+    const books = [
+      card("a", {}),
+      card("b", {}),
+      card("c", { title: "Tim Winton", author: "Breath" }),
+    ];
+    expect(shape(books), rerun).toEqual([
+      { title: "Breath", author: "Tim Winton", editions: ["a", "b", "c"] },
+    ]);
+  });
+
+  test("works keep the order the catalogue ranked them in", () => {
+    const books = [
+      card("a", { title: "Dirt Music" }),
+      card("b", {}),
+      card("c", { title: "Dirt Music" }),
+    ];
+    expect(
+      shape(books).map((work) => work.title),
+      rerun,
+    ).toEqual(["Dirt Music", "Breath"]);
+  });
+});
+
+describe("the recommended edition comes first", () => {
+  test("EPUB comes before PDF, and PDF before anything else", () => {
+    const books = [
+      card("mobi", { format: "mobi" }),
+      card("pdf", { format: "pdf" }),
+      card("epub", { format: "epub" }),
+    ];
+    expect(shape(books)[0]?.editions, rerun).toEqual(["epub", "pdf", "mobi"]);
+  });
+
+  test("a copy that cannot be downloaded goes last", () => {
+    const books = [card("gone", { md5: null }), card("pdf", { format: "pdf" })];
+    expect(shape(books)[0]?.editions, rerun).toEqual(["pdf", "gone"]);
+  });
+
+  test("within a format the newest comes first, unknown years last", () => {
+    const books = [
+      card("old", { year: "2008" }),
+      card("unknown", { year: null }),
+      card("new", { year: "2013" }),
+    ];
+    expect(shape(books)[0]?.editions, rerun).toEqual(["new", "old", "unknown"]);
+  });
+
+  test("the same format and year puts the larger file first", () => {
+    const books = [
+      card("small", { sizeBytes: 100 }),
+      card("large", { sizeBytes: 900 }),
+    ];
+    expect(shape(books)[0]?.editions, rerun).toEqual(["large", "small"]);
+  });
+});
+
+describe("every work has a cover", () => {
+  test("a work asks for one cover, offering up to four editions", () => {
+    const md5s = ["a", "b", "c", "d", "e"].map((id) => id.repeat(32));
+    const [work] = bookWorks(
+      md5s.map((md5, index) => card(md5, { md5, year: String(2020 - index) })),
+    );
+    const [lone] = bookWorks([card("solo", { md5: "f".repeat(32) })]);
+    expect(
+      [work, lone].map((each) =>
+        each === undefined ? "none" : coverRoute(each),
+      ),
+      rerun,
+    ).toEqual([
+      `/covers/${md5s[0] ?? ""}?also=${md5s.slice(1, 4).join(",")}`,
+      `/covers/${"f".repeat(32)}`,
+    ]);
+  });
+
+  test("a work with no downloadable edition asks for no cover", () => {
+    const [work] = bookWorks([card("a", { md5: null })]);
+    expect(work === undefined ? "none" : coverRoute(work), rerun).toBeNull();
+  });
+
+  test("the drawn cover keeps one tint per work, from the tints there are", () => {
+    const [first] = bookWorks([card("a", {})]);
+    const [again] = bookWorks([card("z", { author: "Winton, Tim" })]);
+    const [other] = bookWorks([card("b", { title: "Cloudstreet" })]);
+    const tints = [first, again, other].map((work) =>
+      work === undefined ? -1 : coverTint(work),
+    );
+    expect(
+      {
+        same: tints[0] === tints[1],
+        differs: tints[0] !== tints[2],
+        known: tints.every((tint) => tint >= 0 && tint < coverTintCount),
+      },
+      rerun,
+    ).toEqual({ same: true, differs: true, known: true });
+  });
+});

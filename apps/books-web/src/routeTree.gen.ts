@@ -5,6 +5,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as BooksMd5RouteImport } from './routes/books.$md5'
+import { Route as CoversMd5RouteImport } from './routes/covers.$md5'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -16,31 +17,40 @@ const BooksMd5Route = BooksMd5RouteImport.update({
   path: '/books/$md5',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CoversMd5Route = CoversMd5RouteImport.update({
+  id: '/covers/$md5',
+  path: '/covers/$md5',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/books/$md5': typeof BooksMd5Route
+  '/covers/$md5': typeof CoversMd5Route
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/books/$md5': typeof BooksMd5Route
+  '/covers/$md5': typeof CoversMd5Route
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/books/$md5': typeof BooksMd5Route
+  '/covers/$md5': typeof CoversMd5Route
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/books/$md5'
+  fullPaths: '/' | '/books/$md5' | '/covers/$md5'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/books/$md5'
-  id: '__root__' | '/' | '/books/$md5'
+  to: '/' | '/books/$md5' | '/covers/$md5'
+  id: '__root__' | '/' | '/books/$md5' | '/covers/$md5'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   BooksMd5Route: typeof BooksMd5Route
+  CoversMd5Route: typeof CoversMd5Route
 }
 
 declare module '@tanstack/react-router' {
@@ -59,12 +69,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BooksMd5RouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/covers/$md5': {
+      id: '/covers/$md5'
+      path: '/covers/$md5'
+      fullPath: '/covers/$md5'
+      preLoaderRoute: typeof CoversMd5RouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   BooksMd5Route: BooksMd5Route,
+  CoversMd5Route: CoversMd5Route,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

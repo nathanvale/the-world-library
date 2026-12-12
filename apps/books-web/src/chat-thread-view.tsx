@@ -1,6 +1,6 @@
 import { type FormEvent, type KeyboardEvent, useEffect, useRef } from "react";
 import { type BookCard, fileLinkRoute } from "./book-card";
-import { BookCardView } from "./book-card-view";
+import { BookSearchView } from "./book-work-view";
 import {
   type ChatMessage,
   type Conversation,
@@ -83,10 +83,16 @@ function Notice({ text }: { readonly text: string }) {
 
 function ThreadMessage({
   message,
+  latest,
+  busy,
   onOpen,
+  onAsk,
 }: {
   readonly message: ChatMessage;
+  readonly latest: boolean;
+  readonly busy: boolean;
   readonly onOpen: (book: BookCard) => void;
+  readonly onAsk: (text: string) => void;
 }) {
   if (message.kind === "asked") {
     return (
@@ -114,20 +120,14 @@ function ThreadMessage({
   if (message.kind === "problem") {
     return <Notice text={readerFailure(message.text)} />;
   }
-  const { search } = message;
   return (
-    <div className="results">
-      <p className="results-summary">
-        {search.total === 0
-          ? `No books found for “${search.query}”. Try a shorter title or just the author’s surname.`
-          : `Found ${search.total.toLocaleString("en-AU")} matches. Here are the first ${String(search.books.length)}.`}
-      </p>
-      <ul className="books">
-        {search.books.map((book) => (
-          <BookCardView key={book.id} book={book} onOpen={onOpen} />
-        ))}
-      </ul>
-    </div>
+    <BookSearchView
+      search={message.search}
+      latest={latest}
+      busy={busy}
+      onOpen={onOpen}
+      onAsk={onAsk}
+    />
   );
 }
 
@@ -218,6 +218,9 @@ export function ChatThreadView(props: ThreadProps) {
   const end = useRef<HTMLDivElement>(null);
   const count = conversation.messages.length;
   const working = props.busy || conversation.state === "working";
+  const latestSearch = conversation.messages.findLast(
+    (message) => message.kind === "books",
+  )?.id;
 
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" });
@@ -255,7 +258,10 @@ export function ChatThreadView(props: ThreadProps) {
             <ThreadMessage
               key={message.id}
               message={message}
+              latest={message.id === latestSearch}
+              busy={working}
               onOpen={props.onOpen}
+              onAsk={props.onAsk}
             />
           ))}
           {working ? (

@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import type { BookCard } from "../src/book-card";
-import { BookCardView, BookView } from "../src/book-card-view";
+import { BookView } from "../src/book-card-view";
+import { bookWorks } from "../src/book-work";
+import { BookSearchView, BookWorkView } from "../src/book-work-view";
 import {
   type Conversation,
   newConversation,
@@ -39,6 +41,7 @@ function talkedConversation(): Conversation {
         search: {
           query: "tim winton",
           total: 2,
+          filter: { language: "en", formats: ["epub", "pdf"] },
           books: [pdfBook(), epubBook()],
         },
       },
@@ -90,13 +93,42 @@ describe("books-web views pass every axe rule that applies to a fragment", () =>
     expect(found, rerun).toEqual([]);
   });
 
-  test("a book card list item", async () => {
-    const found = await viewFailures(
-      <ul>
-        <BookCardView book={pdfBook()} onOpen={() => undefined} />
-      </ul>,
-    );
+  test("a work with a cover and other editions folded away", async () => {
+    const [work] = bookWorks([
+      pdfBook(),
+      { ...pdfBook(), id: "md5:cc", format: "epub", year: "2001" },
+      { ...pdfBook(), id: "md5:dd", md5: null },
+    ]);
+    const found =
+      work === undefined
+        ? ["no work"]
+        : await viewFailures(
+            <ul>
+              <BookWorkView work={work} onOpen={() => undefined} />
+            </ul>,
+          );
     expect(found, rerun).toEqual([]);
+  });
+
+  test("results with filter chips, with books and with none", async () => {
+    const search = {
+      query: "tim winton",
+      total: 2,
+      filter: { language: "en", formats: ["epub", "pdf"] },
+      books: [pdfBook(), epubBook()],
+    };
+    const view = (books: readonly BookCard[]) => (
+      <BookSearchView
+        search={{ ...search, books }}
+        latest={true}
+        busy={false}
+        onOpen={() => undefined}
+        onAsk={() => undefined}
+      />
+    );
+    const found = await viewFailures(view(search.books));
+    const none = await viewFailures(view([]));
+    expect({ found, none }, rerun).toEqual({ found: [], none: [] });
   });
 
   test("the chat list as a sidebar and as a modal drawer", async () => {

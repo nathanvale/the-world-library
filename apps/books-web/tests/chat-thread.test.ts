@@ -15,12 +15,22 @@ const asked: ChatMessage = { kind: "asked", id: "a", text: "breath" };
 const found: ChatMessage = {
   kind: "books",
   id: "b",
-  search: { query: "breath", total: 1234, books: [] },
+  search: {
+    query: "breath",
+    total: 1234,
+    filter: { language: "en", formats: ["epub", "pdf"] },
+    books: [],
+  },
 };
 const none: ChatMessage = {
   kind: "books",
   id: "c",
-  search: { query: "zzz", total: 0, books: [] },
+  search: {
+    query: "zzz",
+    total: 0,
+    filter: { language: "en", formats: ["epub", "pdf"] },
+    books: [],
+  },
 };
 const said: ChatMessage = {
   kind: "said",

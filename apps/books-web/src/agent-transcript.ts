@@ -1,4 +1,10 @@
-import { isRecord, parseBookFileLink, parseBookSearch } from "./book-card";
+import {
+  type BookFilter,
+  isRecord,
+  parseBookFileLink,
+  parseBookFilter,
+  parseBookSearch,
+} from "./book-card";
 import type { ChatMessage } from "./chat-thread";
 
 const readerPrefix = "Reader: ";
@@ -49,14 +55,18 @@ function readerText(entry: Readonly<Record<string, unknown>>): string | null {
   return null;
 }
 
+type ToolCall = { readonly name: string; readonly filter: BookFilter };
+
 function toolMessage(
-  name: string,
+  call: ToolCall,
   payload: unknown,
   id: string,
 ): ChatMessage | null {
+  const { name } = call;
   try {
     if (name === searchTool) {
-      return { kind: "books", id, search: parseBookSearch(payload) };
+      const search = parseBookSearch(payload, call.filter);
+      return { kind: "books", id, search };
     }
     if (name === downloadTool) {
       return { kind: "file", id, link: parseBookFileLink(payload) };
@@ -68,7 +78,7 @@ function toolMessage(
 }
 
 type TranscriptEntry = Readonly<Record<string, unknown>>;
-type ToolNames = Map<string, string>;
+type ToolNames = Map<string, ToolCall>;
 
 function parseEntry(line: string): TranscriptEntry | null {
   let entry: unknown;
@@ -92,9 +102,9 @@ function readerMessages(
   if (asked !== null) messages.push({ kind: "asked", id, text: asked });
   for (const block of blocksOf(entry)) {
     if (!isRecord(block) || block.type !== "tool_result") continue;
-    const name = toolNames.get(String(block.tool_use_id));
-    if (name === undefined) continue;
-    const shown = toolMessage(name, toolPayload(entry, block), `${id}-tool`);
+    const call = toolNames.get(String(block.tool_use_id));
+    if (call === undefined) continue;
+    const shown = toolMessage(call, toolPayload(entry, block), `${id}-tool`);
     if (shown !== null) messages.push(shown);
   }
   return messages;
@@ -117,7 +127,10 @@ function librarianMessages(
       block.type === "tool_use" &&
       typeof block.name === "string"
     ) {
-      toolNames.set(String(block.id), block.name);
+      toolNames.set(String(block.id), {
+        name: block.name,
+        filter: parseBookFilter(block.input),
+      });
     }
     const text = saidText(block);
     if (text)
