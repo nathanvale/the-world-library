@@ -161,7 +161,7 @@ export function fetchWords(
     return { label: "Try again", busy: false, note: state.message };
   }
   return {
-    label: state.kind === "done" && state.saved ? "Downloaded" : plain,
+    label: state.kind === "done" && state.saved ? "Borrowed" : plain,
     busy: false,
     note: "",
   };

@@ -106,4 +106,36 @@ _Avoid_: Temp URL, presigned blob
 The pair of structured lines the MCP Server writes for each tool call: one when the call starts and one when it finishes, carrying the tool name, duration, outcome and cause code. It never carries tool arguments, results, keys or Signed Download Links, so a hung call shows as a start line with no finish. See also **MCP Server**, **Signed Download Link**.
 _Avoid_: Access log, audit trail
 
+**Household File**:
+The private file on the server host that lists who may use Bestie Books: each Reader's id, name and sign-in email, with the Cloudflare Access team domain and application audience. It stays out of the repository. See also **Access Assertion**, **Reader Card**.
+_Avoid_: Roster
+
+**Access Assertion**:
+The signed JSON Web Token (JWT) Cloudflare Access sends with every signed-in request (the `Cf-Access-Jwt-Assertion` header). books-web checks its signature, audience, issuer and expiry before trusting the email it names. See also **Household File**.
+_Avoid_: Login cookie
+
+**Reader Card**:
+The book-only facts a Reader keeps about their reading: books and authors they loved, how they like a book to feel (its **Appeal**), what they would rather avoid, and EPUB or PDF. The Reader can see, change and discard it, and nothing else about them is stored. See also **Shelf**, **Appeal**.
+_Avoid_: Profile, dossier
+
+**Appeal**:
+Why a reader enjoys a book (its pace, tone, characters or setting) rather than its subject, as readers' advisory librarians use the word.
+_Avoid_: Genre, mood
+
+**Shelf**:
+The books one Reader saved or opened in Bestie Books, newest first. The librarian reads its recent titles to choose read-alikes. See also **Reader Card**.
+_Avoid_: Bookcase
+
+**Work**:
+One book as Bestie Books shows it: the Catalog Records that share a title and author, gathered onto one card whatever their format or year. See also **Edition**, **Enrichment**.
+_Avoid_: Listing, book group
+
+**Edition**:
+One Catalog Record within a Work: a single file in one format, from one year and publisher. See also **Work**, **Catalog Record**.
+_Avoid_: Copy, printing
+
+**Enrichment**:
+Facts about a Work that the search summary leaves out, such as its description and its Open Library rating, gathered after the results show. It belongs to the Work, never to one Edition. See also **Work**, **Catalog Record**.
+_Avoid_: Metadata, details, extras
+
 ## Words that need a qualifier

@@ -1,6 +1,7 @@
 import type { Ref } from "react";
 import type { BookCard } from "./book-card";
 import type { Conversation } from "./chat-thread";
+import type { ShelfBook } from "./reader-card";
 
 export const chatDrawerId = "chat-drawer";
 
@@ -16,6 +17,8 @@ type ConversationProps = {
   readonly onNew: () => void;
   readonly onChoose: (conversation: Conversation) => void;
   readonly onOpenBook: (book: BookCard) => void;
+  readonly shelf: readonly ShelfBook[];
+  readonly onCard: () => void;
 };
 
 function NewChatIcon() {
@@ -58,6 +61,33 @@ function ChatListSkeleton() {
   );
 }
 
+function shelfLink(book: ShelfBook): string {
+  const name = encodeURIComponent(book.name);
+  const read = book.format === "pdf" ? "&as=read" : "";
+  return `/books/${book.md5}?name=${name}${read}`;
+}
+
+function ShelfList(props: { readonly shelf: readonly ShelfBook[] }) {
+  if (props.shelf.length === 0) return null;
+  return (
+    <>
+      <h2 className="side-label" id="shelf-label">
+        Saved books
+      </h2>
+      <ul className="side-list" aria-labelledby="shelf-label">
+        {props.shelf.map((book) => (
+          <li key={book.md5}>
+            <a className="side-row" href={shelfLink(book)}>
+              {book.title}
+              <span className="side-row-soft">{book.format.toUpperCase()}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 export function ConversationView(props: ConversationProps) {
   return (
     <div
@@ -82,6 +112,9 @@ export function ConversationView(props: ConversationProps) {
             <NewChatIcon />
           </button>
         </div>
+        <button type="button" className="side-row" onClick={props.onCard}>
+          What Bestie Books knows about me
+        </button>
         <h2 className="side-label" id="chats-label">
           Chats
         </h2>
@@ -123,6 +156,7 @@ export function ConversationView(props: ConversationProps) {
             </ul>
           </>
         ) : null}
+        <ShelfList shelf={props.shelf} />
         {props.books.length === 0 ? (
           <p className="side-note">No books found in this chat yet</p>
         ) : null}

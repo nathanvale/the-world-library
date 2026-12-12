@@ -49,6 +49,7 @@ export function DownloadControl(props: {
   readonly route: string;
   readonly plain: string;
   readonly named: string;
+  readonly emphasis?: "primary" | "quiet";
 }) {
   const { md5, route } = props;
   const { state, fetches } = useBookFetch(md5);
@@ -57,7 +58,7 @@ export function DownloadControl(props: {
   return (
     <>
       <a
-        className="pill pill-primary fetch"
+        className={`pill pill-${props.emphasis ?? "primary"} fetch`}
         href={route}
         data-state={state.kind}
         data-saved={state.kind === "done" && state.saved}
@@ -121,8 +122,8 @@ function BookReader({ book }: { readonly book: BookCard }) {
     return (
       <p className="pane-empty">
         {book.format === "epub"
-          ? "EPUB books open in Apple Books. Tap Download, then choose Books."
-          : "This format cannot be read here. Download it instead."}
+          ? "EPUB books open in Apple Books. Tap Borrow, then choose Books."
+          : "This format cannot be read here. Borrow it instead."}
       </p>
     );
   }
@@ -215,12 +216,14 @@ export function BookView({
           </p>
         </div>
         {book.md5 === null ? null : (
-          <DownloadControl
-            md5={book.md5}
-            route={bookFileRoute(book, "save")}
-            plain="Download"
-            named={book.title}
-          />
+          <div className="pane-actions">
+            <DownloadControl
+              md5={book.md5}
+              route={bookFileRoute(book, "save")}
+              plain="Borrow"
+              named={book.title}
+            />
+          </div>
         )}
         <button
           type="button"

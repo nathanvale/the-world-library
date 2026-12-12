@@ -28,7 +28,7 @@
 }
 
 .skeleton[aria-busy="true"] .asked {
-  border-radius: 1.4em;
+  border-radius: 1.375em;
 }
 
 .skeleton[aria-busy="true"] li:nth-child(1) {

@@ -27,6 +27,11 @@ export function isRecord(value: unknown): value is UnknownRecord {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+export function catalogRecord(reply: unknown): UnknownRecord {
+  if (!isRecord(reply)) return {};
+  return isRecord(reply.record) ? reply.record : reply;
+}
+
 function text(value: unknown): string | null {
   return typeof value === "string" && value.length > 0 ? value : null;
 }
@@ -51,6 +56,14 @@ function parseBookCard(entry: unknown): BookCard | null {
       ? entry.languages.filter((code) => typeof code === "string")
       : [],
   };
+}
+
+export function isBookMd5(text: string): boolean {
+  return /^[0-9a-f]{32}$/.test(text);
+}
+
+export function parseBookRecord(reply: unknown): BookCard | null {
+  return parseBookCard(catalogRecord(reply));
 }
 
 export function parseBookSearch(content: unknown): BookSearch {

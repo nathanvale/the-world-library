@@ -1,5 +1,11 @@
 import { flushSync } from "react-dom";
-import { useEffect, useRef, useState } from "react";
+import {
+  type MouseEvent,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   type Conversation,
   announcementFor,
@@ -117,26 +123,150 @@ export function threadFollow(box: {
   return box.scrollHeight - box.scrollTop - box.clientHeight <= followSlack;
 }
 
-export function useThreadFollow(growth: string, restart: string) {
+function settledMotion(): ScrollBehavior {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ? "instant"
+    : "smooth";
+}
+
+const longestSettle = 600;
+
+function placeKey(place: string): string {
+  return `thread-place:${place}`;
+}
+
+export function useThreadFollow(
+  growth: string,
+  restart: string,
+  place: string,
+) {
   const box = useRef<HTMLElement>(null);
   const end = useRef<HTMLDivElement>(null);
   const following = useRef(true);
+  const lastTop = useRef(0);
+  const restored = useRef("");
+  const seen = useRef({ growth: "", restart: "" });
+  const [away, setAway] = useState(false);
+  const [fresh, setFresh] = useState(false);
 
-  useEffect(() => {
+  function toEnd(behavior: ScrollBehavior) {
+    const thread = box.current;
+    if (thread === null) return;
+    thread.scrollTo({ top: thread.scrollHeight, behavior });
+  }
+
+  function restoredPlace(thread: HTMLElement): boolean {
+    const saved = window.sessionStorage.getItem(placeKey(place));
+    if (saved === null || saved === "end") {
+      restored.current = place;
+      return false;
+    }
+    const top = Number(saved);
+    if (thread.scrollHeight - thread.clientHeight < top) return false;
+    restored.current = place;
+    delete thread.dataset.settling;
+    thread.scrollTo({ top, behavior: "instant" });
+    lastTop.current = thread.scrollTop;
+    following.current =
+      thread.scrollHeight - thread.scrollTop - thread.clientHeight <= 1;
+    setAway(!threadFollow(thread));
+    return true;
+  }
+
+  useLayoutEffect(() => {
+    const thread = box.current;
+    setFresh(false);
+    if (thread !== null && restored.current !== place) {
+      if (restoredPlace(thread)) return;
+      if (restored.current !== place) {
+        thread.dataset.settling = "true";
+        const giveUp = window.setTimeout(() => {
+          if (restored.current === place) return;
+          restored.current = place;
+          delete thread.dataset.settling;
+          following.current = false;
+          thread.scrollTo({
+            top: Number(window.sessionStorage.getItem(placeKey(place))),
+            behavior: "instant",
+          });
+          lastTop.current = thread.scrollTop;
+        }, longestSettle);
+        return () => {
+          window.clearTimeout(giveUp);
+          delete thread.dataset.settling;
+        };
+      }
+    }
     following.current = restart.length > 0;
+    setAway(false);
+    toEnd("instant");
   }, [restart]);
 
   useEffect(() => {
-    if (following.current && growth.length > 0) {
-      end.current?.scrollIntoView({ block: "end" });
-    }
+    const grew =
+      seen.current.restart === restart && seen.current.growth !== growth;
+    seen.current = { growth, restart };
+    if (growth.length === 0) return;
+    if (following.current) toEnd("instant");
+    else if (grew) setFresh(true);
   }, [growth, restart]);
 
+  useEffect(() => {
+    const content = end.current?.parentElement;
+    if (content === null || content === undefined) return;
+    const watch = new ResizeObserver(() => {
+      const thread = box.current;
+      if (
+        thread !== null &&
+        restored.current !== place &&
+        restoredPlace(thread)
+      ) {
+        return;
+      }
+      if (following.current) toEnd("instant");
+      else if (box.current !== null) setAway(!threadFollow(box.current));
+    });
+    watch.observe(content);
+    return () => watch.disconnect();
+  }, [restart]);
+
   function onScroll() {
-    if (box.current !== null) following.current = threadFollow(box.current);
+    const thread = box.current;
+    if (thread === null) return;
+    const movedUp = thread.scrollTop < lastTop.current - 1;
+    const movedDown = thread.scrollTop > lastTop.current + 1;
+    lastTop.current = thread.scrollTop;
+    if (movedUp) following.current = threadFollow(thread);
+    else if (movedDown) {
+      following.current = following.current || threadFollow(thread);
+    }
+    setAway(!following.current);
+    if (following.current) setFresh(false);
+    if (restored.current !== place) return;
+    window.sessionStorage.setItem(
+      placeKey(place),
+      String(Math.round(thread.scrollTop)),
+    );
   }
 
-  return { box, end, onScroll };
+  function onPress(event: MouseEvent) {
+    const target = event.target;
+    if (
+      target instanceof Element &&
+      target.closest("button, summary") !== null
+    ) {
+      following.current = false;
+    }
+  }
+
+  function jumpToEnd() {
+    following.current = true;
+    setAway(false);
+    setFresh(false);
+    toEnd(settledMotion());
+  }
+
+  return { box, end, onScroll, onPress, away, fresh, jumpToEnd };
 }
 
 export function focusSend(

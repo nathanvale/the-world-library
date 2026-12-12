@@ -1,4 +1,5 @@
 import type { BookCard } from "./book-card";
+import { bookWorks } from "./book-work";
 
 export type BookFilter = {
   readonly formats: readonly string[];
@@ -143,8 +144,8 @@ function chipOf(
     kind === "format"
       ? { formats: formatsIn(books), languages: filter.languages }
       : { formats: filter.formats, languages: languagesIn(books) };
-  const count = filterBooks(books, others).filter((book) =>
-    holds(book, kind, value),
+  const count = bookWorks(
+    filterBooks(books, others).filter((book) => holds(book, kind, value)),
   ).length;
   const after = filterBooks(books, toggledFilter(filter, kind, value));
   return {
@@ -182,9 +183,6 @@ export function filterAnnouncement(count: number, filter: BookFilter): string {
   const languages = either(
     filter.languages.map((each) => labelOf("language", each)),
   );
-  const shown = `Showing ${String(count)} ${formats} ${noun}`.replace(
-    /\s+/g,
-    " ",
-  );
+  const shown = `${String(count)} ${formats} ${noun}`.replace(/\s+/g, " ");
   return languages.length === 0 ? `${shown}.` : `${shown} in ${languages}.`;
 }

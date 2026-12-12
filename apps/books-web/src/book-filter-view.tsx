@@ -59,15 +59,99 @@ export function threadFilter(
   };
 }
 
+type CardName = { readonly title: string; readonly author: string };
+
+function cardName(card: Element): CardName {
+  return {
+    title: card.querySelector(".book-title")?.textContent ?? "",
+    author: card.querySelector(".book-author")?.textContent ?? "",
+  };
+}
+
+function shownCards(thread: HTMLElement): HTMLElement[] {
+  return [...thread.querySelectorAll<HTMLElement>(".book")].filter((card) =>
+    card.checkVisibility(),
+  );
+}
+
+function sameCard(
+  cards: readonly HTMLElement[],
+  name: CardName,
+): HTMLElement | undefined {
+  const titled = cards.filter((card) => cardName(card).title === name.title);
+  return (
+    titled.find((card) => cardName(card).author === name.author) ?? titled[0]
+  );
+}
+
+function readingPlace(): () => void {
+  const thread = document.querySelector<HTMLElement>(".thread");
+  if (thread === null) return () => undefined;
+  const pinned =
+    thread.scrollHeight - thread.scrollTop - thread.clientHeight <= 1;
+  const edge = thread.getBoundingClientRect().top;
+  const cards = shownCards(thread);
+  const first = cards.findIndex(
+    (card) => card.getBoundingClientRect().bottom > edge,
+  );
+  const watched = (first < 0 ? [] : cards.slice(first)).map((card) => ({
+    name: cardName(card),
+    top: card.getBoundingClientRect().top,
+  }));
+  return () => {
+    if (pinned) {
+      thread.scrollTo({ top: thread.scrollHeight, behavior: "instant" });
+      return;
+    }
+    const after = shownCards(thread);
+    for (const { name, top } of watched) {
+      const card = sameCard(after, name);
+      if (card === undefined) continue;
+      holdCard(thread, card, top);
+      return;
+    }
+  };
+}
+
+const settleWindow = 1500;
+
+function holdCard(thread: HTMLElement, card: HTMLElement, top: number): void {
+  const align = () => {
+    const off = card.getBoundingClientRect().top - top;
+    if (Math.abs(off) >= 1) {
+      thread.scrollTo({ top: thread.scrollTop + off, behavior: "instant" });
+    }
+  };
+  align();
+  const content = thread.firstElementChild;
+  if (content === null) return;
+  const watch = new ResizeObserver(align);
+  const release = () => {
+    watch.disconnect();
+    window.clearTimeout(timer);
+    for (const kind of ["wheel", "touchstart", "keydown"]) {
+      thread.removeEventListener(kind, release);
+    }
+  };
+  const timer = window.setTimeout(release, settleWindow);
+  for (const kind of ["wheel", "touchstart", "keydown"]) {
+    thread.addEventListener(kind, release, { passive: true });
+  }
+  watch.observe(content);
+}
+
 function withMotion(change: () => void): void {
   const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const keepPlace = readingPlace();
+  const settle = () => {
+    flushSync(change);
+    keepPlace();
+  };
   if (still || !("startViewTransition" in document)) {
-    change();
+    settle();
     return;
   }
-  document.startViewTransition(() => {
-    flushSync(change);
-  });
+  document.startViewTransition(settle);
 }
 
 export function useBookFilter(messages: readonly ChatMessage[]) {
@@ -111,7 +195,7 @@ export function FilterChips(props: {
           <span className="filter-count">
             <span className="sr-only">, </span>
             {chip.count}
-            <span className="sr-only"> files</span>
+            <span className="sr-only"> books</span>
           </span>
         </button>
       ))}

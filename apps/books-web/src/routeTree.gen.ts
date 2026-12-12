@@ -4,12 +4,19 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ReaderNoteRouteImport } from './routes/reader-note'
 import { Route as BooksMd5RouteImport } from './routes/books.$md5'
 import { Route as CoversMd5RouteImport } from './routes/covers.$md5'
+import { Route as WorksMd5RouteImport } from './routes/works.$md5'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReaderNoteRoute = ReaderNoteRouteImport.update({
+  id: '/reader-note',
+  path: '/reader-note',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BooksMd5Route = BooksMd5RouteImport.update({
@@ -22,35 +29,55 @@ const CoversMd5Route = CoversMd5RouteImport.update({
   path: '/covers/$md5',
   getParentRoute: () => rootRouteImport,
 } as any)
+const WorksMd5Route = WorksMd5RouteImport.update({
+  id: '/works/$md5',
+  path: '/works/$md5',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/reader-note': typeof ReaderNoteRoute
   '/books/$md5': typeof BooksMd5Route
   '/covers/$md5': typeof CoversMd5Route
+  '/works/$md5': typeof WorksMd5Route
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/reader-note': typeof ReaderNoteRoute
   '/books/$md5': typeof BooksMd5Route
   '/covers/$md5': typeof CoversMd5Route
+  '/works/$md5': typeof WorksMd5Route
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/reader-note': typeof ReaderNoteRoute
   '/books/$md5': typeof BooksMd5Route
   '/covers/$md5': typeof CoversMd5Route
+  '/works/$md5': typeof WorksMd5Route
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/books/$md5' | '/covers/$md5'
+  fullPaths:
+    '/' | '/reader-note' | '/books/$md5' | '/covers/$md5' | '/works/$md5'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/books/$md5' | '/covers/$md5'
-  id: '__root__' | '/' | '/books/$md5' | '/covers/$md5'
+  to: '/' | '/reader-note' | '/books/$md5' | '/covers/$md5' | '/works/$md5'
+  id:
+    | '__root__'
+    | '/'
+    | '/reader-note'
+    | '/books/$md5'
+    | '/covers/$md5'
+    | '/works/$md5'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ReaderNoteRoute: typeof ReaderNoteRoute
   BooksMd5Route: typeof BooksMd5Route
   CoversMd5Route: typeof CoversMd5Route
+  WorksMd5Route: typeof WorksMd5Route
 }
 
 declare module '@tanstack/react-router' {
@@ -60,6 +87,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reader-note': {
+      id: '/reader-note'
+      path: '/reader-note'
+      fullPath: '/reader-note'
+      preLoaderRoute: typeof ReaderNoteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/books/$md5': {
@@ -76,13 +110,22 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CoversMd5RouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/works/$md5': {
+      id: '/works/$md5'
+      path: '/works/$md5'
+      fullPath: '/works/$md5'
+      preLoaderRoute: typeof WorksMd5RouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ReaderNoteRoute: ReaderNoteRoute,
   BooksMd5Route: BooksMd5Route,
   CoversMd5Route: CoversMd5Route,
+  WorksMd5Route: WorksMd5Route,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

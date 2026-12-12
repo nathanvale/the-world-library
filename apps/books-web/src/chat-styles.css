@@ -6,6 +6,7 @@
   padding: 0.5em 0.5em max(0.75em, env(safe-area-inset-bottom, 0px));
   background: light-dark(#f9f9f9, #0b0b0b);
   overflow-y: auto;
+  overscroll-behavior-y: contain;
 }
 
 .side-nav {
@@ -70,7 +71,7 @@
   border-radius: 0.6em;
   background: transparent;
   color: var(--ink);
-  font: 400 0.9em / 1.4 var(--sans);
+  font: 400 0.875em / 1.43 var(--sans);
   text-align: start;
   cursor: pointer;
   transition: background-color 220ms var(--ease);
@@ -120,9 +121,9 @@
   flex: 1 1 8em;
   min-inline-size: 0;
   margin: 0;
-  font-size: 0.95em;
+  font-size: 0.9375em;
   font-weight: 510;
-  line-height: 1.3;
+  line-height: 1.333;
 }
 
 .text-size {
@@ -184,8 +185,26 @@
 }
 
 .pane-heading {
-  flex: 1;
-  min-inline-size: 0;
+  flex: 1 1 10em;
+  min-inline-size: 8em;
+}
+
+.pane-actions {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5em;
+  max-inline-size: 24em;
+}
+
+.pane-actions .pill {
+  white-space: nowrap;
+}
+
+.pane-actions .fetch-note {
+  text-align: end;
 }
 
 .pane-title {

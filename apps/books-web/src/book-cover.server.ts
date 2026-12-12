@@ -1,6 +1,6 @@
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
-import { isRecord } from "./book-card";
+import { catalogRecord, isRecord } from "./book-card";
 import { titleKey } from "./book-work";
 import {
   bookEngineSettingsFromEnvironment,
@@ -50,15 +50,25 @@ function isbnsOf(list: unknown): string[] {
   );
 }
 
-export function coverLinks(record: unknown): string[] {
-  const identifiers = isRecord(record) ? record.identifiers : undefined;
+function recordIsbns(record: unknown): string[] {
+  const identifiers = catalogRecord(record).identifiers;
   if (!isRecord(identifiers)) return [];
-  return [...isbnsOf(identifiers.isbn13), ...isbnsOf(identifiers.isbn10)]
-    .slice(0, mostLinks)
-    .map(
-      (isbn) =>
-        `https://covers.openlibrary.org/b/isbn/${isbn}-M.jpg?default=false`,
-    );
+  return [...isbnsOf(identifiers.isbn13), ...isbnsOf(identifiers.isbn10)].slice(
+    0,
+    mostLinks,
+  );
+}
+
+function openLibraryCover(isbn: string): string {
+  return `https://covers.openlibrary.org/b/isbn/${isbn}-M.jpg?default=false`;
+}
+
+function googleBooksCover(isbn: string): string {
+  return `https://books.google.com/books/content?vid=ISBN${isbn}&printsec=frontcover&img=1&zoom=1&fife=w480-h720`;
+}
+
+export function coverLinks(record: unknown): string[] {
+  return recordIsbns(record).map(openLibraryCover);
 }
 
 function sameTitle(ours: string, theirs: string): boolean {
@@ -106,18 +116,27 @@ async function fetchCover(
   return "found";
 }
 
-async function lookByIsbn(
+async function editionIsbns(
   editions: readonly string[],
+  settings: CoverSettings,
+): Promise<string[]> {
+  const isbns: string[] = [];
+  for (const md5 of editions) {
+    isbns.push(...recordIsbns(await settings.record(md5)));
+  }
+  return [...new Set(isbns)];
+}
+
+async function lookAt(
+  links: readonly string[],
   path: string,
   settings: CoverSettings,
 ): Promise<Looked> {
   let looked: Looked = "none";
-  for (const md5 of editions) {
-    for (const link of coverLinks(await settings.record(md5))) {
-      const result = await fetchCover(link, path, settings);
-      if (result === "found") return result;
-      if (result === "unsure") looked = result;
-    }
+  for (const link of links) {
+    const result = await fetchCover(link, path, settings);
+    if (result === "found") return result;
+    if (result === "unsure") looked = result;
   }
   return looked;
 }
@@ -153,11 +172,18 @@ export async function bookCover(
   if (await Bun.file(path).exists()) return path;
   if (await Bun.file(none).exists()) return null;
   await mkdir(settings.folder, { recursive: true, mode: 0o700 });
-  const byIsbn = await lookByIsbn(request.editions, path, settings);
-  if (byIsbn === "found") return path;
-  const byTitle = await lookByTitle(request, path, settings);
-  if (byTitle === "found") return path;
-  if (byIsbn === "none" && byTitle === "none") await Bun.write(none, "");
+  const isbns = await editionIsbns(request.editions, settings);
+  const looked: Looked[] = [];
+  for (const look of [
+    () => lookAt(isbns.map(openLibraryCover), path, settings),
+    () => lookByTitle(request, path, settings),
+    () => lookAt(isbns.map(googleBooksCover), path, settings),
+  ]) {
+    const result = await look();
+    if (result === "found") return path;
+    looked.push(result);
+  }
+  if (looked.every((result) => result === "none")) await Bun.write(none, "");
   return null;
 }
 
@@ -174,14 +200,11 @@ function settingsFromEnvironment(): CoverSettings {
   };
 }
 
-export async function bookCoverResponse(
-  request: CoverRequest,
-): Promise<Response> {
-  const path = await bookCover(request, settingsFromEnvironment());
+export function coverResponse(path: string | null): Response {
   if (path === null) {
     return new Response("No cover for this book", {
       status: 404,
-      headers: { "Cache-Control": "private, max-age=3600" },
+      headers: { "Cache-Control": "private, no-cache" },
     });
   }
   return new Response(Bun.file(path), {
@@ -191,4 +214,10 @@ export async function bookCoverResponse(
       "X-Content-Type-Options": "nosniff",
     },
   });
+}
+
+export async function bookCoverResponse(
+  request: CoverRequest,
+): Promise<Response> {
+  return coverResponse(await bookCover(request, settingsFromEnvironment()));
 }

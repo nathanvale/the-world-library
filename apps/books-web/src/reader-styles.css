@@ -68,8 +68,8 @@ body {
 
 .reader {
   --reader-scale: 1;
-  font-size: calc(1.125rem * var(--reader-scale));
-  line-height: 1.6;
+  font-size: calc(1rem * var(--reader-scale));
+  line-height: 1.625;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   block-size: 100dvh;

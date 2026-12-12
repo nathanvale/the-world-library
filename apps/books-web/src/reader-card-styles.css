@@ -1,0 +1,120 @@
+.reader-questions,
+.reader-note {
+  display: grid;
+  gap: 0.9em;
+  margin-block-end: 1.5em;
+  padding: 1.25em;
+  border-radius: 1.25em;
+  background: var(--surface);
+}
+
+.reader-questions h2 {
+  margin: 0;
+  font-size: 1.15em;
+}
+
+.reader-soft {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.reader-field {
+  display: grid;
+  gap: 0.4em;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.reader-field legend {
+  margin-block-end: 0.4em;
+  padding: 0;
+}
+
+.reader-field input[type="text"],
+.reader-field textarea {
+  min-block-size: var(--target);
+  padding: 0.55em 0.8em;
+  border: 1px solid var(--hairline);
+  border-radius: 0.8em;
+  background: var(--ground);
+  color: var(--ink);
+  font: inherit;
+}
+
+.reader-field textarea {
+  min-block-size: 4.5em;
+  resize: vertical;
+}
+
+.reader-chips,
+.reader-buttons,
+.reader-formats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+}
+
+.reader-format {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  min-block-size: var(--target);
+}
+
+.reader-primary {
+  min-block-size: var(--target);
+  padding-inline: 1.3em;
+  border: 0;
+  border-radius: 999px;
+  background: var(--primary-ground);
+  color: var(--primary-ink);
+  font: 600 1em / 1 var(--sans);
+  cursor: pointer;
+}
+
+.reader-note-picture {
+  inline-size: 100%;
+  block-size: auto;
+  border-radius: 0.8em;
+}
+
+.reader-note p {
+  margin: 0;
+  white-space: pre-line;
+}
+
+.reader-card {
+  margin: auto;
+  inline-size: min(36rem, calc(100vw - 2rem));
+  max-block-size: calc(100dvh - 2rem);
+  padding: 1.5em;
+  border: 0;
+  border-radius: 1.25em;
+  background: var(--ground);
+  color: var(--ink);
+}
+
+.reader-card::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+
+.reader-card h2 {
+  margin-block: 0 0.3em;
+  font-size: 1.2em;
+}
+
+.reader-card form {
+  display: grid;
+  gap: 1em;
+  margin-block: 1em;
+}
+
+.reader-notes {
+  overflow-x: auto;
+  padding: 0.9em;
+  border-radius: 0.8em;
+  background: var(--surface);
+  font: 0.85em / 1.5 var(--sans);
+  white-space: pre-wrap;
+}

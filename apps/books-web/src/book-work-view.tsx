@@ -1,5 +1,6 @@
+import { Link } from "@tanstack/react-router";
 import { DownloadControl } from "./book-card-view";
-import { useEffect, useRef, useState } from "react";
+import { type MouseEvent, useEffect, useRef, useState } from "react";
 import {
   type BookCard,
   type BookSearch,
@@ -13,6 +14,9 @@ import {
   filterAnnouncement,
 } from "./book-filter";
 import { type BookWork, bookWorks, coverRoute, coverTint } from "./book-work";
+import { EnrichmentView } from "./book-enrichment-view";
+import { workName } from "./book-work-link";
+import { SendLinkControl } from "./send-link-control";
 
 type Open = (book: BookCard) => void;
 
@@ -22,7 +26,7 @@ function metaOf(book: BookCard): string {
   );
 }
 
-function CoverView({ work }: { readonly work: BookWork }) {
+export function CoverView({ work }: { readonly work: BookWork }) {
   const picture = useRef<HTMLImageElement>(null);
   const [loaded, setLoaded] = useState(false);
   const route = coverRoute(work);
@@ -59,6 +63,8 @@ function CoverView({ work }: { readonly work: BookWork }) {
 
 function EditionControls(props: {
   readonly book: BookCard;
+  readonly shared: boolean;
+  readonly emphasis: "primary" | "quiet";
   readonly onOpen: Open;
 }) {
   const { book } = props;
@@ -66,27 +72,37 @@ function EditionControls(props: {
     return <p className="book-missing">No downloadable copy of this one.</p>;
   }
   const named = `${book.title}, ${book.format ?? "file"}, ${metaOf(book)}`;
-  return (
-    <div className="book-actions">
-      <DownloadControl
-        md5={book.md5}
-        route={bookFileRoute(book, "save")}
-        plain="Download"
-        named={named}
-      />
-      {isReadableBook(book) ? (
-        <button
-          type="button"
-          className="pill pill-quiet"
-          onClick={() => {
-            props.onOpen(book);
-          }}
-        >
-          Read here<span className="sr-only"> {named}</span>
-        </button>
-      ) : null}
-    </div>
+  const download = (
+    <DownloadControl
+      key="download"
+      md5={book.md5}
+      route={bookFileRoute(book, "save")}
+      plain="Borrow"
+      named={named}
+      emphasis={props.emphasis}
+    />
   );
+  const readHere = isReadableBook(book) ? (
+    <button
+      key="read"
+      type="button"
+      className="pill pill-quiet"
+      onClick={() => {
+        props.onOpen(book);
+      }}
+    >
+      Read here<span className="sr-only"> {named}</span>
+    </button>
+  ) : null;
+  const share = props.shared ? (
+    <SendLinkControl
+      key="share"
+      md5={book.md5}
+      title={book.title}
+      author={book.author}
+    />
+  ) : null;
+  return <div className="book-actions">{[share, readHere, download]}</div>;
 }
 
 function EditionMeta({ book }: { readonly book: BookCard }) {
@@ -98,6 +114,18 @@ function EditionMeta({ book }: { readonly book: BookCard }) {
   );
 }
 
+let liftedCover: HTMLElement | null = null;
+
+function liftCover(event: MouseEvent<HTMLAnchorElement>) {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  liftedCover?.style.removeProperty("view-transition-name");
+  liftedCover =
+    event.currentTarget
+      .closest(".book")
+      ?.querySelector<HTMLElement>(".cover") ?? null;
+  liftedCover?.style.setProperty("view-transition-name", "work-cover");
+}
+
 function transitionName(named: boolean, book: BookCard): string | undefined {
   return named
     ? `book-${(book.md5 ?? book.id).replace(/[^a-z0-9]/gi, "")}`
@@ -105,6 +133,8 @@ function transitionName(named: boolean, book: BookCard): string | undefined {
 }
 
 export function BookWorkView(props: {
+  readonly place: string;
+  readonly appeal: string | null;
   readonly work: BookWork;
   readonly named: boolean;
   readonly onOpen: Open;
@@ -115,34 +145,80 @@ export function BookWorkView(props: {
   return (
     <li
       className="book"
+      id={workName(props.place, work)}
+      tabIndex={-1}
       data-book-id={best.id}
       style={{ viewTransitionName: transitionName(props.named, best) }}
     >
-      <CoverView work={work} />
+      {best.md5 === null ? (
+        <CoverView work={work} />
+      ) : (
+        <Link
+          to="/works/$md5"
+          params={{ md5: best.md5 }}
+          className="cover-link"
+          tabIndex={-1}
+          aria-hidden="true"
+          viewTransition
+          onClick={liftCover}
+        >
+          <CoverView work={work} />
+        </Link>
+      )}
       <div className="book-body">
-        <h2 className="book-title">{work.title}</h2>
+        <h2 className="book-title">
+          {best.md5 === null ? (
+            work.title
+          ) : (
+            <Link
+              to="/works/$md5"
+              params={{ md5: best.md5 }}
+              className="title-link"
+              viewTransition
+              onClick={liftCover}
+            >
+              {work.title}
+            </Link>
+          )}
+        </h2>
         <p className="book-author">{work.author}</p>
+        <EnrichmentView work={work} appeal={props.appeal} />
         <EditionMeta book={best} />
-        <EditionControls book={best} onOpen={props.onOpen} />
-        {others.length === 0 ? null : (
-          <details className="editions">
-            <summary>Other editions ({others.length})</summary>
-            <ul className="edition-list">
-              {others.map((edition) => (
-                <li key={edition.id} className="edition">
-                  <EditionMeta book={edition} />
-                  <EditionControls book={edition} onOpen={props.onOpen} />
-                </li>
-              ))}
-            </ul>
-          </details>
-        )}
+        <EditionControls
+          book={best}
+          shared
+          emphasis="primary"
+          onOpen={props.onOpen}
+        />
       </div>
+      {others.length === 0 ? null : (
+        <details className="editions">
+          <summary>Other editions ({others.length})</summary>
+          <ul className="edition-list">
+            {others.map((edition) => (
+              <li key={edition.id} className="edition">
+                <EditionMeta book={edition} />
+                <EditionControls
+                  book={edition}
+                  shared={false}
+                  emphasis="quiet"
+                  onOpen={props.onOpen}
+                />
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </li>
   );
 }
 
+const firstShown = 6;
+const arrivedSearches = new Set<string>();
+
 export function BookSearchView(props: {
+  readonly place: string;
+  readonly appeal?: ReadonlyMap<string, string>;
   readonly search: BookSearch;
   readonly filter: BookFilter;
   readonly fresh: boolean;
@@ -151,6 +227,40 @@ export function BookSearchView(props: {
 }) {
   const { search, filter } = props;
   const works = bookWorks(filterBooks(search.books, filter));
+  const [open, setOpen] = useState(false);
+  const [arriving] = useState(() => !arrivedSearches.has(props.place));
+  const fresh = props.fresh && arriving;
+
+  useEffect(() => {
+    arrivedSearches.add(props.place);
+  }, [props.place]);
+  const rest = useRef<HTMLDivElement>(null);
+  const more = works.length > firstShown;
+
+  useEffect(() => {
+    const later = rest.current;
+    if (later === null) return;
+    if ("onbeforematch" in HTMLElement.prototype && later.hidden) {
+      later.setAttribute("hidden", "until-found");
+    }
+    const reveal = () => {
+      setOpen(true);
+    };
+    later.addEventListener("beforematch", reveal);
+    return () => later.removeEventListener("beforematch", reveal);
+  }, [more]);
+
+  const view = (work: BookWork) => (
+    <BookWorkView
+      key={work.id}
+      place={props.place}
+      appeal={props.appeal?.get(workName(props.place, work)) ?? null}
+      work={work}
+      named={props.named}
+      onOpen={props.onOpen}
+    />
+  );
+
   return (
     <div className="results">
       <p className="results-summary">
@@ -159,17 +269,29 @@ export function BookSearchView(props: {
           : filterAnnouncement(works.length, filter)}
       </p>
       {works.length === 0 ? null : (
-        <ul className="books" data-fresh={props.fresh}>
-          {works.map((work) => (
-            <BookWorkView
-              key={work.id}
-              work={work}
-              named={props.named}
-              onOpen={props.onOpen}
-            />
-          ))}
+        <ul className="books" data-fresh={fresh}>
+          {works.slice(0, firstShown).map(view)}
         </ul>
       )}
+      {more ? (
+        <div ref={rest} className="more-books" hidden={!open}>
+          <ul className="books" data-fresh={fresh}>
+            {works.slice(firstShown).map(view)}
+          </ul>
+        </div>
+      ) : null}
+      {more && !open ? (
+        <button
+          type="button"
+          className="show-books"
+          onClick={() => {
+            setOpen(true);
+          }}
+        >
+          Show {works.length - firstShown} more{" "}
+          {works.length - firstShown === 1 ? "book" : "books"}
+        </button>
+      ) : null}
     </div>
   );
 }
