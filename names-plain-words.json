@@ -285,7 +285,8 @@
     },
     {
       "word": "skeleton",
-      "reason": "The standard name for a loading placeholder shaped like the content it stands for (skeleton-styles.css, ChatListSkeleton, ThreadSkeleton)"
+      "reason": "The standard name for a loading placeholder shaped like the content it stands for (skeleton-styles.css, ChatListSkeleton, ThreadSkeleton)",
+      "approved": "Nathan, 12 December 2026 (books-web skeletons pull request #44)"
     },
     {
       "word": "stage",
