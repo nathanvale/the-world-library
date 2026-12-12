@@ -63,6 +63,7 @@ export function CoverView({ work }: { readonly work: BookWork }) {
 function EditionControls(props: {
   readonly book: BookCard;
   readonly shared: boolean;
+  readonly emphasis: "primary" | "quiet";
   readonly onOpen: Open;
 }) {
   const { book } = props;
@@ -70,25 +71,33 @@ function EditionControls(props: {
     return <p className="book-missing">No downloadable copy of this one.</p>;
   }
   const named = `${book.title}, ${book.format ?? "file"}, ${metaOf(book)}`;
+  const download = (
+    <DownloadControl
+      key="download"
+      md5={book.md5}
+      route={bookFileRoute(book, "save")}
+      plain="Download"
+      named={named}
+      emphasis={props.emphasis}
+    />
+  );
+  const readHere = isReadableBook(book) ? (
+    <button
+      key="read"
+      type="button"
+      className="pill pill-quiet"
+      onClick={() => {
+        props.onOpen(book);
+      }}
+    >
+      Read here<span className="sr-only"> {named}</span>
+    </button>
+  ) : null;
   return (
     <div className="book-actions">
-      <DownloadControl
-        md5={book.md5}
-        route={bookFileRoute(book, "save")}
-        plain="Download"
-        named={named}
-      />
-      {isReadableBook(book) ? (
-        <button
-          type="button"
-          className="pill pill-quiet"
-          onClick={() => {
-            props.onOpen(book);
-          }}
-        >
-          Read here<span className="sr-only"> {named}</span>
-        </button>
-      ) : null}
+      {props.emphasis === "primary"
+        ? [download, readHere]
+        : [readHere, download]}
       {props.shared ? (
         <SendLinkControl
           md5={book.md5}
@@ -139,25 +148,31 @@ export function BookWorkView(props: {
         <p className="book-author">{work.author}</p>
         <EnrichmentView work={work} appeal={props.appeal} />
         <EditionMeta book={best} />
-        <EditionControls book={best} shared onOpen={props.onOpen} />
-        {others.length === 0 ? null : (
-          <details className="editions">
-            <summary>Other editions ({others.length})</summary>
-            <ul className="edition-list">
-              {others.map((edition) => (
-                <li key={edition.id} className="edition">
-                  <EditionMeta book={edition} />
-                  <EditionControls
-                    book={edition}
-                    shared={false}
-                    onOpen={props.onOpen}
-                  />
-                </li>
-              ))}
-            </ul>
-          </details>
-        )}
+        <EditionControls
+          book={best}
+          shared
+          emphasis="primary"
+          onOpen={props.onOpen}
+        />
       </div>
+      {others.length === 0 ? null : (
+        <details className="editions">
+          <summary>Other editions ({others.length})</summary>
+          <ul className="edition-list">
+            {others.map((edition) => (
+              <li key={edition.id} className="edition">
+                <EditionMeta book={edition} />
+                <EditionControls
+                  book={edition}
+                  shared={false}
+                  emphasis="quiet"
+                  onOpen={props.onOpen}
+                />
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </li>
   );
 }

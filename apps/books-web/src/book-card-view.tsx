@@ -49,6 +49,7 @@ export function DownloadControl(props: {
   readonly route: string;
   readonly plain: string;
   readonly named: string;
+  readonly emphasis?: "primary" | "quiet";
 }) {
   const { md5, route } = props;
   const { state, fetches } = useBookFetch(md5);
@@ -57,7 +58,7 @@ export function DownloadControl(props: {
   return (
     <>
       <a
-        className="pill pill-primary fetch"
+        className={`pill pill-${props.emphasis ?? "primary"} fetch`}
         href={route}
         data-state={state.kind}
         data-saved={state.kind === "done" && state.saved}
