@@ -76,7 +76,7 @@
 .reader-note-picture {
   inline-size: 100%;
   block-size: auto;
-  border-radius: 1em;
+  border-radius: 0.8em;
 }
 
 .reader-note p {

@@ -10,7 +10,7 @@ import {
   newConversation,
   withMessages,
 } from "../src/chat-thread";
-import { ChatThreadView } from "../src/chat-thread-view";
+import { ChatThreadView, ThreadFollowControl } from "../src/chat-thread-view";
 import { ConversationView } from "../src/conversation-view";
 import { emptyCard, ideasFor, shelfWith } from "../src/reader-card";
 import {
@@ -105,6 +105,15 @@ function conversationView(modal: boolean, loading = false) {
 }
 
 describe("books-web views pass every axe rule that applies to a fragment", () => {
+  test("the jump to the latest message arrow", async () => {
+    const found = await viewFailures(
+      <div className="dock">
+        <ThreadFollowControl onJump={() => undefined} />
+      </div>,
+    );
+    expect(found, rerun).toEqual([]);
+  });
+
   test("the empty chat with its message box and ideas", async () => {
     const found = await viewFailures(threadView(newConversation("chat-0")));
     expect(found, rerun).toEqual([]);

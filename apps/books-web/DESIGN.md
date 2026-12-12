@@ -140,7 +140,7 @@ Everything is sized in `em` from one reader scale, so the text size control (Sta
 - Body text starts at 16px on a 26px line, the same as ChatGPT.
 - One centred column; a text line is at most 48em.
 - Depth comes from fill steps (ground, surface, raised); the drawn cover is the one object with a shadow.
-- Pills for every action; 44px touch targets everywhere except the 36px send button.
+- Pills for every action; 44px touch targets everywhere except the 36px send button and jump arrow.
 - The system face, with a serif only on the drawn covers.
 
 ## Colors
@@ -156,7 +156,7 @@ A neutral grey ladder in two themes, with one blue for links and focus and one a
 - **Night Ground and Day Ground** (ground-dark, ground-light): the page itself, and the reader card dialog.
 - **Sidebar Ground** (side-dark, side-light): the chat list, one quiet step off the page so the thread reads as the main room.
 - **Surface** (surface-dark, surface-light): the message box, the open book pane, notices, and the first-visit panels (your note and the three questions).
-- **Raised** (raised-dark, raised-light): the asked bubble, the format chip, quiet pills, the pressed filter chip.
+- **Raised** (raised-dark, raised-light): the asked bubble, the format chip, quiet pills, the pressed filter chip, the jump arrow.
 - **Ink and Soft Ink** (ink, ink-soft): text. Soft ink is for meta lines, labels, placeholders and unpressed filter chips, and still passes 4.5:1 on its surface.
 - **Warning Amber** (warn-dark, warn-light): only the icon in a notice; the notice text stays ink.
 - **Selection** (selection-dark, selection-light): selected text only.
@@ -201,7 +201,7 @@ The thread column is centred with 1.25em gutters around a 48em line (768px at th
 
 ## Elevation & Depth
 
-Flat. Depth is the fill ladder: ground, then surface, then raised. Fields carry an inset 1px hairline (the message box, idea pills, unpressed filter chips) so they read as fields on any ground. The reader card dialog dims the page behind it with a 45% black scrim.
+Flat. Depth is the fill ladder: ground, then surface, then raised. Fields carry an inset 1px hairline (the message box, the jump arrow, idea pills, unpressed filter chips) so they read as fields on any ground. The reader card dialog dims the page behind it with a 45% black scrim.
 
 ### Shadow Vocabulary
 
@@ -213,7 +213,7 @@ Flat. Depth is the fill ladder: ground, then surface, then raised. Fields carry 
 
 ## Shapes
 
-Soft and round, in seven steps. Covers 0.3em with a 0.15em spine edge, rows 0.6em, cards, notices and the librarian's notes 0.8em, first-visit panels and the reader card dialog 1.25em, the asked bubble 1.375em, the message box 1.625em (exactly half its height), and every action and chip a full pill. No borders except the hairline on fields and the rule between title and author on a drawn cover.
+Soft and round, in seven steps. Covers 0.3em with a 0.15em spine edge, rows and the editions disclosure 0.6em, cards, notices and the librarian's notes 0.8em, first-visit panels and the reader card dialog 1.25em, the asked bubble 1.375em, the message box 1.625em (exactly half its height), and every action and chip a full pill. No borders except the hairline on fields and the rule between title and author on a drawn cover.
 
 ## Components
 
@@ -243,6 +243,8 @@ Soft and round, in seven steps. Covers 0.3em with a 0.15em spine edge, rows 0.6e
 ### Message box
 
 - Surface pill (52px tall at the default size) with an inset hairline, a growing text area on a 26px line, and a 36px round send button in ink. Enter sends; Shift+Enter adds a line; Enter while composing with an input method does nothing.
+- **Jump to latest:** when the reader scrolls up from the end, a 36px round arrow on the raised fill with a hairline floats centred just above the message box. It scrolls the thread to the end (smoothly unless motion is reduced), hides, and puts focus back in the message box.
+- **Follow:** the thread stays pinned to its end while it grows (new replies, covers loading, filters) unless the reader has scrolled away. A new question always returns it to the end. Only the thread scrolls; the page itself never does.
 
 ### Reader card dialog
 
@@ -250,7 +252,7 @@ Soft and round, in seven steps. Covers 0.3em with a 0.15em spine edge, rows 0.6e
 
 ### First-visit panels
 
-- Your note (with its picture at 1em corners) and the three questions sit in the thread as surface panels with 1.25em corners. They replace the idea pills while they show.
+- Your note (with its picture at 0.8em corners) and the three questions sit in the thread as surface panels with 1.25em corners. They replace the idea pills while they show.
 
 ### Navigation
 
@@ -266,7 +268,7 @@ Soft and round, in seven steps. Covers 0.3em with a 0.15em spine edge, rows 0.6e
 
 - **Do** size everything in `em` so the text size control scales it.
 - **Do** match ChatGPT's measurement at the Standard size when it has one.
-- **Do** keep touch targets at least 44px (2.75rem); the 36px send button is the one exception.
+- **Do** keep touch targets at least 44px (2.75rem); the 36px send button and jump arrow are the exceptions.
 - **Do** write errors that name the problem and the next step.
 - **Do** use authored inline SVG for icons, with `aria-hidden` and a label on the button.
 

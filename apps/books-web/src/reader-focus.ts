@@ -117,26 +117,64 @@ export function threadFollow(box: {
   return box.scrollHeight - box.scrollTop - box.clientHeight <= followSlack;
 }
 
+function settledMotion(): ScrollBehavior {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ? "instant"
+    : "smooth";
+}
+
 export function useThreadFollow(growth: string, restart: string) {
   const box = useRef<HTMLElement>(null);
   const end = useRef<HTMLDivElement>(null);
   const following = useRef(true);
+  const lastTop = useRef(0);
+  const [away, setAway] = useState(false);
+
+  function toEnd(behavior: ScrollBehavior) {
+    const thread = box.current;
+    if (thread === null) return;
+    thread.scrollTo({ top: thread.scrollHeight, behavior });
+  }
 
   useEffect(() => {
     following.current = restart.length > 0;
+    setAway(false);
+    toEnd("instant");
   }, [restart]);
 
   useEffect(() => {
-    if (following.current && growth.length > 0) {
-      end.current?.scrollIntoView({ block: "end" });
-    }
+    if (following.current && growth.length > 0) toEnd("instant");
   }, [growth, restart]);
 
+  useEffect(() => {
+    const content = end.current?.parentElement;
+    if (content === null || content === undefined) return;
+    const watch = new ResizeObserver(() => {
+      if (following.current) toEnd("instant");
+      else if (box.current !== null) setAway(!threadFollow(box.current));
+    });
+    watch.observe(content);
+    return () => watch.disconnect();
+  }, [restart]);
+
   function onScroll() {
-    if (box.current !== null) following.current = threadFollow(box.current);
+    const thread = box.current;
+    if (thread === null) return;
+    const movedUp = thread.scrollTop < lastTop.current - 1;
+    lastTop.current = thread.scrollTop;
+    following.current = movedUp
+      ? threadFollow(thread)
+      : following.current || threadFollow(thread);
+    setAway(!following.current);
   }
 
-  return { box, end, onScroll };
+  function jumpToEnd() {
+    following.current = true;
+    setAway(false);
+    toEnd(settledMotion());
+  }
+
+  return { box, end, onScroll, away, jumpToEnd };
 }
 
 export function focusSend(

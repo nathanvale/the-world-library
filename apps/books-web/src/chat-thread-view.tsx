@@ -227,6 +227,34 @@ function ThreadSkeleton() {
   );
 }
 
+export function ThreadFollowControl(props: { readonly onJump: () => void }) {
+  return (
+    <button
+      type="button"
+      className="jump-to-latest"
+      aria-label="Jump to the latest message"
+      onClick={(event) => {
+        props.onJump();
+        event.currentTarget
+          .closest(".dock")
+          ?.querySelector("textarea")
+          ?.focus({ preventScroll: true });
+      }}
+    >
+      <svg viewBox="0 0 24 24" className="icon" aria-hidden="true">
+        <path
+          d="M12 5v14M5 12l7 7 7-7"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </button>
+  );
+}
+
 export function ChatThreadView(props: ThreadProps) {
   const { conversation } = props;
   const count = conversation.messages.length;
@@ -297,6 +325,7 @@ export function ChatThreadView(props: ThreadProps) {
         </div>
       </section>
       <div className="dock column">
+        {follow.away ? <ThreadFollowControl onJump={follow.jumpToEnd} /> : null}
         <FilterChips chips={props.filtering.chips} onPress={props.onFilter} />
         <MessageBox {...props} />
         <p className="dock-note">

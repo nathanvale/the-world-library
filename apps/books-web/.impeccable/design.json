@@ -99,7 +99,7 @@
       {
         "name": "field-hairline",
         "value": "inset 0 0 0 1px light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.12))",
-        "purpose": "Fields: the message box, idea pills and unpressed filter chips."
+        "purpose": "Fields: the message box, the jump arrow, idea pills and unpressed filter chips."
       },
       {
         "name": "cover-lift",
@@ -197,7 +197,7 @@
       "Body text starts at 16px on a 26px line, the same as ChatGPT.",
       "One centred column; a text line is at most 48em.",
       "Depth comes from fill steps (ground, surface, raised); the drawn cover is the one object with a shadow.",
-      "Pills for every action; 44px touch targets everywhere except the 36px send button.",
+      "Pills for every action; 44px touch targets everywhere except the 36px send button and jump arrow.",
       "The system face, with a serif only on the drawn covers."
     ],
     "rules": [
@@ -230,7 +230,7 @@
     "dos": [
       "Do size everything in `em` so the text size control scales it.",
       "Do match ChatGPT's measurement at the Standard size when it has one.",
-      "Do keep touch targets at least 44px (2.75rem); the 36px send button is the one exception.",
+      "Do keep touch targets at least 44px (2.75rem); the 36px send button and jump arrow are the exceptions.",
       "Do write errors that name the problem and the next step.",
       "Do use authored inline SVG for icons, with `aria-hidden` and a label on the button."
     ],
