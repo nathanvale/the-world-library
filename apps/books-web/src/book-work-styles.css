@@ -14,15 +14,14 @@
 
 .filter-row {
   position: absolute;
-  inset-inline: 0;
+  inset-inline: 1.25em;
   inset-block-end: 100%;
   display: flex;
   align-items: center;
   gap: 0.4em;
   min-inline-size: 0;
   margin: 0;
-  padding-block: 1.1em 0.55em;
-  padding-inline: inherit;
+  padding: 1.1em 0 0.55em;
   border: 0;
   background: linear-gradient(to bottom, transparent, var(--ground) 1.1em);
   overflow-x: auto;
