@@ -78,7 +78,9 @@ export function readerName(author: string): string {
 }
 
 function nameKey(author: string): string {
-  return sameWords(readerNames(author)[0] ?? "");
+  const all = words(readerNames(author)[0] ?? "").sort();
+  const full = all.filter((word) => word.length > 1);
+  return (full.length > 0 ? full : all).join(" ");
 }
 
 function withoutName(title: string, name: string): string {

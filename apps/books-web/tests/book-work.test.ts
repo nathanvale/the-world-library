@@ -122,6 +122,33 @@ describe("editions of one book become one work", () => {
     ).toEqual(["epub", "Breath", "Tim Winton"]);
   });
 
+  test("an initial in a name does not split a work", () => {
+    const books = [
+      card("a", { author: "Annie Proulx" }),
+      card("b", { author: "Annie Proulx" }),
+      card("c", { author: "E. Annie Proulx" }),
+      card("d", { author: "Proulx, E. Annie" }),
+    ];
+    expect(shape(books), rerun).toEqual([
+      {
+        title: "Breath",
+        author: "Annie Proulx",
+        editions: ["a", "b", "c", "d"],
+      },
+    ]);
+  });
+
+  test("a name that is only initials still counts as a name", () => {
+    const books = [
+      card("a", { author: "A. B." }),
+      card("b", { author: "C. D." }),
+    ];
+    expect(
+      shape(books).map((work) => work.author),
+      rerun,
+    ).toEqual(["A. B.", "C. D."]);
+  });
+
   test("a title keeps its subtitle and loses stray spacing", () => {
     const [work] = bookWorks([
       card("a", { title: "Minimum of two : stories" }),
