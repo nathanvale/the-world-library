@@ -6,6 +6,7 @@ import {
   bookCover,
   coverLinks,
   coverRequest,
+  coverResponse,
   searchCoverLink,
 } from "../src/book-cover.server";
 import { testFolder } from "./support/test-folder";
@@ -344,5 +345,25 @@ describe("fetching a work's cover", () => {
     );
     await bookCover(wanted([first, second]), settings);
     expect(asked, rerun).toEqual([isbnLink, searchLink, googleLink]);
+  });
+});
+
+describe("how long a browser keeps a cover answer", () => {
+  test("a found cover is kept for thirty days", () => {
+    const response = coverResponse(
+      join(testFolder("books-web-cover-"), "a.jpg"),
+    );
+    expect(
+      [response.status, response.headers.get("Cache-Control")],
+      rerun,
+    ).toEqual([200, "private, max-age=2592000, immutable"]);
+  });
+
+  test("no cover is checked again each time, so a cover found later shows at once", () => {
+    const response = coverResponse(null);
+    expect(
+      [response.status, response.headers.get("Cache-Control")],
+      rerun,
+    ).toEqual([404, "private, no-cache"]);
   });
 });

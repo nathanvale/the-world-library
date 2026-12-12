@@ -200,14 +200,11 @@ function settingsFromEnvironment(): CoverSettings {
   };
 }
 
-export async function bookCoverResponse(
-  request: CoverRequest,
-): Promise<Response> {
-  const path = await bookCover(request, settingsFromEnvironment());
+export function coverResponse(path: string | null): Response {
   if (path === null) {
     return new Response("No cover for this book", {
       status: 404,
-      headers: { "Cache-Control": "private, max-age=3600" },
+      headers: { "Cache-Control": "private, no-cache" },
     });
   }
   return new Response(Bun.file(path), {
@@ -217,4 +214,10 @@ export async function bookCoverResponse(
       "X-Content-Type-Options": "nosniff",
     },
   });
+}
+
+export async function bookCoverResponse(
+  request: CoverRequest,
+): Promise<Response> {
+  return coverResponse(await bookCover(request, settingsFromEnvironment()));
 }
