@@ -8,6 +8,8 @@ export type BookWork = {
 };
 
 const asides = /\[[^\]]*\]|\([^)]*\)/g;
+const lifeDates = /^\d{3,4}\??\s*-?\s*(\d{3,4})?\??\.?$/;
+const edgeMarks = /^[\s.,:;/-]+|[\s.,:;/-]+$/g;
 
 function calm(text: string): string {
   const shouting = text === text.toUpperCase() && /[A-Z]/.test(text);
@@ -19,26 +21,6 @@ function calm(text: string): string {
     });
 }
 
-function tidy(text: string): string {
-  return calm(text.replace(asides, " ").replace(/\s+/g, " ").trim());
-}
-
-function firstNameFirst(name: string): string {
-  const parts = name.split(",").map((part) => part.trim());
-  const [last, first] = parts;
-  if (parts.length !== 2 || !last || !first) return name.trim();
-  return `${first} ${last}`;
-}
-
-export function readerName(author: string): string {
-  return author
-    .replace(asides, " ")
-    .split(";")
-    .map((name) => calm(firstNameFirst(name).replace(/\s+/g, " ").trim()))
-    .filter((name) => name.length > 0)
-    .join(", ");
-}
-
 function words(text: string): string[] {
   return text
     .toLowerCase()
@@ -48,32 +30,108 @@ function words(text: string): string[] {
     .filter((word) => word.length > 0);
 }
 
-function titleKey(title: string): string {
-  return words(tidy(title)).join(" ").replace(/^the /, "");
+function sameWords(text: string): string {
+  return words(text).sort().join(" ");
+}
+
+function nameParts(segment: string): string[] {
+  return segment
+    .split(",")
+    .map((part) => part.replace(/^\s*by\s+/i, "").trim())
+    .filter((part) => part.length > 0 && !lifeDates.test(part));
+}
+
+function namesIn(segment: string): string[] {
+  const parts = nameParts(segment);
+  const names: string[] = [];
+  for (let index = 0; index < parts.length; index += 1) {
+    const part = parts[index] ?? "";
+    const next = parts[index + 1];
+    if (!part.includes(" ") && next !== undefined) {
+      names.push(`${next} ${part}`);
+      index += 1;
+    } else {
+      names.push(part);
+    }
+  }
+  return names;
+}
+
+function readerNames(author: string): string[] {
+  const seen = new Set<string>();
+  return author
+    .replace(asides, " ")
+    .split(";")
+    .flatMap(namesIn)
+    .map((name) => calm(name.replace(/\s+/g, " ").trim()))
+    .filter((name) => {
+      const key = sameWords(name);
+      if (key.length === 0 || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+}
+
+export function readerName(author: string): string {
+  return readerNames(author).join(", ");
 }
 
 function nameKey(author: string): string {
-  return words(readerName(author)).sort().join(" ");
+  return sameWords(readerNames(author)[0] ?? "");
+}
+
+function withoutName(title: string, name: string): string {
+  const all = title.split(" ");
+  const size = name.split(" ").length;
+  if (name.length === 0 || all.length <= size) return title;
+  if (sameWords(all.slice(-size).join(" ")) === name) {
+    return all.slice(0, -size).join(" ").replace(edgeMarks, "");
+  }
+  if (sameWords(all.slice(0, size).join(" ")) === name) {
+    return all.slice(size).join(" ").replace(edgeMarks, "");
+  }
+  return title;
+}
+
+function readerTitle(book: BookCard): string {
+  const title = calm(
+    book.title
+      .replace(asides, " ")
+      .replace(/\s+([:;,.])/g, "$1")
+      .replace(/\s+/g, " ")
+      .trim(),
+  );
+  return withoutName(title, nameKey(book.author)) || title;
+}
+
+export function titleKey(title: string): string {
+  return words(title)
+    .join(" ")
+    .replace(/^the /, "")
+    .replace(/ a novel$/, "");
+}
+
+function workKey(book: BookCard): string {
+  return `${titleKey(readerTitle(book))}|${nameKey(book.author)}`;
+}
+
+function turned(book: BookCard): BookCard {
+  return { ...book, title: book.author, author: book.title };
 }
 
 type Placed = { readonly book: BookCard; readonly key: string };
 
 function placed(books: readonly BookCard[]): Placed[] {
   const count = new Map<string, number>();
-  const own = books.map(
-    (book) => `${titleKey(book.title)}|${nameKey(book.author)}`,
-  );
+  const own = books.map(workKey);
   for (const key of own) count.set(key, (count.get(key) ?? 0) + 1);
   return books.map((book, index) => {
     const key = own[index] ?? "";
-    const swapped = `${titleKey(book.author)}|${nameKey(book.title)}`;
+    const swapped = workKey(turned(book));
     if ((count.get(swapped) ?? 0) <= (count.get(key) ?? 0)) {
       return { book, key };
     }
-    return {
-      book: { ...book, title: book.author, author: book.title },
-      key: swapped,
-    };
+    return { book: turned(book), key: swapped };
   });
 }
 
@@ -115,7 +173,7 @@ export function bookWorks(books: readonly BookCard[]): BookWork[] {
   }
   return [...groups].map(([id, group]) => ({
     id,
-    title: mostWritten(group.map((book) => tidy(book.title))),
+    title: mostWritten(group.map(readerTitle)),
     author: mostWritten(group.map((book) => readerName(book.author))),
     editions: group.toSorted(byRank),
   }));
@@ -128,9 +186,9 @@ export function coverRoute(work: BookWork): string | null {
     .flatMap((edition) => (edition.md5 === null ? [] : [edition.md5]))
     .slice(0, mostCoverEditions);
   if (first === undefined) return null;
-  return rest.length === 0
-    ? `/covers/${first}`
-    : `/covers/${first}?also=${rest.join(",")}`;
+  const query = new URLSearchParams({ title: work.title, author: work.author });
+  if (rest.length > 0) query.set("also", rest.join(","));
+  return `/covers/${first}?${query.toString()}`;
 }
 
 export const coverTintCount = 8;

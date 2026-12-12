@@ -6,6 +6,7 @@ import {
   bookCover,
   coverLinks,
   coverRequest,
+  searchCoverLink,
 } from "../src/book-cover.server";
 import { testFolder } from "./support/test-folder";
 
@@ -13,12 +14,21 @@ const rerun = "rerun: bun test apps/books-web/tests/book-cover.test.ts";
 const first = "a".repeat(32);
 const second = "b".repeat(32);
 const picture = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]);
-const linkFor = (isbn: string) =>
-  `https://covers.openlibrary.org/b/isbn/${isbn}-M.jpg?default=false`;
+const isbn = "9780312428396";
+const withIsbn = { identifiers: { isbn13: [isbn] } };
+const isbnLink = `https://covers.openlibrary.org/b/isbn/${isbn}-M.jpg?default=false`;
+const searchLink =
+  "https://openlibrary.org/search.json?title=Breath&author=Tim+Winton&limit=5&fields=title%2Ccover_i";
+const searchedLink =
+  "https://covers.openlibrary.org/b/id/8231856-M.jpg?default=false";
+const found = {
+  docs: [{ title: "Breath" }, { title: "Breath", cover_i: 8231856 }],
+};
 
 type Reply = {
   readonly status: number;
   readonly bytes?: Uint8Array<ArrayBuffer>;
+  readonly json?: unknown;
 };
 
 function library(
@@ -33,11 +43,17 @@ function library(
       asked.push(url);
       const reply = replies[url] ?? { status: 404 };
       return Promise.resolve(
-        new Response(reply.bytes ?? null, { status: reply.status }),
+        reply.json === undefined
+          ? new Response(reply.bytes ?? null, { status: reply.status })
+          : Response.json(reply.json, { status: reply.status }),
       );
     },
   };
   return { settings, asked };
+}
+
+function wanted(editions: readonly string[]) {
+  return { editions, title: "Breath", author: "Tim Winton" };
 }
 
 async function bytesAt(path: string | null): Promise<number[] | null> {
@@ -45,15 +61,22 @@ async function bytesAt(path: string | null): Promise<number[] | null> {
 }
 
 describe("which covers a request may ask for", () => {
-  test("one edition, or up to four", () => {
+  const named = { title: "Breath", author: "Tim Winton" };
+
+  test("one edition, or up to four, with the work's title and author", () => {
     const also = [second, "c".repeat(32), "d".repeat(32)].join(",");
     expect(
       [
+        coverRequest(first, new URLSearchParams(named)),
+        coverRequest(first, new URLSearchParams({ ...named, also })),
         coverRequest(first, new URLSearchParams()),
-        coverRequest(first, new URLSearchParams({ also })),
       ],
       rerun,
-    ).toEqual([[first], [first, ...also.split(",")]]);
+    ).toEqual([
+      { editions: [first], ...named },
+      { editions: [first, ...also.split(",")], ...named },
+      { editions: [first], title: "", author: "" },
+    ]);
   });
 
   test("a fifth edition is refused", () => {
@@ -74,6 +97,19 @@ describe("which covers a request may ask for", () => {
       rerun,
     ).toEqual([null, null, null]);
   });
+
+  test("a title or author longer than 200 letters is refused", () => {
+    const long = "x".repeat(201);
+    expect(
+      [
+        coverRequest(first, new URLSearchParams({ title: long })),
+        coverRequest(first, new URLSearchParams({ author: long })),
+        coverRequest(first, new URLSearchParams({ title: "x".repeat(200) }))
+          ?.title.length,
+      ],
+      rerun,
+    ).toEqual([null, null, 200]);
+  });
 });
 
 describe("where a record's cover might be", () => {
@@ -81,12 +117,12 @@ describe("where a record's cover might be", () => {
     const record = {
       identifiers: {
         isbn10: ["031242839X", "../../etc"],
-        isbn13: ["9780312428396", "978-0-312", 9780312428396],
+        isbn13: [isbn, "978-0-312", 9780312428396],
       },
     };
     expect(coverLinks(record), rerun).toEqual([
-      linkFor("9780312428396"),
-      linkFor("031242839X"),
+      isbnLink,
+      "https://covers.openlibrary.org/b/isbn/031242839X-M.jpg?default=false",
     ]);
   });
 
@@ -95,72 +131,147 @@ describe("where a record's cover might be", () => {
   });
 });
 
-describe("fetching a work's cover", () => {
-  const isbn = "9780312428396";
-  const withIsbn = { identifiers: { isbn13: [isbn] } };
+describe("which searched book's cover is used", () => {
+  test("the first book of the same title that has a cover", () => {
+    expect(searchCoverLink(found, "Breath"), rerun).toBe(searchedLink);
+  });
 
-  test("the picture is saved and served from the Mini after that", async () => {
-    const { settings, asked } = await library(
-      { [first]: withIsbn },
-      { [linkFor(isbn)]: { status: 200, bytes: picture } },
+  test("a leading The or a subtitle on either side still matches", () => {
+    const docs = [{ title: "The Riders: A Novel", cover_i: 7 }];
+    expect(searchCoverLink({ docs }, "Riders"), rerun).toBe(
+      "https://covers.openlibrary.org/b/id/7-M.jpg?default=false",
     );
-    const fetched = await bytesAt(await bookCover([first], settings));
-    const again = await bytesAt(await bookCover([first], settings));
+  });
+
+  test("a different book's cover is not borrowed", () => {
+    const docs = [{ title: "Breathing Lessons", cover_i: 7 }];
+    expect(searchCoverLink({ docs }, "Breath"), rerun).toBeNull();
+  });
+
+  test("a cover number that is not a whole positive number is ignored", () => {
+    const docs = [
+      { title: "Breath", cover_i: "../x" },
+      { title: "Breath", cover_i: -1 },
+      { title: "Breath", cover_i: 1.5 },
+    ];
+    expect(
+      [searchCoverLink({ docs }, "Breath"), searchCoverLink(null, "Breath")],
+      rerun,
+    ).toEqual([null, null]);
+  });
+});
+
+describe("fetching a work's cover", () => {
+  test("the picture is saved and served from the Mini after that", async () => {
+    const { settings, asked } = library(
+      { [first]: withIsbn },
+      { [isbnLink]: { status: 200, bytes: picture } },
+    );
+    const fetched = await bytesAt(await bookCover(wanted([first]), settings));
+    const again = await bytesAt(await bookCover(wanted([first]), settings));
     expect({ fetched, again, asked }, rerun).toEqual({
       fetched: [...picture],
       again: [...picture],
-      asked: [linkFor(isbn)],
+      asked: [isbnLink],
     });
   });
 
   test("a later edition's ISBN is tried when the first has none", async () => {
-    const { settings } = await library(
+    const { settings } = library(
       { [first]: { identifiers: {} }, [second]: withIsbn },
-      { [linkFor(isbn)]: { status: 200, bytes: picture } },
+      { [isbnLink]: { status: 200, bytes: picture } },
     );
     expect(
-      await bytesAt(await bookCover([first, second], settings)),
+      await bytesAt(await bookCover(wanted([first, second]), settings)),
       rerun,
     ).toEqual([...picture]);
   });
 
+  test("with no ISBN cover, the book is looked up by title and author", async () => {
+    const { settings, asked } = library(
+      { [first]: withIsbn },
+      {
+        [searchLink]: { status: 200, json: found },
+        [searchedLink]: { status: 200, bytes: picture },
+      },
+    );
+    const fetched = await bytesAt(await bookCover(wanted([first]), settings));
+    expect({ fetched, asked }, rerun).toEqual({
+      fetched: [...picture],
+      asked: [isbnLink, searchLink, searchedLink],
+    });
+  });
+
+  test("a work with no title is not looked up by title", async () => {
+    const { settings, asked } = library({ [first]: {} }, {});
+    const fetched = await bookCover(
+      { editions: [first], title: "", author: "Tim Winton" },
+      settings,
+    );
+    expect({ fetched, asked }, rerun).toEqual({ fetched: null, asked: [] });
+  });
+
   test("no cover anywhere is remembered, so it is not asked for again", async () => {
-    const { settings, asked } = await library({ [first]: withIsbn }, {});
-    const found = [
-      await bookCover([first], settings),
-      await bookCover([first], settings),
+    const { settings, asked } = library(
+      { [first]: withIsbn },
+      { [searchLink]: { status: 200, json: { docs: [] } } },
+    );
+    const fetched = [
+      await bookCover(wanted([first]), settings),
+      await bookCover(wanted([first]), settings),
     ];
-    expect({ found, asked }, rerun).toEqual({
-      found: [null, null],
-      asked: [linkFor(isbn)],
+    expect({ fetched, asked }, rerun).toEqual({
+      fetched: [null, null],
+      asked: [isbnLink, searchLink],
     });
   });
 
   test("a cover host that is struggling is asked again next time", async () => {
-    const { settings, asked } = await library(
+    const { settings, asked } = library(
       { [first]: withIsbn },
-      { [linkFor(isbn)]: { status: 503 } },
+      {
+        [isbnLink]: { status: 503 },
+        [searchLink]: { status: 200, json: { docs: [] } },
+      },
     );
-    const found = [
-      await bookCover([first], settings),
-      await bookCover([first], settings),
+    const fetched = [
+      await bookCover(wanted([first]), settings),
+      await bookCover(wanted([first]), settings),
     ];
-    expect({ found, asks: asked.length }, rerun).toEqual({
-      found: [null, null],
-      asks: 2,
+    expect({ fetched, asks: asked.length }, rerun).toEqual({
+      fetched: [null, null],
+      asks: 4,
+    });
+  });
+
+  test("a search that is struggling is asked again next time", async () => {
+    const { settings, asked } = library(
+      { [first]: {} },
+      { [searchLink]: { status: 429 } },
+    );
+    const fetched = [
+      await bookCover(wanted([first]), settings),
+      await bookCover(wanted([first]), settings),
+    ];
+    expect({ fetched, asked }, rerun).toEqual({
+      fetched: [null, null],
+      asked: [searchLink, searchLink],
     });
   });
 
   test("a reply that is not a JPEG picture is not saved", async () => {
     const page = new TextEncoder().encode("<html>not a picture</html>");
-    const { settings } = await library(
+    const { settings } = library(
       { [first]: withIsbn },
-      { [linkFor(isbn)]: { status: 200, bytes: page } },
+      {
+        [isbnLink]: { status: 200, bytes: page },
+        [searchLink]: { status: 200, json: { docs: [] } },
+      },
     );
-    const found = await bookCover([first], settings);
+    const fetched = await bookCover(wanted([first]), settings);
     const saved = await readdir(settings.folder);
-    expect({ found, saved }, rerun).toEqual({
-      found: null,
+    expect({ fetched, saved }, rerun).toEqual({
+      fetched: null,
       saved: [`${first}.none`],
     });
   });

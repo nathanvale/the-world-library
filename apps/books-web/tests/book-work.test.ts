@@ -50,6 +50,26 @@ describe("a name reads the way a person would say it", () => {
     );
   });
 
+  test("life dates are dropped", () => {
+    expect(readerName("Winton, Tim, 1960-"), rerun).toBe("Tim Winton");
+  });
+
+  test("one author written three ways is named once", () => {
+    expect(readerName("TIM WINTON, by Tim Winton, Winton, Tim"), rerun).toBe(
+      "Tim Winton",
+    );
+  });
+
+  test("a surname with initials reads initials first", () => {
+    expect(readerName("Tolkien, J. R. R."), rerun).toBe("J. R. R. Tolkien");
+  });
+
+  test("two full names separated by a comma stay two authors", () => {
+    expect(readerName("Neil Gaiman, Terry Pratchett"), rerun).toBe(
+      "Neil Gaiman, Terry Pratchett",
+    );
+  });
+
   test("a name already in order is left alone", () => {
     expect(readerName("Ursula K. Le Guin"), rerun).toBe("Ursula K. Le Guin");
   });
@@ -76,6 +96,36 @@ describe("editions of one book become one work", () => {
     expect(shape(books), rerun).toEqual([
       { title: "The Riders", author: "Tim Winton", editions: ["a", "b", "c"] },
     ]);
+  });
+
+  test("records as the catalogue really writes them are one work", () => {
+    const books = [
+      card("a", { author: "Winton Tim" }),
+      card("b", { title: "Breath: A Novel", author: "Winton, Tim, 1960-" }),
+      card("c", { title: "Breath. Tim Winton" }),
+      card("d", { title: "Breath Winton Tim", author: "Tim Winton; A Reader" }),
+    ];
+    expect(shape(books), rerun).toEqual([
+      { title: "Breath", author: "Tim Winton", editions: ["a", "b", "c", "d"] },
+    ]);
+  });
+
+  test("a title keeps its subtitle and loses stray spacing", () => {
+    const [work] = bookWorks([
+      card("a", { title: "Minimum of two : stories" }),
+    ]);
+    expect(work?.title, rerun).toBe("Minimum of two: stories");
+  });
+
+  test("a book about an author is not that author's book", () => {
+    const books = [
+      card("a", { title: "Cloudstreet" }),
+      card("b", { title: "Tim Winton Cloudstreet", author: "Kurt Rademacher" }),
+    ];
+    expect(
+      shape(books).map((work) => work.title),
+      rerun,
+    ).toEqual(["Cloudstreet", "Tim Winton Cloudstreet"]);
   });
 
   test("a different title by the same author stays a separate work", () => {
@@ -156,10 +206,12 @@ describe("the recommended edition comes first", () => {
 });
 
 describe("every work has a cover", () => {
-  test("a work asks for one cover, offering up to four editions", () => {
+  test("a work asks for one cover by its clean title and author, offering up to four editions", () => {
     const md5s = ["a", "b", "c", "d", "e"].map((id) => id.repeat(32));
     const [work] = bookWorks(
-      md5s.map((md5, index) => card(md5, { md5, year: String(2020 - index) })),
+      md5s.map((md5, index) =>
+        card(md5, { md5, author: "Winton, Tim", year: String(2020 - index) }),
+      ),
     );
     const [lone] = bookWorks([card("solo", { md5: "f".repeat(32) })]);
     expect(
@@ -168,8 +220,8 @@ describe("every work has a cover", () => {
       ),
       rerun,
     ).toEqual([
-      `/covers/${md5s[0] ?? ""}?also=${md5s.slice(1, 4).join(",")}`,
-      `/covers/${"f".repeat(32)}`,
+      `/covers/${md5s[0] ?? ""}?title=Breath&author=Tim+Winton&also=${md5s.slice(1, 4).join("%2C")}`,
+      `/covers/${"f".repeat(32)}?title=Breath&author=Tim+Winton`,
     ]);
   });
 
