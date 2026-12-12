@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-12T18:55:00+11:00",
-  "title": "Design System: Books",
+  "generatedAt": "2026-12-12T23:40:00+11:00",
+  "title": "Design System: Bestie Books",
   "extensions": {
     "colorMeta": {
       "link-dark": {
@@ -43,31 +43,68 @@
           "#f4f4f4",
           "#ffffff"
         ]
+      },
+      "side-dark": {
+        "role": "neutral",
+        "displayName": "Night Sidebar",
+        "canonical": "#0b0b0b"
+      },
+      "side-light": {
+        "role": "neutral",
+        "displayName": "Day Sidebar",
+        "canonical": "#f9f9f9"
+      },
+      "selection-dark": {
+        "role": "neutral",
+        "displayName": "Night Selection",
+        "canonical": "#24467a"
+      },
+      "selection-light": {
+        "role": "neutral",
+        "displayName": "Day Selection",
+        "canonical": "#b7d6ff"
       }
     },
     "typographyMeta": {
       "welcome": {
         "displayName": "Welcome",
-        "purpose": "The empty-chat question only."
+        "purpose": "The empty-chat greeting only (24px at the default size)."
       },
       "title": {
         "displayName": "Book title",
-        "purpose": "Titles on book cards and the book pane."
+        "purpose": "Titles beside drawn covers and in the book pane."
+      },
+      "chat-title": {
+        "displayName": "Chat title",
+        "purpose": "The chat's name in the top bar (15px, weight 510)."
       },
       "body": {
         "displayName": "Body",
-        "purpose": "Replies and summaries, scaled by the reader scale (1, 1.2, 1.45)."
+        "purpose": "Replies and summaries: 16px on a 26px line, scaled by the reader scale (1, 1.2, 1.45)."
       },
       "label": {
         "displayName": "Label",
-        "purpose": "Sidebar labels and card meta in soft ink."
+        "purpose": "Sidebar labels, card meta and filter chips in soft ink."
+      },
+      "footnote": {
+        "displayName": "Footnote",
+        "purpose": "The line under the message box only (12px)."
+      },
+      "cover": {
+        "displayName": "Cover serif",
+        "purpose": "Text drawn on a book cover; illustration only."
       }
     },
     "shadows": [
       {
         "name": "field-hairline",
         "value": "inset 0 0 0 1px light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.12))",
-        "purpose": "The message box and idea pills only."
+        "purpose": "Fields: the message box, idea pills and unpressed filter chips."
+      },
+      {
+        "name": "cover-lift",
+        "value": "0 1px 1.5px rgb(0 0 0 / 0.2), 0 0.5em 1em -0.45em rgb(0 0 0 / 0.45)",
+        "purpose": "Drawn book covers only."
       }
     ],
     "motion": [
@@ -75,6 +112,11 @@
         "name": "ease-panel",
         "value": "220ms cubic-bezier(0.2, 0.8, 0.2, 1)",
         "purpose": "Hover fills, the chat drawer, and the message box gliding into place on the first message. Off under reduced motion."
+      },
+      {
+        "name": "press",
+        "value": "scale 100ms ease-out, brightness 0.86",
+        "purpose": "Every button while pressed. The scale settles only when motion is allowed."
       }
     ],
     "breakpoints": [
@@ -82,6 +124,11 @@
         "name": "drawer",
         "value": "62em",
         "purpose": "Below this the chat list becomes a drawer and an open book covers the screen."
+      },
+      {
+        "name": "narrow",
+        "value": "30em",
+        "purpose": "Below this drawn covers shrink to 4.8em."
       }
     ]
   },
@@ -92,7 +139,7 @@
       "refersTo": "button-primary",
       "description": "Download and Save: the one heavy action on a card.",
       "html": "<button class=\"ds-pill ds-pill-primary\">Download</button>",
-      "css": ".ds-pill { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.35em 1.05em; border: 0; border-radius: 9999px; font: 500 1rem/1.3 -apple-system, system-ui, sans-serif; cursor: pointer; transition: background-color 220ms cubic-bezier(0.2,0.8,0.2,1); } .ds-pill-primary { background: light-dark(#0d0d0d, #ffffff); color: light-dark(#ffffff, #000000); } .ds-pill-primary:hover { background: light-dark(#333333, #e3e3e3); } .ds-pill:focus-visible { outline: 2px solid light-dark(#0066da, #63a8f8); outline-offset: 2px; }"
+      "css": ".ds-pill { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.35em 1.05em; border: 0; border-radius: 9999px; font: 500 0.95rem/1.3 -apple-system, system-ui, sans-serif; cursor: pointer; transition: background-color 220ms cubic-bezier(0.2,0.8,0.2,1); } .ds-pill:active { filter: brightness(0.86); } .ds-pill:focus-visible { outline: 2px solid light-dark(#0066da, #63a8f8); outline-offset: 2px; } .ds-pill-primary { background: light-dark(#0d0d0d, #ffffff); color: light-dark(#ffffff, #000000); } .ds-pill-primary:hover { background: light-dark(#333333, #e3e3e3); } .ds-pill:focus-visible { outline: 2px solid light-dark(#0066da, #63a8f8); outline-offset: 2px; }"
     },
     {
       "name": "Quiet Button",
@@ -100,33 +147,58 @@
       "refersTo": "button-quiet",
       "description": "Read here: a secondary action beside Download.",
       "html": "<button class=\"ds-pill ds-pill-quiet\">Read here</button>",
-      "css": ".ds-pill { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.35em 1.05em; border: 0; border-radius: 9999px; font: 500 1rem/1.3 -apple-system, system-ui, sans-serif; cursor: pointer; } .ds-pill-quiet { background: light-dark(#e8e8e8, #323232); color: light-dark(#0d0d0d, #ededed); } .ds-pill-quiet:hover { background: light-dark(#dcdcdc, #3e3e3e); } .ds-pill:focus-visible { outline: 2px solid light-dark(#0066da, #63a8f8); outline-offset: 2px; }"
+      "css": ".ds-pill { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.35em 1.05em; border: 0; border-radius: 9999px; font: 500 0.95rem/1.3 -apple-system, system-ui, sans-serif; cursor: pointer; transition: background-color 220ms cubic-bezier(0.2,0.8,0.2,1); } .ds-pill:active { filter: brightness(0.86); } .ds-pill:focus-visible { outline: 2px solid light-dark(#0066da, #63a8f8); outline-offset: 2px; } .ds-pill-quiet { background: light-dark(#e8e8e8, #323232); color: light-dark(#0d0d0d, #ededed); } .ds-pill-quiet:hover { background: light-dark(#dcdcdc, #3e3e3e); } .ds-pill:focus-visible { outline: 2px solid light-dark(#0066da, #63a8f8); outline-offset: 2px; }"
     },
     {
-      "name": "Book Card",
+      "name": "Filter Chip",
+      "kind": "chip",
+      "refersTo": "filter-chip",
+      "description": "Narrow the results by format or language without a new librarian turn.",
+      "html": "<button class=\"ds-chip\" aria-pressed=\"true\">EPUB <span>12</span></button> <button class=\"ds-chip\" aria-pressed=\"false\">PDF <span>6</span></button>",
+      "css": ".ds-chip { display: inline-flex; align-items: center; gap: 0.45em; min-height: 2.4rem; padding: 0.25em 0.95em; border: 0; border-radius: 9999px; background: light-dark(#ffffff, #000000); box-shadow: inset 0 0 0 1px light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.12)); color: light-dark(#5d5d5d, #afafaf); font: 500 0.9rem/1.3 -apple-system, system-ui, sans-serif; cursor: pointer; } .ds-chip:hover { background: light-dark(rgb(0 0 0 / 0.06), rgb(255 255 255 / 0.08)); color: light-dark(#0d0d0d, #ededed); } .ds-chip[aria-pressed=\"true\"] { background: light-dark(#e8e8e8, #323232); box-shadow: none; color: light-dark(#0d0d0d, #ededed); } .ds-chip:focus-visible { outline: 2px solid light-dark(#0066da, #63a8f8); outline-offset: 2px; }"
+    },
+    {
+      "name": "Book Result",
       "kind": "card",
-      "refersTo": "book-card",
-      "description": "One search result: format chip, meta, title, author, actions.",
-      "html": "<article class=\"ds-book\"><p class=\"ds-meta\"><span class=\"ds-chip\">EPUB</span> 1813 · 1.2 MB</p><h3 class=\"ds-title\">Pride and Prejudice</h3><p class=\"ds-author\">Jane Austen</p></article>",
-      "css": ".ds-book { padding: 1em 1.15em 1.1em; border-radius: 0.8em; background: light-dark(#f4f4f4, #1b1b1b); color: light-dark(#0d0d0d, #ededed); font: 400 1.125rem/1.6 -apple-system, system-ui, sans-serif; } .ds-meta { margin: 0; font-size: 0.85em; color: light-dark(#5d5d5d, #afafaf); } .ds-chip { padding: 0.1em 0.6em; border-radius: 9999px; background: light-dark(#e8e8e8, #323232); color: light-dark(#0d0d0d, #ededed); font-weight: 600; } .ds-title { margin: 0.3em 0 0; font-size: 1.05em; font-weight: 600; line-height: 1.35; } .ds-author { margin: 0; color: light-dark(#5d5d5d, #afafaf); }"
+      "refersTo": "book-cover",
+      "description": "One search result: a drawn cover beside the format chip, meta, title and author. No card behind it.",
+      "html": "<article class=\"ds-book\"><div class=\"ds-cover\"><span class=\"ds-cover-title\">Pride and Prejudice</span><span class=\"ds-cover-author\">Jane Austen</span></div><div><p class=\"ds-meta\"><span class=\"ds-format\">EPUB</span> 1813 · 1.2 MB</p><h3 class=\"ds-title\">Pride and Prejudice</h3><p class=\"ds-author\">Jane Austen</p></div></article>",
+      "css": ".ds-book { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.1em; align-items: start; color: light-dark(#0d0d0d, #ededed); font: 400 1rem/1.625 -apple-system, system-ui, sans-serif; } .ds-cover { display: flex; flex-direction: column; justify-content: space-between; width: 5.6em; aspect-ratio: 2 / 3; padding: 0.65em 0.5em 0.55em 0.8em; border-radius: 0.15em 0.3em 0.3em 0.15em; background: linear-gradient(160deg, rgb(255 255 255 / 0.14), transparent 45%), light-dark(oklch(0.91 0.03 25), oklch(0.34 0.045 25)); box-shadow: 0 1px 1.5px rgb(0 0 0 / 0.2), 0 0.5em 1em -0.45em rgb(0 0 0 / 0.45); } .ds-cover-title { font: 600 0.66em/1.18 ui-serif, 'New York', Georgia, serif; } .ds-cover-author { padding-top: 0.5em; border-top: 1px solid color-mix(in oklab, currentColor 28%, transparent); font: 500 0.5em/1.25 -apple-system, system-ui, sans-serif; letter-spacing: 0.04em; text-transform: uppercase; } .ds-meta { margin: 0; font-size: 0.85em; color: light-dark(#5d5d5d, #afafaf); } .ds-format { padding: 0.1em 0.6em; border-radius: 9999px; background: light-dark(#e8e8e8, #323232); color: light-dark(#0d0d0d, #ededed); font-weight: 600; letter-spacing: 0.02em; } .ds-title { margin: 0.3em 0 0; font-size: 1.05em; font-weight: 600; line-height: 1.35; } .ds-author { margin: 0; color: light-dark(#5d5d5d, #afafaf); }"
     },
     {
       "name": "Message Box",
       "kind": "input",
       "refersTo": "message-box",
-      "description": "The pinned box where the reader asks for a book.",
-      "html": "<form class=\"ds-box\"><textarea class=\"ds-field\" rows=\"1\" placeholder=\"Ask for a book by title, author or topic\"></textarea></form>",
-      "css": ".ds-box { display: flex; padding: 0.4em 0.4em 0.4em 1.1em; border-radius: 1.6em; background: light-dark(#f4f4f4, #1b1b1b); box-shadow: inset 0 0 0 1px light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.12)); } .ds-box:focus-within { box-shadow: inset 0 0 0 1px light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.12)), 0 0 0 2px light-dark(rgb(0 102 218 / 0.35), rgb(99 168 248 / 0.45)); } .ds-field { flex: 1; min-height: 2.75rem; padding: 0.45em 0; border: 0; outline: 0; background: transparent; color: inherit; font: 400 1.125rem/1.5 -apple-system, system-ui, sans-serif; resize: none; }"
+      "description": "The pinned box where the reader asks for a book: 52px tall with a 36px send button.",
+      "html": "<form class=\"ds-box\"><textarea class=\"ds-field\" rows=\"1\" placeholder=\"Ask for a book by title, author or topic\"></textarea><button class=\"ds-send\" aria-label=\"Send\"><svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" aria-hidden=\"true\"><path d=\"M12 19V5M5 12l7-7 7 7\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></button></form>",
+      "css": ".ds-box { display: flex; align-items: flex-end; gap: 0.5em; padding: 0.5em 0.5em 0.5em 1.25em; border-radius: 1.625em; background: light-dark(#f4f4f4, #1b1b1b); box-shadow: inset 0 0 0 1px light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.12)); } .ds-box:focus-within { box-shadow: inset 0 0 0 1px light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.12)), 0 0 0 2px light-dark(rgb(0 102 218 / 0.35), rgb(99 168 248 / 0.45)); } .ds-field { flex: 1; min-height: 2.25em; padding: 0.3125em 0; border: 0; outline: 0; background: transparent; color: light-dark(#0d0d0d, #ededed); font: 400 1rem/1.625 -apple-system, system-ui, sans-serif; resize: none; } .ds-send { display: grid; place-items: center; width: 2.25em; height: 2.25em; border: 0; border-radius: 9999px; background: light-dark(#0d0d0d, #ffffff); color: light-dark(#ffffff, #000000); cursor: pointer; } .ds-send:focus-visible { outline: 2px solid light-dark(#0066da, #63a8f8); outline-offset: 2px; }"
+    },
+    {
+      "name": "Asked Bubble",
+      "kind": "custom",
+      "refersTo": "asked-bubble",
+      "description": "The reader's own message, on the right, at most 70% of the line.",
+      "html": "<p class=\"ds-asked\">Books like Notes on Being a Man</p>",
+      "css": ".ds-asked { margin: 0 0 0 auto; width: fit-content; max-width: 70%; padding: 0.625em 1em; border-radius: 1.375em; background: light-dark(#e8e8e8, #323232); color: light-dark(#0d0d0d, #ededed); font: 400 1rem/1.5 -apple-system, system-ui, sans-serif; }"
+    },
+    {
+      "name": "First-visit Panel",
+      "kind": "card",
+      "refersTo": "reader-panel",
+      "description": "Your note and the three questions on Melanie's first visit.",
+      "html": "<section class=\"ds-panel\"><h2>Three quick questions, Melanie</h2><p class=\"ds-soft\">Skip any of them.</p></section>",
+      "css": ".ds-panel { display: grid; gap: 0.9em; padding: 1.25em; border-radius: 1.25em; background: light-dark(#f4f4f4, #1b1b1b); color: light-dark(#0d0d0d, #ededed); font: 400 1rem/1.625 -apple-system, system-ui, sans-serif; } .ds-panel h2 { margin: 0; font-size: 1.15em; } .ds-soft { margin: 0; color: light-dark(#5d5d5d, #afafaf); }"
     }
   ],
   "narrative": {
     "northStar": "The Quiet Reading Room",
+    "overview": "Bestie Books borrows the look of the chat app the household already knows and turns it toward reading. At the default text size its measurements match ChatGPT's (taste/chatgpt, re-measured on chatgpt.com on 12 December 2026): one calm 48em line, 16px text on 26px lines, grey fills instead of lines. The page is pure black at night and plain white by day, following the device setting. The objects with weight are the drawn book covers and the white or black pill that downloads a book.\n\nEverything is sized in `em` from one reader scale, so the text size control (Standard, Larger, Largest) grows the whole page together, not just the paragraphs. The browser's own text scaling is left alone; the page never sets a root font size.",
     "keyCharacteristics": [
-      "Body text starts at 18px with a 1.6 line height.",
-      "One centred column, at most 40em wide.",
-      "Depth comes from fill steps (ground, surface, raised), never from shadows.",
-      "Pills for every action; 44px minimum touch targets.",
-      "The system face only."
+      "Body text starts at 16px on a 26px line, the same as ChatGPT.",
+      "One centred column; a text line is at most 48em.",
+      "Depth comes from fill steps (ground, surface, raised); the drawn cover is the one object with a shadow.",
+      "Pills for every action; 44px touch targets everywhere except the 36px send button.",
+      "The system face, with a serif only on the drawn covers."
     ],
     "rules": [
       {
@@ -135,15 +207,39 @@
         "section": "colors"
       },
       {
+        "name": "The Muted Paper Rule",
+        "body": "Cover hues stay low in chroma so a page of results reads as a shelf, not a sweet shop.",
+        "section": "colors"
+      },
+      {
         "name": "The One Scale Rule",
-        "body": "Size type in em from the reader scale (1, 1.2, 1.45). A fixed px font size breaks the text size control.",
+        "body": "Size type in `em` from the reader scale (1, 1.2, 1.45: 16, 19.2 and 23.2px). A fixed `px` font size breaks the text size control.",
         "section": "typography"
       },
       {
-        "name": "The No Shadow Rule",
-        "body": "No drop shadows. If something needs to stand forward, move it one step up the fill ladder.",
+        "name": "The Familiar Default Rule",
+        "body": "At the Standard size, a measurement that ChatGPT has (text, line, column, message box, bubble, title, footnote) matches it. Reading comfort beyond that comes from the Larger and Largest sizes, not from a bigger default.",
+        "section": "typography"
+      },
+      {
+        "name": "The Only Objects Rule",
+        "body": "No drop shadows, except under a drawn cover. If anything else needs to stand forward, move it one step up the fill ladder.",
         "section": "elevation"
       }
+    ],
+    "dos": [
+      "Do size everything in `em` so the text size control scales it.",
+      "Do match ChatGPT's measurement at the Standard size when it has one.",
+      "Do keep touch targets at least 44px (2.75rem); the 36px send button is the one exception.",
+      "Do write errors that name the problem and the next step.",
+      "Do use authored inline SVG for icons, with `aria-hidden` and a label on the button."
+    ],
+    "donts": [
+      "Don't add drop shadows outside drawn covers, borders around cards, or coloured text.",
+      "Don't use weights above 600.",
+      "Don't let a text line run wider than 48em.",
+      "Don't set a font size on `html` or `:root`.",
+      "Don't use the cover serif anywhere but a drawn cover."
     ]
   }
 }
