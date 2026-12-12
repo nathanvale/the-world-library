@@ -42,6 +42,10 @@ The household file lives at `~/.config/nathanvale.com/books-web/household.json` 
 
 Each reader's files live in `~/.local/state/nathanvale.com/books-web/readers/<id>/`: `card.json` (the reader card, book facts only), `shelf.json` (saved books), `visits.json`, and an optional `note.md` with `note.png`, shown once on the reader's first visit. For `bun run dev`, set `BOOKS_WEB_DEV_READER=<id>` to be that reader without Access; the server refuses to start with it set.
 
+## Link previews
+
+Share copies `/share/<md5>`. That path must skip the Cloudflare Access sign-in, so the account has a bypass Access application for `<public host>/share` with an Everyone policy. books-web answers it before the sign-in check: a link previewer (Messages, WhatsApp, Slack) gets a page with the book's title, author and cover (`/share/<md5>/cover.jpg`); anyone else is sent to `/works/<md5>`, which needs a sign-in.
+
 ## Checks
 
 ```bash

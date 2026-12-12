@@ -139,3 +139,7 @@ Facts about a Work that the search summary leaves out, such as its description a
 _Avoid_: Metadata, details, extras
 
 ## Words that need a qualifier
+
+**Link Preview**:
+The card a messaging app shows for a shared book link: the Work's title, author and cover, read from a public page at `/share/<md5>` that holds only book facts. A person who opens the link is sent on to the signed-in book page; the app itself still needs a sign-in. See also **Work**, **Access Assertion**.
+_Avoid_: Unfurl, OG card

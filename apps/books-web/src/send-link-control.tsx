@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { previewPageRoute } from "./link-preview";
 
 type Outcome = "shared" | "copied" | "failed";
 
@@ -10,10 +11,6 @@ const told: Record<Outcome, string> = {
 const shownFor = 2400;
 const unbroken = String.fromCodePoint(0xa0);
 let lastTold = "";
-
-function workPageRoute(md5: string): string {
-  return `/works/${md5}`;
-}
 
 function cancelled(error: unknown): boolean {
   return error instanceof DOMException && error.name === "AbortError";
@@ -61,7 +58,8 @@ export function SendLinkControl(props: {
   useEffect(() => () => clearTimeout(timer.current), []);
 
   async function share() {
-    const url = new URL(workPageRoute(props.md5), window.location.origin).href;
+    const url = new URL(previewPageRoute(props.md5), window.location.origin)
+      .href;
     const next = await shareLink({
       title: props.title,
       text: `${props.title} by ${props.author}`,
