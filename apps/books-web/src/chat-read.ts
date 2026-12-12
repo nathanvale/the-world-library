@@ -147,6 +147,10 @@ export function useChatRead(activeId: string): ChatRead {
       const session = active.session ?? (await startChat());
       update(conversationId, (conversation) => ({ ...conversation, session }));
       await sendToChat({ data: { session, text: query } });
+      update(conversationId, (conversation) => ({
+        ...conversation,
+        state: "working",
+      }));
     } catch (error) {
       append(conversationId, {
         kind: "problem",
