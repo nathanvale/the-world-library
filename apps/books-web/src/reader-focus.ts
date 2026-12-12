@@ -82,6 +82,12 @@ export function useAnnouncement(
   }, [conversation]);
 
   const step = conversation.step;
+  const opening =
+    conversation.session !== null && conversation.messages.length === 0;
+
+  useEffect(() => {
+    if (opening) setWords("Opening the chat.");
+  }, [opening]);
   useEffect(() => {
     if (working && !wasWorking.current) setWords("The librarian is looking.");
     wasWorking.current = working;

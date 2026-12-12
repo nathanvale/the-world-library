@@ -89,7 +89,11 @@ function ThreadMessage({
   readonly onOpen: (book: BookCard) => void;
 }) {
   if (message.kind === "asked") {
-    return <p className="asked">{message.text}</p>;
+    return (
+      <p className="asked" data-sending={message.sending === true}>
+        {message.text}
+      </p>
+    );
   }
   if (message.kind === "said") {
     return (
@@ -192,6 +196,23 @@ function Welcome(props: ThreadProps) {
   );
 }
 
+function ThreadSkeleton() {
+  return (
+    <div
+      className="messages column skeleton"
+      aria-busy="true"
+      aria-hidden="true"
+      inert
+    >
+      <p className="asked">A question about a book</p>
+      <p className="said">
+        A reply from the librarian that runs over a few lines, the way a real
+        answer does when it lists the editions it found.
+      </p>
+    </div>
+  );
+}
+
 export function ChatThreadView(props: ThreadProps) {
   const { conversation } = props;
   const end = useRef<HTMLDivElement>(null);
@@ -201,6 +222,19 @@ export function ChatThreadView(props: ThreadProps) {
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" });
   }, [count, working]);
+
+  if (count === 0 && conversation.session !== null) {
+    return (
+      <>
+        <section aria-label="Conversation" className="thread">
+          <ThreadSkeleton />
+        </section>
+        <div className="dock column">
+          <MessageBox {...props} />
+        </div>
+      </>
+    );
+  }
 
   if (count === 0 && !working) {
     return (

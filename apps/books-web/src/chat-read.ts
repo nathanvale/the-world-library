@@ -7,11 +7,12 @@ import {
   streamChat,
 } from "./book-server";
 import {
-  type ChatMessage,
   type Conversation,
   conversationFrom,
   newConversation,
+  readerMessageCount,
   readerFailure,
+  threadMessages,
   withMessages,
 } from "./chat-thread";
 
@@ -62,8 +63,9 @@ type ChatRead = {
   readonly active: Conversation;
   readonly add: (conversation: Conversation) => void;
   readonly busy: boolean;
+  readonly chatsLoaded: boolean;
   readonly working: boolean;
-  readonly search: (text: string) => Promise<void>;
+  readonly search: (text: string) => Promise<boolean>;
 };
 
 function withSaved(
@@ -81,6 +83,7 @@ function withSaved(
 
 export function useChatRead(activeId: string): ChatRead {
   const [busy, setBusy] = useState(false);
+  const [chatsLoaded, setChatsLoaded] = useState(false);
   const [conversations, setConversations] = useState<readonly Conversation[]>(
     () => [newConversation("chat-0")],
   );
@@ -104,9 +107,13 @@ export function useChatRead(activeId: string): ChatRead {
 
   useEffect(() => {
     let stopped = false;
-    void readChats().then((saved) => {
-      if (!stopped) setConversations((all) => withSaved(all, saved));
-    });
+    void readChats()
+      .then((saved) => {
+        if (!stopped) setConversations((all) => withSaved(all, saved));
+      })
+      .finally(() => {
+        if (!stopped) setChatsLoaded(true);
+      });
     return () => {
       stopped = true;
     };
@@ -131,18 +138,25 @@ export function useChatRead(activeId: string): ChatRead {
     };
   }, [activeSession]);
 
-  function append(conversationId: string, message: ChatMessage) {
-    update(conversationId, (conversation) =>
-      withMessages(conversation, [...conversation.messages, message]),
-    );
-  }
-
-  async function search(text: string) {
+  async function search(text: string): Promise<boolean> {
     const query = text.trim();
-    if (query.length === 0 || busy) return;
+    if (query.length === 0 || busy) return true;
     const conversationId = active.id;
+    const sending = {
+      id: newId("msg"),
+      text: query,
+      after: readerMessageCount(active.messages),
+    };
     setBusy(true);
-    append(conversationId, { kind: "asked", id: newId("msg"), text: query });
+    update(conversationId, (conversation) => ({
+      ...conversation,
+      sending,
+      failure: null,
+      title:
+        conversation.messages.length === 0
+          ? query.slice(0, 60)
+          : conversation.title,
+    }));
     try {
       const session = active.session ?? (await startChat());
       update(conversationId, (conversation) => ({ ...conversation, session }));
@@ -151,12 +165,20 @@ export function useChatRead(activeId: string): ChatRead {
         ...conversation,
         state: "working",
       }));
+      return true;
     } catch (error) {
-      append(conversationId, {
-        kind: "problem",
-        id: newId("msg"),
-        text: readerFailure(String(error)),
-      });
+      update(conversationId, (conversation) => ({
+        ...conversation,
+        sending: null,
+        title:
+          conversation.messages.length === 0 ? "New chat" : conversation.title,
+        failure: {
+          kind: "problem",
+          id: newId("msg"),
+          text: readerFailure(String(error)),
+        },
+      }));
+      return false;
     } finally {
       setBusy(false);
     }
@@ -164,11 +186,12 @@ export function useChatRead(activeId: string): ChatRead {
 
   return {
     conversations,
-    active,
+    active: { ...active, messages: threadMessages(active) },
     add: (conversation) => {
       setConversations((all) => [conversation, ...all]);
     },
     busy,
+    chatsLoaded,
     working: busy || active.state === "working",
     search,
   };

@@ -1,11 +1,24 @@
 import type { BookFileLink, BookSearch } from "./book-card";
 
 export type ChatMessage =
-  | { readonly kind: "asked"; readonly id: string; readonly text: string }
+  | {
+      readonly kind: "asked";
+      readonly id: string;
+      readonly text: string;
+      readonly sending?: boolean;
+    }
   | { readonly kind: "said"; readonly id: string; readonly text: string }
   | { readonly kind: "books"; readonly id: string; readonly search: BookSearch }
   | { readonly kind: "file"; readonly id: string; readonly link: BookFileLink }
   | { readonly kind: "problem"; readonly id: string; readonly text: string };
+
+type ProblemMessage = Extract<ChatMessage, { readonly kind: "problem" }>;
+
+type Sending = {
+  readonly id: string;
+  readonly text: string;
+  readonly after: number;
+};
 
 export type Conversation = {
   readonly id: string;
@@ -15,6 +28,8 @@ export type Conversation = {
   readonly step: string | null;
   readonly title: string;
   readonly messages: readonly ChatMessage[];
+  readonly sending: Sending | null;
+  readonly failure: ProblemMessage | null;
 };
 
 export function newConversation(id: string): Conversation {
@@ -26,6 +41,8 @@ export function newConversation(id: string): Conversation {
     step: null,
     title: "New chat",
     messages: [],
+    sending: null,
+    failure: null,
   };
 }
 
@@ -83,4 +100,26 @@ export function newMessagesFrom(
   messages: readonly ChatMessage[],
 ): readonly ChatMessage[] {
   return messages.filter((message) => !seen.has(message.id));
+}
+
+export function readerMessageCount(messages: readonly ChatMessage[]): number {
+  return messages.filter((message) => message.kind === "asked").length;
+}
+
+export function threadMessages(conversation: Conversation): ChatMessage[] {
+  const shown = [...conversation.messages];
+  const { sending, failure } = conversation;
+  if (
+    sending !== null &&
+    readerMessageCount(conversation.messages) <= sending.after
+  ) {
+    shown.push({
+      kind: "asked",
+      id: sending.id,
+      text: sending.text,
+      sending: true,
+    });
+  }
+  if (failure !== null) shown.push(failure);
+  return shown;
 }

@@ -284,6 +284,10 @@
       "reason": "Standard Web API AbortSignal term for cancellation and timeouts"
     },
     {
+      "word": "skeleton",
+      "reason": "The standard name for a loading placeholder shaped like the content it stands for (skeleton-styles.css, ChatListSkeleton, ThreadSkeleton)"
+    },
+    {
       "word": "stage",
       "reason": "Plain English verb for writing a file to a temporary sibling path"
     },

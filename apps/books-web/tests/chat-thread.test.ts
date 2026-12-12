@@ -2,6 +2,9 @@ import { describe, expect, test } from "bun:test";
 import {
   type ChatMessage,
   announcementFor,
+  readerMessageCount,
+  newConversation,
+  threadMessages,
   readerFailure,
   newMessagesFrom,
 } from "../src/chat-thread";
@@ -87,5 +90,59 @@ describe("problems read without the programmer's prefix", () => {
     expect(readerFailure("It said Error: twice."), rerun).toBe(
       "It said Error: twice.",
     );
+  });
+});
+
+const sentAt = (after: number) => ({ id: "s", text: "the rider", after });
+
+function chatWith(
+  messages: readonly ChatMessage[],
+  sending: ReturnType<typeof sentAt> | null,
+  failure: string | null,
+) {
+  return {
+    ...newConversation("chat-1"),
+    messages,
+    sending,
+    failure:
+      failure === null
+        ? null
+        : { kind: "problem" as const, id: "f1", text: failure },
+  };
+}
+
+describe("a sent question shows at once and gives way to the saved one", () => {
+  test("a question in a new chat shows straight away, marked as sending", () => {
+    expect(threadMessages(chatWith([], sentAt(0), null)), rerun).toEqual([
+      { kind: "asked", id: "s", text: "the rider", sending: true },
+    ]);
+  });
+
+  test("a chat that already asked the same words still shows the new question", () => {
+    const earlier: ChatMessage = { kind: "asked", id: "a", text: "the rider" };
+    expect(threadMessages(chatWith([earlier], sentAt(1), null)), rerun).toEqual(
+      [earlier, { kind: "asked", id: "s", text: "the rider", sending: true }],
+    );
+  });
+
+  test("once the transcript has the question, it is shown once", () => {
+    const saved: ChatMessage = { kind: "asked", id: "a", text: "the rider" };
+    expect(threadMessages(chatWith([saved], sentAt(0), null)), rerun).toEqual([
+      saved,
+    ]);
+  });
+
+  test("a failed send shows its problem after the thread", () => {
+    expect(
+      threadMessages(chatWith([asked], null, "The library did not answer.")),
+      rerun,
+    ).toEqual([
+      asked,
+      { kind: "problem", id: "f1", text: "The library did not answer." },
+    ]);
+  });
+
+  test("the questions asked are counted for the next send", () => {
+    expect(readerMessageCount([asked, found, asked, said]), rerun).toBe(2);
   });
 });
