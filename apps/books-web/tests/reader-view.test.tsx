@@ -62,7 +62,7 @@ function threadView(conversation: Conversation) {
   );
 }
 
-function conversationView(modal: boolean) {
+function conversationView(modal: boolean, loading = false) {
   return (
     <ConversationView
       conversations={[newConversation("chat-0"), talkedConversation()]}
@@ -71,6 +71,7 @@ function conversationView(modal: boolean) {
       open={modal}
       modal={modal}
       inert={false}
+      loading={loading}
       onNew={() => undefined}
       onChoose={() => undefined}
       onOpenBook={() => undefined}
@@ -102,6 +103,14 @@ describe("books-web views pass every axe rule that applies to a fragment", () =>
     const sidebar = await viewFailures(conversationView(false));
     const drawer = await viewFailures(conversationView(true));
     expect({ sidebar, drawer }, rerun).toEqual({ sidebar: [], drawer: [] });
+  });
+
+  test("the loading chat list and the loading thread", async () => {
+    const list = await viewFailures(conversationView(false, true));
+    const thread = await viewFailures(
+      threadView({ ...newConversation("chat-2"), session: "s-2" }),
+    );
+    expect({ list, thread }, rerun).toEqual({ list: [], thread: [] });
   });
 
   test("the book pane as a region and as a modal dialog", async () => {

@@ -49,7 +49,7 @@ function BooksChat() {
   const [activeId, setActiveId] = useState("chat-0");
   const [draft, setDraft] = useState("");
   const [textSize, chooseSize] = useTextSize();
-  const { conversations, active, add, busy, working, search } =
+  const { conversations, active, add, busy, chatsLoaded, working, search } =
     useChatRead(activeId);
   const narrow = useNarrow();
   const drawer = useDrawer(narrow);
@@ -88,15 +88,20 @@ function BooksChat() {
     opened.show(book, drawer.hide);
   }
 
+  async function retry(text: string) {
+    const sent = await search(text);
+    if (!sent) setDraft((now) => (now.length === 0 ? text : now));
+  }
+
   function send(event: FormEvent) {
     event.preventDefault();
     const text = draft;
     setDraft("");
-    focusSend(empty, () => void search(text), messageBoxId);
+    focusSend(empty, () => void retry(text), messageBoxId);
   }
 
   function ask(text: string) {
-    focusSend(empty, () => void search(text), chatTitleId);
+    focusSend(empty, () => void retry(text), chatTitleId);
   }
 
   return (
@@ -117,6 +122,7 @@ function BooksChat() {
         open={drawer.open}
         modal={drawer.modal}
         inert={opened.modal || drawer.hidden}
+        loading={!chatsLoaded}
         newChatRef={drawer.newChatRef}
         onNew={startConversation}
         onChoose={chooseConversation}

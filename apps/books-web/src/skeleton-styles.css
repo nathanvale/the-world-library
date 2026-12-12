@@ -1,0 +1,110 @@
+.skeleton[aria-busy="true"] {
+  --skeleton-tone: color-mix(in oklab, var(--surface) 82%, var(--ink));
+  --skeleton-highlight: color-mix(in oklab, var(--surface) 94%, var(--ink));
+  animation: skeleton-arrive 0.2s ease-out 0.15s both;
+}
+
+@keyframes skeleton-arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+.skeleton[aria-busy="true"] :is(p, button) {
+  --bar-height: 1.25cap;
+  --bar-radius: calc(var(--bar-height) / 2);
+  min-block-size: calc(var(--lines, 1) * 1lh);
+  max-block-size: calc(var(--lines, 1) * 1lh);
+  overflow: hidden;
+  color: transparent;
+  user-select: none;
+  background-color: var(--skeleton-tone);
+  border-color: transparent;
+  border-radius: var(--bar-radius);
+}
+
+.skeleton[aria-busy="true"] .said {
+  --lines: 3;
+}
+
+.skeleton[aria-busy="true"] .asked {
+  border-radius: 1.4em;
+}
+
+.skeleton[aria-busy="true"] li:nth-child(1) {
+  --row-width: 86%;
+}
+
+.skeleton[aria-busy="true"] li:nth-child(2) {
+  --row-width: 64%;
+}
+
+.skeleton[aria-busy="true"] li:nth-child(3) {
+  --row-width: 78%;
+}
+
+.skeleton[aria-busy="true"] li:nth-child(4) {
+  --row-width: 52%;
+}
+
+.skeleton[aria-busy="true"] .side-row {
+  min-block-size: auto;
+  max-block-size: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton[aria-busy="true"] :is(p, button) {
+    background-image: linear-gradient(
+      110deg,
+      transparent 30%,
+      var(--skeleton-highlight) 50%,
+      transparent 70%
+    );
+    background-size: 200% 100%;
+    background-attachment: fixed;
+    animation: skeleton-shimmer 1.8s linear infinite;
+  }
+}
+
+@keyframes skeleton-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@media (forced-colors: active) {
+  .skeleton[aria-busy="true"] {
+    --skeleton-tone: GrayText;
+    --skeleton-highlight: GrayText;
+  }
+
+  .skeleton[aria-busy="true"] :is(p, button) {
+    forced-color-adjust: none;
+  }
+}
+
+.skeleton[aria-busy="true"] .said {
+  --gap: calc((1lh - var(--bar-height)) / 2);
+  border-radius: 0;
+  mask-image:
+    linear-gradient(#000 0 0), linear-gradient(#000 0 0),
+    linear-gradient(#000 0 0);
+  mask-size:
+    100% var(--bar-height),
+    92% var(--bar-height),
+    68% var(--bar-height);
+  mask-position:
+    0 var(--gap),
+    0 calc(1lh + var(--gap)),
+    0 calc(2lh + var(--gap));
+  mask-repeat: no-repeat;
+}
+
+.skeleton[aria-busy="true"] .side-row {
+  mask:
+    linear-gradient(#000 0 0) 0 50% / var(--row-width, 80%) var(--bar-height)
+    no-repeat content-box;
+}

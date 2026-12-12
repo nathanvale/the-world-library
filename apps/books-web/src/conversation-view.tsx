@@ -11,6 +11,7 @@ type ConversationProps = {
   readonly open: boolean;
   readonly modal: boolean;
   readonly inert: boolean;
+  readonly loading: boolean;
   readonly newChatRef?: Ref<HTMLButtonElement>;
   readonly onNew: () => void;
   readonly onChoose: (conversation: Conversation) => void;
@@ -40,6 +41,27 @@ function bookCount(count: number): string {
   return count === 1
     ? "1 book found in this chat"
     : `${String(count)} books found in this chat`;
+}
+
+const skeletonRows = ["first", "second", "third", "fourth"];
+
+function ChatListSkeleton() {
+  return (
+    <ul
+      className="side-list skeleton"
+      aria-busy="true"
+      aria-hidden="true"
+      inert
+    >
+      {skeletonRows.map((row) => (
+        <li key={row}>
+          <button type="button" className="side-row">
+            A saved chat
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 export function ConversationView(props: ConversationProps) {
@@ -85,6 +107,7 @@ export function ConversationView(props: ConversationProps) {
             </li>
           ))}
         </ul>
+        {props.loading ? <ChatListSkeleton /> : null}
         {props.books.length > 0 ? (
           <>
             <h2 className="side-label" id="chat-books-label">
