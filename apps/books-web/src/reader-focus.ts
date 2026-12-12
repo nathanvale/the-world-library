@@ -59,6 +59,7 @@ function focusView(target: HTMLElement | null): boolean {
 export function useAnnouncement(
   conversation: Conversation,
   working: boolean,
+  note: { readonly turn: number; readonly words: string } | null,
 ): string {
   const [words, setWords] = useState("");
   const seen = useRef<{ id: string; ids: Set<string> } | null>(null);
@@ -97,7 +98,45 @@ export function useAnnouncement(
     if (working && step !== null) setWords(step);
   }, [working, step]);
 
+  const turn = note?.turn ?? 0;
+  const noted = note?.words ?? "";
+  useEffect(() => {
+    if (turn > 0) setWords(noted);
+  }, [turn, noted]);
+
   return words;
+}
+
+const followSlack = 60;
+
+export function threadFollow(box: {
+  readonly scrollHeight: number;
+  readonly scrollTop: number;
+  readonly clientHeight: number;
+}): boolean {
+  return box.scrollHeight - box.scrollTop - box.clientHeight <= followSlack;
+}
+
+export function useThreadFollow(growth: string, restart: string) {
+  const box = useRef<HTMLElement>(null);
+  const end = useRef<HTMLDivElement>(null);
+  const following = useRef(true);
+
+  useEffect(() => {
+    following.current = restart.length > 0;
+  }, [restart]);
+
+  useEffect(() => {
+    if (following.current && growth.length > 0) {
+      end.current?.scrollIntoView({ block: "end" });
+    }
+  }, [growth, restart]);
+
+  function onScroll() {
+    if (box.current !== null) following.current = threadFollow(box.current);
+  }
+
+  return { box, end, onScroll };
 }
 
 export function focusSend(

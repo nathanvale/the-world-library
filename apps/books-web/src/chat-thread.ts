@@ -1,3 +1,5 @@
+import { filterBooks, filterAnnouncement, startFilter } from "./book-filter";
+import { bookWorks } from "./book-work";
 import type { BookFileLink, BookSearch } from "./book-card";
 
 export type ChatMessage =
@@ -77,9 +79,12 @@ function spokenMessage(message: ChatMessage): string {
     return spokenText(readerFailure(message.text));
   if (message.kind === "file") return "The book is ready to save.";
   if (message.kind === "books") {
-    return message.search.total === 0
-      ? `No books found for ${message.search.query}.`
-      : `Found ${message.search.total.toLocaleString("en-AU")} matches.`;
+    const { books, query } = message.search;
+    const filter = startFilter(books);
+    const count = bookWorks(filterBooks(books, filter)).length;
+    return count === 0
+      ? `No books found for ${query}.`
+      : filterAnnouncement(count, filter);
   }
   return "";
 }
@@ -106,8 +111,21 @@ export function readerMessageCount(messages: readonly ChatMessage[]): number {
   return messages.filter((message) => message.kind === "asked").length;
 }
 
+function triedAgain(messages: readonly ChatMessage[], index: number): boolean {
+  const message = messages[index];
+  if (message?.kind !== "books" || message.search.books.length > 0) {
+    return false;
+  }
+  const next = messages
+    .slice(index + 1)
+    .find((later) => later.kind === "asked" || later.kind === "books");
+  return next?.kind === "books";
+}
+
 export function threadMessages(conversation: Conversation): ChatMessage[] {
-  const shown = [...conversation.messages];
+  const shown = conversation.messages.filter(
+    (_, index) => !triedAgain(conversation.messages, index),
+  );
   const { sending, failure } = conversation;
   if (
     sending !== null &&

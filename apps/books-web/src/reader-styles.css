@@ -123,6 +123,75 @@ body {
   background: light-dark(#dcdcdc, #3e3e3e);
 }
 
+.pill:active,
+.icon-button:active,
+.side-row:active,
+.text-size button:active,
+.editions > summary:active {
+  filter: brightness(0.86);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pill,
+  .icon-button {
+    transition:
+      background-color 220ms var(--ease),
+      scale 100ms ease-out;
+  }
+
+  .pill:active,
+  .icon-button:active {
+    scale: 0.96;
+  }
+}
+
+.fetch {
+  min-inline-size: 7.4em;
+}
+
+.fetch[aria-busy="true"] {
+  cursor: progress;
+}
+
+.fetch[data-saved="true"]::before {
+  content: "✓";
+  font-weight: 600;
+}
+
+.fetch-note {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.88em;
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
+
+.fetch-note:empty {
+  display: none;
+}
+
+.spinner {
+  flex: none;
+  inline-size: 0.95em;
+  block-size: 0.95em;
+  border: 0.14em solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  opacity: 0.75;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .spinner {
+    animation: spin 800ms linear infinite;
+  }
+}
+
+@keyframes spin {
+  to {
+    rotate: 1turn;
+  }
+}
+
 .pill:disabled {
   opacity: 0.4;
   cursor: default;

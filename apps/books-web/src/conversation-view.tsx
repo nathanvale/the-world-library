@@ -37,12 +37,6 @@ function NewChatIcon() {
   );
 }
 
-function bookCount(count: number): string {
-  return count === 1
-    ? "1 book found in this chat"
-    : `${String(count)} books found in this chat`;
-}
-
 const skeletonRows = ["first", "second", "third", "fourth"];
 
 function ChatListSkeleton() {
@@ -111,7 +105,7 @@ export function ConversationView(props: ConversationProps) {
         {props.books.length > 0 ? (
           <>
             <h2 className="side-label" id="chat-books-label">
-              Books in this chat
+              Books in this chat ({props.books.length})
             </h2>
             <ul className="side-list" aria-labelledby="chat-books-label">
               {props.books.map((book) => (
@@ -129,7 +123,9 @@ export function ConversationView(props: ConversationProps) {
             </ul>
           </>
         ) : null}
-        <p className="side-note">{bookCount(props.books.length)}</p>
+        {props.books.length === 0 ? (
+          <p className="side-note">No books found in this chat yet</p>
+        ) : null}
       </nav>
     </div>
   );

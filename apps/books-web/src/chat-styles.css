@@ -215,6 +215,48 @@
   background: #ffffff;
 }
 
+.pane-body {
+  position: relative;
+}
+
+.pane-body iframe[data-drawn="false"] {
+  opacity: 0;
+}
+
+.pane-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.9em;
+  padding: 1.5em;
+  text-align: center;
+  color: var(--ink-soft);
+}
+
+.pane-loading p {
+  margin: 0;
+  max-inline-size: 26em;
+}
+
+.pane-loading-note {
+  min-block-size: 1.4em;
+  font-size: 0.9em;
+}
+
+.spinner-large {
+  inline-size: 2em;
+  block-size: 2em;
+  border-width: 0.16em;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pane-body iframe {
+    transition: opacity 200ms ease-out;
+  }
+}
+
 .pane-empty {
   margin: 1.5em 1.25em;
   color: var(--ink-soft);

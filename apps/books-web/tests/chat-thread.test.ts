@@ -15,12 +15,29 @@ const asked: ChatMessage = { kind: "asked", id: "a", text: "breath" };
 const found: ChatMessage = {
   kind: "books",
   id: "b",
-  search: { query: "breath", total: 1234, books: [] },
+  search: {
+    query: "breath",
+    total: 1234,
+    books: ["epub", "epub", "pdf", "mobi"].map((format, index) => ({
+      id: `md5:${String(index)}`,
+      md5: null,
+      title: index === 2 ? "Cloudstreet" : "Breath",
+      author: "Tim Winton",
+      year: null,
+      format,
+      sizeBytes: null,
+      languages: ["en"],
+    })),
+  },
 };
 const none: ChatMessage = {
   kind: "books",
   id: "c",
-  search: { query: "zzz", total: 0, books: [] },
+  search: {
+    query: "zzz",
+    total: 0,
+    books: [],
+  },
 };
 const said: ChatMessage = {
   kind: "said",
@@ -62,7 +79,7 @@ describe("the live region says only what is new", () => {
 
   test("results, a reply, a saved file and a problem are spoken plainly", () => {
     expect(announcementFor([found, said, saved, problem]), rerun).toBe(
-      "Found 1,234 matches. Here is Breath by Tim Winton. The book is ready to save. The library did not answer.",
+      "Showing 2 EPUB or PDF books in English. Here is Breath by Tim Winton. The book is ready to save. The library did not answer.",
     );
   });
 
@@ -144,5 +161,60 @@ describe("a sent question shows at once and gives way to the saved one", () => {
 
   test("the questions asked are counted for the next send", () => {
     expect(readerMessageCount([asked, found, asked, said]), rerun).toBe(2);
+  });
+});
+
+describe("a search the librarian tried again shows once", () => {
+  const book = {
+    id: "md5:aa",
+    md5: null,
+    title: "Breath",
+    author: "Tim Winton",
+    year: null,
+    format: "epub",
+    sizeBytes: null,
+    languages: ["en"],
+  };
+  const miss = (id: string): ChatMessage => ({
+    kind: "books",
+    id,
+    search: { query: id, total: 0, books: [] },
+  });
+  const hit = (id: string): ChatMessage => ({
+    kind: "books",
+    id,
+    search: { query: id, total: 1, books: [book] },
+  });
+  const ask = (id: string): ChatMessage => ({ kind: "asked", id, text: id });
+  const say: ChatMessage = { kind: "said", id: "s", text: "Nothing found." };
+  const ids = (messages: readonly ChatMessage[]) =>
+    threadMessages(chatWith(messages, null, null)).map((each) => each.id);
+
+  test("only the last empty search of a question is shown", () => {
+    expect(
+      ids([ask("q"), miss("m1"), miss("m2"), miss("m3"), say]),
+      rerun,
+    ).toEqual(["q", "m3", "s"]);
+  });
+
+  test("an empty search gives way to the one that found books", () => {
+    expect(ids([ask("q"), miss("m1"), hit("h1")]), rerun).toEqual(["q", "h1"]);
+  });
+
+  test("a search that found books stays when another follows", () => {
+    expect(ids([ask("q"), hit("h1"), miss("m1"), hit("h2")]), rerun).toEqual([
+      "q",
+      "h1",
+      "h2",
+    ]);
+  });
+
+  test("an empty search stays when the next search answers a new question", () => {
+    expect(ids([ask("q1"), miss("m1"), ask("q2"), miss("m2")]), rerun).toEqual([
+      "q1",
+      "m1",
+      "q2",
+      "m2",
+    ]);
   });
 });

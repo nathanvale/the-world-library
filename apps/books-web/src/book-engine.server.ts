@@ -6,6 +6,7 @@ export type EngineFetch = (url: string, init: RequestInit) => Promise<Response>;
 
 type BookEngine = {
   readonly download: (md5: string, out: string) => Promise<BookFileLink>;
+  readonly record: (md5: string) => Promise<unknown>;
 };
 
 type BookEngineSettings = {
@@ -71,5 +72,6 @@ export function createBookEngine(settings: BookEngineSettings): BookEngine {
   return {
     download: async (md5, out) =>
       parseBookFileLink(await callTool("download_library_file", { md5, out })),
+    record: (md5) => callTool("get_catalog_record", { id: `md5:${md5}` }),
   };
 }

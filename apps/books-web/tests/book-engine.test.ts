@@ -116,28 +116,29 @@ describe("book card", () => {
         year: null,
         format: "pdf",
         sizeBytes: null,
+        languages: [],
       },
     ]);
   });
 
-  test("only English EPUB and PDF books are shown", () => {
+  test("every result is kept, with its languages, for the page to filter", () => {
     const search = parseBookSearch({
       query: "breath",
-      total: 7,
+      total: 3,
       results: [
-        { id: "epub-en", extension: "epub", languages: ["en"] },
-        { id: "pdf-en-fr", extension: "PDF", languages: ["fr", "en"] },
-        { id: "pdf-unlisted", extension: "pdf", languages: [] },
-        { id: "mobi-en", extension: "mobi", languages: ["en"] },
-        { id: "epub-fr", extension: "epub", languages: ["fr"] },
-        { id: "no-format", languages: ["en"] },
-        { id: "epub-en-gb", extension: "epub", languages: ["en-GB"] },
+        { id: "epub-en", extension: "epub", languages: ["en", 7] },
+        { id: "mobi-fr", extension: "mobi", languages: ["fr"] },
+        { id: "bare" },
       ],
     });
     expect(
-      search.books.map((book) => book.id),
+      search.books.map((book) => [book.id, book.format, book.languages]),
       "rerun: bun test apps/books-web/tests/book-engine.test.ts",
-    ).toEqual(["epub-en", "pdf-en-fr", "pdf-unlisted", "epub-en-gb"]);
+    ).toEqual([
+      ["epub-en", "epub", ["en"]],
+      ["mobi-fr", "mobi", ["fr"]],
+      ["bare", null, []],
+    ]);
   });
 
   test("sizes read in binary units", () => {
@@ -156,6 +157,7 @@ describe("book card", () => {
         year: null,
         format: "epub",
         sizeBytes: null,
+        languages: ["en"],
       }),
     ).toBe("books-web-nigella-express-good-food-fast-04cefa6a.epub");
   });

@@ -6,10 +6,14 @@ import {
   isDownloadBook,
   isReadableBook,
 } from "../src/book-card";
+import { parseFetchEvent } from "../src/book-fetch";
 import {
+  bookFileEvents,
   bookFileRequest,
   engineFileLink,
+  oncePerKey,
   readerMessage,
+  serverTiming,
 } from "../src/book-file.server";
 
 const md5 = "04cefa6a0000000000000000000000aa";
@@ -21,6 +25,7 @@ const book: BookCard = {
   year: "2007",
   format: "pdf",
   sizeBytes: 243_761,
+  languages: ["en"],
 };
 
 function requestFor(address: string) {
@@ -92,15 +97,136 @@ describe("book file", () => {
       ),
     );
     expect(shown).toBe(
-      "This book could not be fetched just now. Go back and try again in a minute. If it fails again, ask the librarian for a different copy.",
+      "This book could not be fetched just now. Try again in a minute. If it fails again, ask the librarian for a different copy.",
     );
     expect(shown).not.toContain("download_library_file");
     expect(shown).not.toContain(md5.slice(0, 8));
+  });
+
+  test("a copy the library no longer has says so, and points at another edition", () => {
+    const refused =
+      'download_library_file refused: {"error":"Library host refused fast-download request (HTTP 404): Record not found","retryable":false}';
+    expect(readerMessage(new Error(refused))).toBe(
+      "The library no longer has this copy. Try another edition of the book.",
+    );
+    expect(readerMessage(new Error(refused.replace("404", "429")))).toContain(
+      "Try again in a minute",
+    );
   });
 
   test("an expired download link keeps its own plain next step", () => {
     const expired =
       "This download link has expired. Ask the librarian for the book again.";
     expect(readerMessage(new Error(expired))).toBe(expired);
+  });
+});
+
+describe("one fetch per book at a time", () => {
+  function slowWork() {
+    const calls: ((value: string) => void)[] = [];
+    const fails: ((error: Error) => void)[] = [];
+    const work = () =>
+      new Promise<string>((resolve, reject) => {
+        calls.push(resolve);
+        fails.push(reject);
+      });
+    return { calls, fails, work };
+  }
+
+  test("a second request while the first is running shares its result", async () => {
+    const running = new Map<string, Promise<string>>();
+    const { calls, work } = slowWork();
+    const first = oncePerKey(running, "a", work);
+    const second = oncePerKey(running, "a", work);
+    calls[0]?.("the file");
+    expect([await first, await second, calls.length]).toEqual([
+      "the file",
+      "the file",
+      1,
+    ]);
+  });
+
+  test("another book is fetched on its own", () => {
+    const running = new Map<string, Promise<string>>();
+    const { calls, work } = slowWork();
+    void oncePerKey(running, "a", work);
+    void oncePerKey(running, "b", work);
+    expect(calls.length).toBe(2);
+  });
+
+  test("once a fetch has finished or failed, the next request starts a new one", async () => {
+    const running = new Map<string, Promise<string>>();
+    const { calls, fails, work } = slowWork();
+    const first = oncePerKey(running, "a", work);
+    calls[0]?.("done");
+    await first;
+    const second = oncePerKey(running, "a", work);
+    fails[1]?.(new Error("refused"));
+    await second.catch(() => undefined);
+    void oncePerKey(running, "a", work);
+    expect(calls.length).toBe(3);
+  });
+});
+
+describe("what the Mini tells the page while it fetches", () => {
+  async function linesOf(response: Response) {
+    return (await response.text())
+      .split("\n")
+      .filter((line) => line.length > 0)
+      .map(parseFetchEvent);
+  }
+
+  test("started is sent before the book has arrived, then ready with its size", async () => {
+    let arrive: (file: { sizeBytes: number }) => void = () => undefined;
+    const response = bookFileEvents(
+      new Promise((resolve) => {
+        arrive = resolve;
+      }),
+    );
+    const reader = response.body?.getReader();
+    const first = new TextDecoder().decode((await reader?.read())?.value);
+    arrive({ sizeBytes: 2_049_548 });
+    const second = new TextDecoder().decode((await reader?.read())?.value);
+    expect({
+      status: response.status,
+      type: response.headers.get("Content-Type"),
+      kept: response.headers.get("Cache-Control"),
+      events: [first, second].map(parseFetchEvent),
+    }).toEqual({
+      status: 200,
+      type: "application/x-ndjson; charset=utf-8",
+      kept: "no-store",
+      events: [{ kind: "started" }, { kind: "ready", sizeBytes: 2_049_548 }],
+    });
+  });
+
+  test("a refusal becomes a failed line with the reader's message, never an error page", async () => {
+    const quiet = console.error;
+    console.error = () => undefined;
+    const response = bookFileEvents(
+      Promise.reject(new Error("refused (HTTP 404): Record not found")),
+    );
+    const events = await linesOf(response);
+    console.error = quiet;
+    expect({ status: response.status, events }).toEqual({
+      status: 200,
+      events: [
+        { kind: "started" },
+        {
+          kind: "failed",
+          message:
+            "The library no longer has this copy. Try another edition of the book.",
+        },
+      ],
+    });
+  });
+
+  test("timings are sent in the Server-Timing form, in whole milliseconds", () => {
+    expect(
+      serverTiming([
+        { name: "library", ms: 5471.6 },
+        { name: "copy", ms: 212.2 },
+      ]),
+    ).toBe("library;dur=5472, copy;dur=212");
   });
 });

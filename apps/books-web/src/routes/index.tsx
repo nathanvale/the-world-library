@@ -18,12 +18,26 @@ import {
   useNarrow,
 } from "../reader-focus";
 
+import { startFilter } from "../book-filter";
+import {
+  type ThreadFilter,
+  workBooks,
+  useBookFilter,
+} from "../book-filter-view";
 export const Route = createFileRoute("/")({ component: BooksChat });
 
-function booksIn(conversation: Conversation): readonly BookCard[] {
-  return conversation.messages.flatMap((message) =>
-    message.kind === "books" ? message.search.books : [],
-  );
+function booksIn(
+  conversation: Conversation,
+  filtering: ThreadFilter,
+): readonly BookCard[] {
+  return conversation.messages.flatMap((message) => {
+    if (message.kind !== "books") return [];
+    const { books } = message.search;
+    return workBooks(
+      books,
+      message.id === filtering.id ? filtering.filter : startFilter(books),
+    );
+  });
 }
 
 type Opened = ReturnType<typeof useBookView<BookCard>>;
@@ -54,7 +68,8 @@ function BooksChat() {
   const narrow = useNarrow();
   const drawer = useDrawer(narrow);
   const opened = useBookView<BookCard>(narrow, bookTitleId, chatTitleId);
-  const announcement = useAnnouncement(active, working);
+  const filtering = useBookFilter(active.messages);
+  const announcement = useAnnouncement(active, working, filtering.spoken);
   const empty = active.messages.length === 0;
 
   useEffect(() => {
@@ -118,7 +133,7 @@ function BooksChat() {
       <ConversationView
         conversations={conversations}
         activeId={active.id}
-        books={booksIn(active)}
+        books={booksIn(active, filtering)}
         open={drawer.open}
         modal={drawer.modal}
         inert={opened.modal || drawer.hidden}
@@ -146,6 +161,8 @@ function BooksChat() {
           onSend={send}
           onAsk={ask}
           onOpen={openBookFrom}
+          filtering={filtering}
+          onFilter={filtering.press}
         />
       </main>
 

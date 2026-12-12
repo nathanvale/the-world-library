@@ -6,6 +6,7 @@ export type BookCard = {
   readonly year: string | null;
   readonly format: string | null;
   readonly sizeBytes: number | null;
+  readonly languages: readonly string[];
 };
 
 export type BookSearch = {
@@ -46,21 +47,10 @@ function parseBookCard(entry: unknown): BookCard | null {
     year: text(entry.year),
     format: text(entry.extension),
     sizeBytes: wholeNumber(entry.filesize_bytes),
-  };
-}
-
-const readableFormats = new Set(["epub", "pdf"]);
-
-function readable(entry: unknown, card: BookCard): boolean {
-  if (!readableFormats.has(card.format?.toLowerCase() ?? "")) return false;
-  const languages =
-    isRecord(entry) && Array.isArray(entry.languages)
+    languages: Array.isArray(entry.languages)
       ? entry.languages.filter((code) => typeof code === "string")
-      : [];
-  return (
-    languages.length === 0 ||
-    languages.some((code) => code.toLowerCase().split("-")[0] === "en")
-  );
+      : [],
+  };
 }
 
 export function parseBookSearch(content: unknown): BookSearch {
@@ -72,7 +62,7 @@ export function parseBookSearch(content: unknown): BookSearch {
     total: wholeNumber(content.total) ?? 0,
     books: content.results.flatMap((entry) => {
       const card = parseBookCard(entry);
-      return card !== null && readable(entry, card) ? [card] : [];
+      return card === null ? [] : [card];
     }),
   };
 }

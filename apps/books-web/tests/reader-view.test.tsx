@@ -1,6 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import type { BookCard } from "../src/book-card";
-import { BookCardView, BookView } from "../src/book-card-view";
+import { BookView } from "../src/book-card-view";
+import { startFilter } from "../src/book-filter";
+import { threadFilter } from "../src/book-filter-view";
+import { bookWorks } from "../src/book-work";
+import { BookSearchView, BookWorkView } from "../src/book-work-view";
 import {
   type Conversation,
   newConversation,
@@ -21,6 +25,7 @@ function pdfBook(): BookCard {
     year: "1995",
     format: "pdf",
     sizeBytes: 11_500_000,
+    languages: ["en"],
   };
 }
 
@@ -58,6 +63,8 @@ function threadView(conversation: Conversation) {
       onSend={() => undefined}
       onAsk={() => undefined}
       onOpen={() => undefined}
+      filtering={threadFilter(conversation.messages, null)}
+      onFilter={() => undefined}
     />
   );
 }
@@ -90,13 +97,41 @@ describe("books-web views pass every axe rule that applies to a fragment", () =>
     expect(found, rerun).toEqual([]);
   });
 
-  test("a book card list item", async () => {
-    const found = await viewFailures(
-      <ul>
-        <BookCardView book={pdfBook()} onOpen={() => undefined} />
-      </ul>,
-    );
+  test("a work with a cover and other editions folded away", async () => {
+    const [work] = bookWorks([
+      pdfBook(),
+      { ...pdfBook(), id: "md5:cc", format: "epub", year: "2001" },
+      { ...pdfBook(), id: "md5:dd", md5: null },
+    ]);
+    const found =
+      work === undefined
+        ? ["no work"]
+        : await viewFailures(
+            <ul>
+              <BookWorkView work={work} named={true} onOpen={() => undefined} />
+            </ul>,
+          );
     expect(found, rerun).toEqual([]);
+  });
+
+  test("results, with books and with none", async () => {
+    const search = {
+      query: "tim winton",
+      total: 2,
+      books: [pdfBook(), epubBook()],
+    };
+    const view = (books: readonly BookCard[]) => (
+      <BookSearchView
+        search={{ ...search, books }}
+        filter={startFilter(books)}
+        fresh={true}
+        named={true}
+        onOpen={() => undefined}
+      />
+    );
+    const found = await viewFailures(view(search.books));
+    const none = await viewFailures(view([]));
+    expect({ found, none }, rerun).toEqual({ found: [], none: [] });
   });
 
   test("the chat list as a sidebar and as a modal drawer", async () => {

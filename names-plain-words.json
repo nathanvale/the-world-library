@@ -63,6 +63,14 @@
       "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
     },
     {
+      "word": "chip",
+      "reason": "A small pill-shaped toggle that turns one format or language on or off (FilterChip)"
+    },
+    {
+      "word": "chips",
+      "reason": "Plural of chip (FilterChips, filterChips)"
+    },
+    {
       "word": "cli",
       "reason": "General abbreviation for command-line interface"
     },
@@ -76,9 +84,21 @@
       "approved": "ADR catalog-index-mcp-server: single-repo deployment unit owns compose.yaml"
     },
     {
+      "word": "control",
+      "reason": "A button or link the reader presses (DownloadControl)"
+    },
+    {
       "word": "conversation",
       "reason": "Product word for one chat with its own message thread",
       "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
+    },
+    {
+      "word": "cover",
+      "reason": "The front picture of a book, shown as the thumbnail on a result card (book-cover.server.ts, coverRoute)"
+    },
+    {
+      "word": "covers",
+      "reason": "Plural of cover, for the /covers/$md5 route file"
     },
     {
       "word": "create",
@@ -128,6 +148,18 @@
       "approved": "Nathan, 12 December 2026 (books-web style pull requests #41 and #42)"
     },
     {
+      "word": "event",
+      "reason": "One thing the Mini reports while it fetches a book: started, ready or failed (BookFetchEvent)"
+    },
+    {
+      "word": "events",
+      "reason": "Plural of event (bookFileEvents)"
+    },
+    {
+      "word": "failed",
+      "reason": "A fetch that did not bring the book back (fetchFailedText)"
+    },
+    {
       "word": "failure",
       "reason": "Plain English noun for a failed result arm"
     },
@@ -137,9 +169,17 @@
       "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
     },
     {
+      "word": "filter",
+      "reason": "The language and formats a search was narrowed to, shown as chips (BookFilter, parseBookFilter)"
+    },
+    {
       "word": "focus",
       "reason": "Keyboard and screen-reader focus, moved on purpose after New chat, opening a chat or closing a book (reader-focus.ts, focusById)",
       "approved": "Nathan, 12 December 2026 (books-web style pull requests #41 and #42)"
+    },
+    {
+      "word": "follow",
+      "reason": "The thread keeps the newest message in view while the reader is at the end (useThreadFollow, threadFollow)"
     },
     {
       "word": "from",
@@ -208,12 +248,20 @@
       "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
     },
     {
+      "word": "once",
+      "reason": "Work that runs a single time while it is in flight (oncePerKey)"
+    },
+    {
       "word": "option",
       "reason": "General CLI term for named options"
     },
     {
       "word": "parse",
       "reason": "Plain English validation and parsing verb"
+    },
+    {
+      "word": "per",
+      "reason": "For each (oncePerKey)"
     },
     {
       "word": "product",
@@ -317,9 +365,21 @@
       "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
     },
     {
+      "word": "timing",
+      "reason": "The Server-Timing header that says how long each step took (serverTiming)"
+    },
+    {
+      "word": "tint",
+      "reason": "The background colour of a drawn cover when no picture exists (coverTint)"
+    },
+    {
       "word": "to",
       "reason": "Forced by TanStack Router generated or required names (routeTree.gen.ts, getRouter, vite.config.ts default export)",
       "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
+    },
+    {
+      "word": "toggled",
+      "reason": "A filter after one chip has been switched on or off (toggledFilter)"
     },
     {
       "word": "tracker",
@@ -374,6 +434,14 @@
     {
       "word": "word",
       "reason": "Plain English noun for shared station configuration fields"
+    },
+    {
+      "word": "work",
+      "reason": "Library cataloguing term (FRBR): one book as a reader thinks of it, whatever editions exist (BookWork, book-work.ts)"
+    },
+    {
+      "word": "works",
+      "reason": "Plural of work (bookWorks)"
     }
   ]
 }

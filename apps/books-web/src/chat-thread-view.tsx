@@ -1,11 +1,16 @@
-import { type FormEvent, type KeyboardEvent, useEffect, useRef } from "react";
+import { type FormEvent, type KeyboardEvent, useRef } from "react";
 import { type BookCard, fileLinkRoute } from "./book-card";
-import { BookCardView } from "./book-card-view";
+import { DownloadControl } from "./book-card-view";
+import { type FilterChip, startFilter } from "./book-filter";
+import { type ThreadFilter, FilterChips } from "./book-filter-view";
+import { BookSearchView } from "./book-work-view";
 import {
   type ChatMessage,
   type Conversation,
   readerFailure,
+  readerMessageCount,
 } from "./chat-thread";
+import { useThreadFollow } from "./reader-focus";
 
 type ThreadProps = {
   readonly conversation: Conversation;
@@ -15,6 +20,8 @@ type ThreadProps = {
   readonly onSend: (event: FormEvent) => void;
   readonly onAsk: (text: string) => void;
   readonly onOpen: (book: BookCard) => void;
+  readonly filtering: ThreadFilter;
+  readonly onFilter: (chip: FilterChip) => void;
 };
 
 const ideas = [
@@ -83,9 +90,11 @@ function Notice({ text }: { readonly text: string }) {
 
 function ThreadMessage({
   message,
+  filtering,
   onOpen,
 }: {
   readonly message: ChatMessage;
+  readonly filtering: ThreadFilter;
   readonly onOpen: (book: BookCard) => void;
 }) {
   if (message.kind === "asked") {
@@ -104,30 +113,28 @@ function ThreadMessage({
   }
   if (message.kind === "file") {
     return (
-      <p className="said">
-        <a className="pill pill-primary" href={fileLinkRoute(message.link)}>
-          Save the book to this iPad
-        </a>
-      </p>
+      <div className="said book-actions">
+        <DownloadControl
+          md5={message.link.md5}
+          route={fileLinkRoute(message.link)}
+          plain="Save the book to this iPad"
+          named=""
+        />
+      </div>
     );
   }
   if (message.kind === "problem") {
     return <Notice text={readerFailure(message.text)} />;
   }
-  const { search } = message;
+  const latest = message.id === filtering.id;
   return (
-    <div className="results">
-      <p className="results-summary">
-        {search.total === 0
-          ? `No books found for “${search.query}”. Try a shorter title or just the author’s surname.`
-          : `Found ${search.total.toLocaleString("en-AU")} matches. Here are the first ${String(search.books.length)}.`}
-      </p>
-      <ul className="books">
-        {search.books.map((book) => (
-          <BookCardView key={book.id} book={book} onOpen={onOpen} />
-        ))}
-      </ul>
-    </div>
+    <BookSearchView
+      search={message.search}
+      filter={latest ? filtering.filter : startFilter(message.search.books)}
+      fresh={latest && !filtering.touched}
+      named={latest}
+      onOpen={onOpen}
+    />
   );
 }
 
@@ -215,13 +222,12 @@ function ThreadSkeleton() {
 
 export function ChatThreadView(props: ThreadProps) {
   const { conversation } = props;
-  const end = useRef<HTMLDivElement>(null);
   const count = conversation.messages.length;
   const working = props.busy || conversation.state === "working";
-
-  useEffect(() => {
-    end.current?.scrollIntoView({ block: "end" });
-  }, [count, working]);
+  const follow = useThreadFollow(
+    `${String(count)}:${String(working)}:${conversation.step ?? ""}`,
+    `${conversation.id}:${String(readerMessageCount(conversation.messages))}`,
+  );
 
   if (count === 0 && conversation.session !== null) {
     return (
@@ -249,12 +255,18 @@ export function ChatThreadView(props: ThreadProps) {
 
   return (
     <>
-      <section aria-label="Conversation" className="thread">
+      <section
+        aria-label="Conversation"
+        className="thread"
+        ref={follow.box}
+        onScroll={follow.onScroll}
+      >
         <div className="messages column">
           {conversation.messages.map((message) => (
             <ThreadMessage
               key={message.id}
               message={message}
+              filtering={props.filtering}
               onOpen={props.onOpen}
             />
           ))}
@@ -274,10 +286,11 @@ export function ChatThreadView(props: ThreadProps) {
               text={`The librarian needs Nathan before going on: ${conversation.waitingFor}`}
             />
           ) : null}
-          <div ref={end} />
+          <div ref={follow.end} />
         </div>
       </section>
       <div className="dock column">
+        <FilterChips chips={props.filtering.chips} onPress={props.onFilter} />
         <MessageBox {...props} />
         <p className="dock-note">
           Books come from public catalogues. Check the format before you save.

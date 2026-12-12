@@ -5,6 +5,11 @@ import {
   bookEngineLink,
   createBookEngine,
 } from "./book-engine.server";
+import {
+  type BookFetchEvent,
+  fetchEventLine,
+  fetchFailedText,
+} from "./book-fetch";
 import { booksWebState } from "./state-folder.server";
 
 const md5Pattern = /^[0-9a-f]{32}$/;
@@ -42,14 +47,42 @@ export function bookFileRequest(
 const expiredLinkText =
   "This download link has expired. Ask the librarian for the book again.";
 
-const fetchFailedText =
-  "This book could not be fetched just now. Go back and try again in a minute. If it fails again, ask the librarian for a different copy.";
+const goneText =
+  "The library no longer has this copy. Try another edition of the book.";
 
 export function readerMessage(error: unknown): string {
-  return error instanceof Error && error.message === expiredLinkText
-    ? expiredLinkText
-    : fetchFailedText;
+  const message = error instanceof Error ? error.message : "";
+  if (message === expiredLinkText) return expiredLinkText;
+  return message.includes("(HTTP 404)") ? goneText : fetchFailedText;
 }
+
+export function oncePerKey<T>(
+  running: Map<string, Promise<T>>,
+  key: string,
+  work: () => Promise<T>,
+): Promise<T> {
+  const already = running.get(key);
+  if (already !== undefined) return already;
+  const started = work().finally(() => {
+    running.delete(key);
+  });
+  running.set(key, started);
+  return started;
+}
+
+type Step = { readonly name: string; readonly ms: number };
+
+export function serverTiming(steps: readonly Step[]): string {
+  return steps
+    .map(({ name, ms }) => `${name};dur=${String(Math.round(ms))}`)
+    .join(", ");
+}
+
+type CachedBookFile = {
+  readonly path: string;
+  readonly sizeBytes: number;
+  readonly steps: readonly Step[];
+};
 
 function engine() {
   return createBookEngine(bookEngineSettingsFromEnvironment());
@@ -68,14 +101,16 @@ function md5Of(bytes: ArrayBuffer): string {
   return new Bun.CryptoHasher("md5").update(bytes).digest("hex");
 }
 
-async function cachedBookFile(request: BookFileRequest): Promise<string> {
-  const folder = join(booksWebState(), "files");
-  const path = join(folder, `${request.md5}.${request.format}`);
-  if (await Bun.file(path).exists()) return path;
+async function fetchedBookFile(
+  request: BookFileRequest,
+  path: string,
+): Promise<CachedBookFile> {
+  const began = performance.now();
   const fileUrl =
     request.signed === null
       ? (await engine().download(request.md5, request.name)).fileUrl
       : engineFileLink(request.signed);
+  const asked = performance.now();
   const fetched = await fetch(fileUrl);
   if (!fetched.ok) {
     throw new Error(
@@ -88,15 +123,39 @@ async function cachedBookFile(request: BookFileRequest): Promise<string> {
   if (md5Of(bytes) !== request.md5) {
     throw new Error("The book file did not match its catalog checksum");
   }
-  await mkdir(folder, { recursive: true, mode: 0o700 });
+  await mkdir(join(path, ".."), { recursive: true, mode: 0o700 });
   await Bun.write(path, bytes);
-  return path;
+  const steps = [
+    { name: "library", ms: asked - began },
+    { name: "copy", ms: performance.now() - asked },
+  ];
+  console.log(
+    `books-web: book ${request.md5} fetched, ${String(bytes.byteLength)} bytes, ${serverTiming(steps)}`,
+  );
+  return { path, sizeBytes: bytes.byteLength, steps };
+}
+
+const running = new Map<string, Promise<CachedBookFile>>();
+
+async function cachedBookFile(
+  request: BookFileRequest,
+): Promise<CachedBookFile> {
+  const path = join(
+    booksWebState(),
+    "files",
+    `${request.md5}.${request.format}`,
+  );
+  const kept = Bun.file(path);
+  if (await kept.exists()) {
+    return { path, sizeBytes: kept.size, steps: [{ name: "kept", ms: 0 }] };
+  }
+  return oncePerKey(running, path, () => fetchedBookFile(request, path));
 }
 
 export async function bookFileResponse(
   request: BookFileRequest,
 ): Promise<Response> {
-  const path = await cachedBookFile(request);
+  const { path, steps } = await cachedBookFile(request);
   const disposition = request.inline ? "inline" : "attachment";
   return new Response(Bun.file(path), {
     headers: {
@@ -105,6 +164,40 @@ export async function bookFileResponse(
       "Content-Disposition": `${disposition}; filename="${request.name}"`,
       "Cache-Control": "private, max-age=86400",
       "X-Content-Type-Options": "nosniff",
+      "Server-Timing": serverTiming(steps),
     },
   });
+}
+
+export function bookFileEvents(
+  fetching: Promise<{ readonly sizeBytes: number }>,
+): Response {
+  const encoder = new TextEncoder();
+  const line = (event: BookFetchEvent) => encoder.encode(fetchEventLine(event));
+  const body = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      controller.enqueue(line({ kind: "started" }));
+      try {
+        const { sizeBytes } = await fetching;
+        controller.enqueue(line({ kind: "ready", sizeBytes }));
+      } catch (error) {
+        console.error("books-web: book fetch failed:", error);
+        controller.enqueue(
+          line({ kind: "failed", message: readerMessage(error) }),
+        );
+      }
+      controller.close();
+    },
+  });
+  return new Response(body, {
+    headers: {
+      "Content-Type": "application/x-ndjson; charset=utf-8",
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
+}
+
+export function bookFetchResponse(request: BookFileRequest): Response {
+  return bookFileEvents(cachedBookFile(request));
 }
