@@ -60,6 +60,7 @@ export function DownloadControl(props: {
         className="pill pill-primary fetch"
         href={route}
         data-state={state.kind}
+        data-saved={state.kind === "done" && state.saved}
         aria-busy={words.busy}
         onClick={(event) => {
           if (event.metaKey || event.ctrlKey) return;
