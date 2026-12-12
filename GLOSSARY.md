@@ -123,7 +123,7 @@ Why a reader enjoys a book (its pace, tone, characters or setting) rather than i
 _Avoid_: Genre, mood
 
 **Shelf**:
-The books one Reader saved or opened in Bestie Books, newest first. The librarian reads its recent titles to choose read-alikes. See also **Reader Card**.
+The books one Reader borrowed or read here in Bestie Books, newest first, shown as "Borrowed books". The librarian reads its recent titles to choose read-alikes. See also **Reader Card**.
 _Avoid_: Bookcase
 
 **Work**:

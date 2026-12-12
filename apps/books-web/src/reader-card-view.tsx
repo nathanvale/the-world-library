@@ -273,7 +273,7 @@ export function ReaderCardDialog(props: CardDialogProps) {
         <h3>What the librarian reads</h3>
         <pre className="reader-notes">{props.notes}</pre>
         <button type="button" className="idea" onClick={props.onClear}>
-          Forget all of this, and my saved books
+          Forget all of this, and my borrowed books
         </button>
       </div>
     </dialog>

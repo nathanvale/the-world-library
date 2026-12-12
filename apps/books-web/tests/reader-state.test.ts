@@ -94,10 +94,10 @@ describe("each reader's own page", () => {
       "## Reader notes",
     ]);
     expect(prompt, rerun).toContain("- Books loved: Cloudstreet");
-    expect(prompt, rerun).toContain("- Recently saved: Breath");
+    expect(prompt, rerun).toContain("- Recently borrowed: Breath");
   });
 
-  test("clearing forgets the card and the saved books", async () => {
+  test("clearing forgets the card and the borrowed books", async () => {
     await discardCard(melanie);
     const page = await readReaderPage(melanie);
     expect([page.card.lovedBooks, page.shelf], rerun).toEqual([[], []]);

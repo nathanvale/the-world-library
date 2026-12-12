@@ -141,7 +141,7 @@ export function librarianNotes(
     ...listLine("Would rather avoid", card.avoid),
     ...(card.format === "either" ? [] : [formatLines[card.format]]),
     ...listLine(
-      "Recently saved",
+      "Recently borrowed",
       shelf.slice(0, shelfNotes).map((book) => book.title),
     ),
   ];
