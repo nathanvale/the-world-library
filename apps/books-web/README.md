@@ -44,7 +44,17 @@ Each reader's files live in `~/.local/state/nathanvale.com/books-web/readers/<id
 
 ## Link previews
 
-Share copies `/share/<md5>`. That path must skip the Cloudflare Access sign-in, so the account has a bypass Access application for `<public host>/share` with an Everyone policy. books-web answers it before the sign-in check: a link previewer (Messages, WhatsApp, Slack) gets a page with the book's title, author and cover (`/share/<md5>/cover.jpg`); anyone else is sent to `/works/<md5>`, which needs a sign-in.
+Share copies `/share/<md5>`. That path must skip the Cloudflare Access sign-in, so the account has a bypass Access application for `<public host>/share` with an Everyone policy. The tunnel also checks the Access sign-in for the host, so `~/.cloudflared/mac-mini.yml` on the Mini has a rule for this path alone, placed before the host's main rule and without `access`:
+
+```yaml
+- hostname: bestiebot.nathanvale.com
+  path: ^/share/[0-9a-f]{32}(/cover\.jpg)?$
+  service: http://127.0.0.1:3018
+```
+
+Check it with `cloudflared tunnel --config ~/.cloudflared/mac-mini.yml ingress validate`, then restart `com.user.mac-mini-cloudflared`. Without it the tunnel answers an empty 403.
+
+books-web answers it before the sign-in check: a link previewer (Messages, WhatsApp, Slack) gets a page with the book's title, author and cover (`/share/<md5>/cover.jpg`); anyone else is sent to `/works/<md5>`, which needs a sign-in.
 
 ## Checks
 
