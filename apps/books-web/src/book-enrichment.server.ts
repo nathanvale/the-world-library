@@ -108,6 +108,7 @@ function readableText(raw: string): string {
       /&([a-z]+);/gi,
       (whole, name: string) => named[name.toLowerCase()] ?? whole,
     )
+    .replace(/(\*\*|__)(?=\S)|(?<=\S)(\*\*|__)/g, "")
     .replace(/\s+/g, " ")
     .trim();
   if (plain.length <= longestDescription) return plain;
@@ -134,10 +135,33 @@ function readsAsDescription(text: string, title: string): boolean {
   return !shelfNote.test(text) && sentenceEnd.test(text);
 }
 
+const fewestOpeningWords = 5;
+const sentenceBreak = /([.!?])["\u201d\u2019)]?\s+(?=\S)/;
+
+function brokenOpening(sentence: string): boolean {
+  const words = sentence.split(" ").filter((word) => /\p{L}/u.test(word));
+  const startsLower = /^\p{Ll}/u.test(sentence);
+  return (
+    startsLower || (words.length >= 2 && words.length < fewestOpeningWords)
+  );
+}
+
+function wholeSentenceStart(text: string): string {
+  let rest = text;
+  for (;;) {
+    const found = sentenceBreak.exec(rest);
+    if (found === null || found[1] !== ".") return rest;
+    if (!brokenOpening(rest.slice(0, found.index + 1))) return rest;
+    rest = rest.slice(found.index + found[0].length);
+  }
+}
+
 function descriptionOf(value: unknown, title: string): string | null {
   const raw = isRecord(value) ? value.value : value;
   if (typeof raw !== "string") return null;
-  const text = readableText(raw);
+  const readable = readableText(raw);
+  if (shelfNote.test(readable)) return null;
+  const text = wholeSentenceStart(readable);
   return readsAsDescription(text, title) ? text : null;
 }
 
