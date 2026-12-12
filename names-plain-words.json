@@ -6,6 +6,10 @@
       "approved": "setup-matt-pocock-skills: fixed docs/adr/ directory required by domain-modeling"
     },
     {
+      "word": "announcement",
+      "reason": "What the screen-reader live region says when a reply arrives (useAnnouncement, announcementFor)"
+    },
+    {
       "word": "apps",
       "reason": "Standard monorepo folder for deployable applications (apps/books-web)",
       "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
@@ -102,6 +106,10 @@
       "approved": "setup-matt-pocock-skills: fixed docs/agents/ filename required by installed engineering skills"
     },
     {
+      "word": "drawer",
+      "reason": "The chat list becomes a slide-in drawer on narrow screens (chatDrawerId); the standard name for that pattern"
+    },
+    {
       "word": "engine",
       "reason": "Plain word for the books MCP server the website calls",
       "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
@@ -111,6 +119,10 @@
       "reason": "Standard convention for environment variable files (.env, .env.example)"
     },
     {
+      "word": "escape",
+      "reason": "The Escape key that closes the drawer and the book pane (useEscape)"
+    },
+    {
       "word": "failure",
       "reason": "Plain English noun for a failed result arm"
     },
@@ -118,6 +130,10 @@
       "word": "fetch",
       "reason": "Web platform verb; the injected HTTP function seam for the engine client",
       "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
+    },
+    {
+      "word": "focus",
+      "reason": "Keyboard and screen-reader focus, moved on purpose after New chat, opening a chat or closing a book (reader-focus.ts, focusById)"
     },
     {
       "word": "from",
@@ -173,6 +189,10 @@
     {
       "word": "name",
       "reason": "Plain English noun for a filename"
+    },
+    {
+      "word": "narrow",
+      "reason": "The narrow layout under 62em where the chat list and book pane become modal (useNarrow)"
     },
     {
       "word": "new",

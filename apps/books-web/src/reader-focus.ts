@@ -1,0 +1,174 @@
+import { flushSync } from "react-dom";
+import { useEffect, useRef, useState } from "react";
+import {
+  type Conversation,
+  announcementFor,
+  newMessagesFrom,
+} from "./chat-thread";
+
+const narrowQuery = "(max-width: 62em)";
+
+export function useNarrow(): boolean {
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia(narrowQuery);
+    const follow = () => {
+      setNarrow(query.matches);
+    };
+    follow();
+    query.addEventListener("change", follow);
+    return () => {
+      query.removeEventListener("change", follow);
+    };
+  }, []);
+  return narrow;
+}
+
+export function useEscape(active: boolean, onEscape: () => void): void {
+  const latest = useRef(onEscape);
+  latest.current = onEscape;
+  useEffect(() => {
+    if (!active) return;
+    const listen = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      latest.current();
+    };
+    document.addEventListener("keydown", listen);
+    return () => {
+      document.removeEventListener("keydown", listen);
+    };
+  }, [active]);
+}
+
+export function focusById(id: string): boolean {
+  const target = document.getElementById(id);
+  if (target === null) return false;
+  target.focus();
+  return document.activeElement === target;
+}
+
+function focusView(target: HTMLElement | null): boolean {
+  if (target === null || !target.isConnected) return false;
+  if (target.closest("[inert]") !== null) return false;
+  if (!target.checkVisibility({ visibilityProperty: true })) return false;
+  target.focus();
+  return document.activeElement === target;
+}
+
+export function useAnnouncement(
+  conversation: Conversation,
+  working: boolean,
+): string {
+  const [words, setWords] = useState("");
+  const seen = useRef<{ id: string; ids: Set<string> } | null>(null);
+  const wasWorking = useRef(working);
+
+  useEffect(() => {
+    const ids = conversation.messages.map((message) => message.id);
+    const known = seen.current;
+    if (
+      known === null ||
+      known.id !== conversation.id ||
+      known.ids.size === 0
+    ) {
+      seen.current = { id: conversation.id, ids: new Set(ids) };
+      return;
+    }
+    const fresh = newMessagesFrom(known.ids, conversation.messages);
+    for (const message of fresh) known.ids.add(message.id);
+    const spoken = announcementFor(fresh);
+    if (spoken.length > 0) setWords(spoken);
+  }, [conversation]);
+
+  useEffect(() => {
+    if (working && !wasWorking.current) setWords("The librarian is looking.");
+    wasWorking.current = working;
+  }, [working]);
+
+  return words;
+}
+
+export function focusSend(
+  empty: boolean,
+  change: () => void,
+  focusAfter: string,
+) {
+  if (!empty) {
+    change();
+    return;
+  }
+  const settle = () => {
+    flushSync(change);
+    focusById(focusAfter);
+  };
+  if ("startViewTransition" in document) document.startViewTransition(settle);
+  else settle();
+}
+
+export function useDrawer(narrow: boolean) {
+  const [open, setOpen] = useState(false);
+  const chatsRef = useRef<HTMLButtonElement>(null);
+  const newChatRef = useRef<HTMLButtonElement>(null);
+  function show() {
+    flushSync(() => {
+      setOpen(true);
+    });
+    newChatRef.current?.focus();
+  }
+  function close() {
+    flushSync(() => {
+      setOpen(false);
+    });
+    chatsRef.current?.focus();
+  }
+  return {
+    open,
+    modal: narrow && open,
+    hidden: narrow && !open,
+    chatsRef,
+    newChatRef,
+    show,
+    close,
+    toggle: open ? close : show,
+    hide: () => {
+      setOpen(false);
+    },
+  };
+}
+
+export function useBookView<Book>(
+  narrow: boolean,
+  titleId: string,
+  fallbackId: string,
+) {
+  const [book, setBook] = useState<Book | undefined>(undefined);
+  const trigger = useRef<HTMLElement | null>(null);
+  function show(next: Book, before: () => void) {
+    trigger.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    flushSync(() => {
+      setBook(next);
+      before();
+    });
+    focusById(titleId);
+  }
+  function close() {
+    flushSync(() => {
+      setBook(undefined);
+    });
+    if (!focusView(trigger.current)) focusById(fallbackId);
+    trigger.current = null;
+  }
+  return {
+    book,
+    modal: narrow && book !== undefined,
+    show,
+    close,
+    hide: () => {
+      setBook(undefined);
+    },
+  };
+}

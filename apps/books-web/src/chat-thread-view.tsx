@@ -1,7 +1,11 @@
 import { type FormEvent, type KeyboardEvent, useEffect, useRef } from "react";
 import { type BookCard, fileLinkRoute } from "./book-card";
 import { BookCardView } from "./book-card-view";
-import type { ChatMessage, Conversation } from "./chat-thread";
+import {
+  type ChatMessage,
+  type Conversation,
+  readerFailure,
+} from "./chat-thread";
 
 type ThreadProps = {
   readonly conversation: Conversation;
@@ -70,7 +74,7 @@ function Emphasis({ text }: { readonly text: string }) {
 
 function Notice({ text }: { readonly text: string }) {
   return (
-    <p className="notice" role="alert">
+    <p className="notice">
       <NoticeIcon />
       <span>{text}</span>
     </p>
@@ -104,7 +108,7 @@ function ThreadMessage({
     );
   }
   if (message.kind === "problem") {
-    return <Notice text={message.text} />;
+    return <Notice text={readerFailure(message.text)} />;
   }
   const { search } = message;
   return (
@@ -176,7 +180,7 @@ function Welcome(props: ThreadProps) {
             <button
               type="button"
               className="idea"
-              disabled={props.busy}
+              aria-disabled={props.busy}
               onClick={() => props.onAsk(idea)}
             >
               {idea}
@@ -212,7 +216,7 @@ export function ChatThreadView(props: ThreadProps) {
   return (
     <>
       <section aria-label="Conversation" className="thread">
-        <div className="messages column" aria-live="polite">
+        <div className="messages column">
           {conversation.messages.map((message) => (
             <ThreadMessage
               key={message.id}

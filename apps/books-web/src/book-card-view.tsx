@@ -5,13 +5,15 @@ import {
   isReadableBook,
 } from "./book-card";
 
+export const bookTitleId = "book-title";
+
 function DownloadControl({ book }: { readonly book: BookCard }) {
   if (book.md5 === null) {
     return <p className="book-missing">No downloadable copy of this one.</p>;
   }
   return (
     <a className="pill pill-primary" href={bookFileRoute(book, "save")}>
-      Download
+      Download<span className="sr-only"> {book.title}</span>
     </a>
   );
 }
@@ -48,7 +50,7 @@ export function BookCardView({
         <span className="format">{book.format ?? "File"}</span>
         <span>{metaOf(book)}</span>
       </p>
-      <h3 className="book-title">{book.title}</h3>
+      <h2 className="book-title">{book.title}</h2>
       <p className="book-author">{book.author}</p>
       <div className="book-actions">
         <DownloadControl book={book} />
@@ -58,7 +60,7 @@ export function BookCardView({
             className="pill pill-quiet"
             onClick={() => onOpen(book)}
           >
-            Read here
+            Read here<span className="sr-only"> {book.title}</span>
           </button>
         ) : null}
       </div>
@@ -86,16 +88,25 @@ function BookReader({ book }: { readonly book: BookCard }) {
 
 export function BookView({
   book,
+  modal,
   onClose,
 }: {
   readonly book: BookCard;
+  readonly modal: boolean;
   readonly onClose: () => void;
 }) {
   return (
-    <aside className="pane" aria-label={`Book: ${book.title}`}>
+    <section
+      className="pane"
+      role={modal ? "dialog" : "region"}
+      aria-modal={modal ? true : undefined}
+      aria-labelledby={bookTitleId}
+    >
       <header className="pane-top">
         <div className="pane-heading">
-          <h2 className="pane-title">{book.title}</h2>
+          <h2 className="pane-title" id={bookTitleId} tabIndex={-1}>
+            {book.title}
+          </h2>
           <p className="pane-meta">
             {book.author} · {metaOf(book)}
           </p>
@@ -113,6 +124,6 @@ export function BookView({
       <div className="pane-body">
         <BookReader book={book} />
       </div>
-    </aside>
+    </section>
   );
 }

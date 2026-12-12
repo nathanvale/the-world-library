@@ -57,6 +57,10 @@ body {
   color: var(--ink);
 }
 
+:where(h1, h2)[tabindex="-1"]:focus {
+  outline: none;
+}
+
 :where(button, a, input, textarea):focus-visible {
   outline: 2px solid var(--link);
   outline-offset: 2px;

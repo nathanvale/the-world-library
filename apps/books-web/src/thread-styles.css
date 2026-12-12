@@ -257,6 +257,11 @@
     color 220ms var(--ease);
 }
 
+.idea[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: default;
+}
+
 .idea:hover {
   background: var(--hover);
   color: var(--ink);

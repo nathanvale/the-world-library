@@ -2,24 +2,23 @@ import { type FormEvent, useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import { createFileRoute } from "@tanstack/react-router";
 import type { BookCard } from "../book-card";
-import { BookView } from "../book-card-view";
-import { readChats, readChat, sendToChat, startChat } from "../book-server";
-import {
-  type ChatMessage,
-  type Conversation,
-  newConversation,
-  conversationFrom,
-  withMessages,
-} from "../chat-thread";
+import { BookView, bookTitleId } from "../book-card-view";
+import { newId, useChatRead } from "../chat-read";
+import { type Conversation, newConversation } from "../chat-thread";
+import { ChatTitleView, chatTitleId, useTextSize } from "../chat-title-view";
 import { ChatThreadView } from "../chat-thread-view";
+import { ConversationView } from "../conversation-view";
+import {
+  focusById,
+  focusSend,
+  useAnnouncement,
+  useBookView,
+  useDrawer,
+  useEscape,
+  useNarrow,
+} from "../reader-focus";
 
 export const Route = createFileRoute("/")({ component: BooksChat });
-
-let nextId = 0;
-function freshId(prefix: string): string {
-  nextId += 1;
-  return `${prefix}-${String(nextId)}`;
-}
 
 function booksIn(conversation: Conversation): readonly BookCard[] {
   return conversation.messages.flatMap((message) =>
@@ -27,243 +26,112 @@ function booksIn(conversation: Conversation): readonly BookCard[] {
   );
 }
 
+type Opened = ReturnType<typeof useBookView<BookCard>>;
+
+function useReaderEscape(opened: Opened, drawer: ReturnType<typeof useDrawer>) {
+  useEscape(opened.book !== undefined || drawer.modal, () => {
+    if (opened.book === undefined) drawer.close();
+    else opened.close();
+  });
+}
+
+function OpenBookView(props: { readonly opened: Opened }) {
+  const { book, modal, close } = props.opened;
+  if (book === undefined) return null;
+  return <BookView book={book} modal={modal} onClose={close} />;
+}
+
+function landingFor(conversation: Conversation): string {
+  return conversation.session === null ? messageBoxId : chatTitleId;
+}
+
 function BooksChat() {
-  const [conversations, setConversations] = useState<readonly Conversation[]>(
-    () => [newConversation("chat-0")],
-  );
   const [activeId, setActiveId] = useState("chat-0");
   const [draft, setDraft] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [sideOpen, setSideOpen] = useState(false);
-  const [openBook, setOpenBook] = useState<BookCard | undefined>(undefined);
-  const [textSize, setTextSize] = useState<TextSize>("standard");
+  const [textSize, chooseSize] = useTextSize();
+  const { conversations, active, add, busy, working, search } =
+    useChatRead(activeId);
+  const narrow = useNarrow();
+  const drawer = useDrawer(narrow);
+  const opened = useBookView<BookCard>(narrow, bookTitleId, chatTitleId);
+  const announcement = useAnnouncement(active, working);
+  const empty = active.messages.length === 0;
 
   useEffect(() => {
-    setTextSize(savedTextSize());
-  }, []);
+    document.title = `${active.title} · Books`;
+  }, [active.title]);
 
-  const active =
-    conversations.find((conversation) => conversation.id === activeId) ??
-    conversations[0] ??
-    newConversation("chat-0");
-  const activeBooks = booksIn(active);
+  useReaderEscape(opened, drawer);
 
-  function update(
-    conversationId: string,
-    change: (conversation: Conversation) => Conversation,
-  ) {
-    setConversations((all) =>
-      all.map((conversation) =>
-        conversation.id === conversationId
-          ? change(conversation)
-          : conversation,
-      ),
-    );
-  }
-
-  function append(conversationId: string, message: ChatMessage) {
-    update(conversationId, (conversation) =>
-      withMessages(conversation, [...conversation.messages, message]),
-    );
-  }
-
-  useEffect(() => {
-    let stopped = false;
-    void readChats().then((saved) => {
-      if (stopped) return;
-      setConversations((all) => {
-        const known = new Set(all.map((conversation) => conversation.session));
-        return [
-          ...all,
-          ...saved
-            .filter((chat) => !known.has(chat.session))
-            .map((chat) => conversationFrom(chat.session, chat.title)),
-        ];
-      });
+  function goTo(conversationId: string, focusAfter: string) {
+    flushSync(() => {
+      setActiveId(conversationId);
+      opened.hide();
+      drawer.hide();
     });
-    return () => {
-      stopped = true;
-    };
-  }, []);
-
-  const activeSession = active.session;
-  useEffect(() => {
-    if (activeSession === null) return;
-    let stopped = false;
-    async function refresh(session: string) {
-      const chat = await readChat({ data: session });
-      if (stopped) return;
-      setConversations((all) =>
-        all.map((conversation) =>
-          conversation.session === session
-            ? {
-                ...withMessages(
-                  conversation,
-                  chat.messages.length > 0
-                    ? chat.messages
-                    : conversation.messages,
-                ),
-                state: chat.state,
-                waitingFor: chat.waitingFor,
-              }
-            : conversation,
-        ),
-      );
-    }
-    const timer = setInterval(() => void refresh(activeSession), 1500);
-    void refresh(activeSession);
-    return () => {
-      stopped = true;
-      clearInterval(timer);
-    };
-  }, [activeSession]);
+    focusById(focusAfter);
+  }
 
   function startConversation() {
-    const conversation = newConversation(freshId("chat"));
-    setConversations((all) => [conversation, ...all]);
-    setActiveId(conversation.id);
-    setOpenBook(undefined);
-    setSideOpen(false);
+    const conversation = newConversation(newId("chat"));
+    flushSync(() => {
+      add(conversation);
+    });
+    goTo(conversation.id, messageBoxId);
   }
 
-  async function search(text: string) {
-    const query = text.trim();
-    if (query.length === 0 || busy) return;
-    const conversationId = active.id;
-    setBusy(true);
-    append(conversationId, { kind: "asked", id: freshId("msg"), text: query });
-    try {
-      const session = active.session ?? (await startChat());
-      update(conversationId, (conversation) => ({
-        ...conversation,
-        session,
-      }));
-      await sendToChat({ data: { session, text: query } });
-    } catch (error) {
-      append(conversationId, {
-        kind: "problem",
-        id: freshId("msg"),
-        text: String(error),
-      });
-    } finally {
-      setBusy(false);
-    }
+  function chooseConversation(conversation: Conversation) {
+    goTo(conversation.id, landingFor(conversation));
+  }
+
+  function openBookFrom(book: BookCard) {
+    opened.show(book, drawer.hide);
   }
 
   function send(event: FormEvent) {
     event.preventDefault();
     const text = draft;
     setDraft("");
-    glide(() => void search(text));
+    focusSend(empty, () => void search(text), messageBoxId);
   }
 
   function ask(text: string) {
-    glide(() => void search(text));
-  }
-
-  function glide(change: () => void) {
-    if (active.messages.length > 0 || !("startViewTransition" in document)) {
-      change();
-      return;
-    }
-    document.startViewTransition(() => {
-      flushSync(change);
-    });
-  }
-
-  function chooseSize(size: TextSize) {
-    setTextSize(size);
-    window.localStorage.setItem(textSizeKey, size);
+    focusSend(empty, () => void search(text), chatTitleId);
   }
 
   return (
     <div className="reader" data-text-size={textSize}>
+      <a className="skip" href={`#${messageBoxId}`}>
+        Skip to the message box
+      </a>
       <div
         className="scrim"
-        data-open={sideOpen}
+        data-open={drawer.open}
         aria-hidden="true"
-        onClick={() => setSideOpen(false)}
+        onClick={drawer.close}
       />
-      <nav aria-label="Chats" className="side" data-open={sideOpen}>
-        <div className="side-top">
-          <span className="side-name">Books</span>
-          <button
-            type="button"
-            className="icon-button"
-            aria-label="New chat"
-            onClick={startConversation}
-          >
-            <NewChatIcon />
-          </button>
-        </div>
-        <p className="side-label">Chats</p>
-        {conversations.map((conversation) => (
-          <button
-            key={conversation.id}
-            type="button"
-            aria-current={conversation.id === active.id}
-            className="side-row"
-            onClick={() => {
-              setActiveId(conversation.id);
-              setOpenBook(undefined);
-              setSideOpen(false);
-            }}
-          >
-            {conversation.title}
-          </button>
-        ))}
-        {activeBooks.length > 0 ? (
-          <>
-            <p className="side-label">Books in this chat</p>
-            {activeBooks.map((book) => (
-              <button
-                key={book.id}
-                type="button"
-                className="side-row"
-                onClick={() => {
-                  setOpenBook(book);
-                  setSideOpen(false);
-                }}
-              >
-                {book.title}
-                <span className="side-row-soft">{book.author}</span>
-              </button>
-            ))}
-          </>
-        ) : null}
-        <p className="side-note">
-          {activeBooks.length === 1
-            ? "1 book found in this chat"
-            : `${String(activeBooks.length)} books found in this chat`}
-        </p>
-      </nav>
+      <ConversationView
+        conversations={conversations}
+        activeId={active.id}
+        books={booksIn(active)}
+        open={drawer.open}
+        modal={drawer.modal}
+        inert={opened.modal || drawer.hidden}
+        newChatRef={drawer.newChatRef}
+        onNew={startConversation}
+        onChoose={chooseConversation}
+        onOpenBook={openBookFrom}
+      />
 
-      <main className="main">
-        <header className="top">
-          <button
-            type="button"
-            className="icon-button only-narrow"
-            aria-label="Chats"
-            aria-expanded={sideOpen}
-            onClick={() => setSideOpen((open) => !open)}
-          >
-            <SideIcon />
-          </button>
-          <h1 className="top-title">{active.title}</h1>
-          <div className="text-size" role="group" aria-label="Text size">
-            {textSizes.map((size) => (
-              <button
-                key={size.value}
-                type="button"
-                aria-label={size.label}
-                aria-pressed={textSize === size.value}
-                onClick={() => chooseSize(size.value)}
-              >
-                A
-              </button>
-            ))}
-          </div>
-        </header>
+      <main className="main" inert={drawer.modal || opened.modal}>
+        <ChatTitleView
+          title={active.title}
+          sideOpen={drawer.open}
+          chatsRef={drawer.chatsRef}
+          textSize={textSize}
+          onChats={drawer.toggle}
+          onTextSize={chooseSize}
+        />
         <ChatThreadView
           conversation={active}
           busy={busy}
@@ -271,67 +139,16 @@ function BooksChat() {
           onDraft={setDraft}
           onSend={send}
           onAsk={ask}
-          onOpen={setOpenBook}
+          onOpen={openBookFrom}
         />
       </main>
 
-      {openBook === undefined ? null : (
-        <BookView book={openBook} onClose={() => setOpenBook(undefined)} />
-      )}
+      <OpenBookView opened={opened} />
+      <p className="sr-only" role="status">
+        {announcement}
+      </p>
     </div>
   );
 }
 
-type TextSize = "standard" | "larger" | "largest";
-
-const textSizeKey = "books-web.text-size";
-
-const textSizes: readonly {
-  readonly value: TextSize;
-  readonly label: string;
-}[] = [
-  { value: "standard", label: "Standard text" },
-  { value: "larger", label: "Larger text" },
-  { value: "largest", label: "Largest text" },
-];
-
-function savedTextSize(): TextSize {
-  const saved = window.localStorage.getItem(textSizeKey);
-  return textSizes.find((size) => size.value === saved)?.value ?? "standard";
-}
-
-function NewChatIcon() {
-  return (
-    <svg className="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path
-        d="M12 4.5H6.5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V12"
-        stroke="currentColor"
-        strokeWidth="1.75"
-        strokeLinecap="round"
-      />
-      <path
-        d="M17.6 3.9a1.9 1.9 0 0 1 2.7 2.7l-7.4 7.4-3.4.7.7-3.4 7.4-7.4Z"
-        stroke="currentColor"
-        strokeWidth="1.75"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-function SideIcon() {
-  return (
-    <svg className="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <rect
-        x="3.5"
-        y="4.5"
-        width="17"
-        height="15"
-        rx="2.5"
-        stroke="currentColor"
-        strokeWidth="1.75"
-      />
-      <path d="M9.5 4.5v15" stroke="currentColor" strokeWidth="1.75" />
-    </svg>
-  );
-}
+const messageBoxId = "message-box";

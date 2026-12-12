@@ -1,0 +1,128 @@
+import { describe, expect, test } from "bun:test";
+import type { BookCard } from "../src/book-card";
+import { BookCardView, BookView } from "../src/book-card-view";
+import {
+  type Conversation,
+  newConversation,
+  withMessages,
+} from "../src/chat-thread";
+import { ChatThreadView } from "../src/chat-thread-view";
+import { ConversationView } from "../src/conversation-view";
+import { viewFailures } from "./support/view-failure";
+
+const rerun = "rerun: bun test apps/books-web/tests/reader-view.test.tsx";
+
+function pdfBook(): BookCard {
+  return {
+    id: "md5:aa",
+    md5: "04cefa6a0000000000000000000000aa",
+    title: "The Rider",
+    author: "Tim Winton",
+    year: "1995",
+    format: "pdf",
+    sizeBytes: 11_500_000,
+  };
+}
+
+function epubBook(): BookCard {
+  return { ...pdfBook(), id: "md5:bb", format: "epub", title: "Breath" };
+}
+
+function talkedConversation(): Conversation {
+  return withMessages(
+    { ...newConversation("chat-1"), session: "s-1", state: "saved" },
+    [
+      { kind: "asked", id: "m1", text: "tim winton books" },
+      {
+        kind: "books",
+        id: "m2",
+        search: {
+          query: "tim winton",
+          total: 2,
+          books: [pdfBook(), epubBook()],
+        },
+      },
+      { kind: "said", id: "m3", text: "I found *Breath* and *The Rider*." },
+      { kind: "problem", id: "m4", text: "Error: The library did not answer." },
+    ],
+  );
+}
+
+function threadView(conversation: Conversation) {
+  return (
+    <ChatThreadView
+      conversation={conversation}
+      busy={false}
+      draft=""
+      onDraft={() => undefined}
+      onSend={() => undefined}
+      onAsk={() => undefined}
+      onOpen={() => undefined}
+    />
+  );
+}
+
+function conversationView(modal: boolean) {
+  return (
+    <ConversationView
+      conversations={[newConversation("chat-0"), talkedConversation()]}
+      activeId="chat-1"
+      books={[pdfBook(), epubBook()]}
+      open={modal}
+      modal={modal}
+      inert={false}
+      onNew={() => undefined}
+      onChoose={() => undefined}
+      onOpenBook={() => undefined}
+    />
+  );
+}
+
+describe("books-web views pass every axe rule that applies to a fragment", () => {
+  test("the empty chat with its message box and ideas", async () => {
+    const found = await viewFailures(threadView(newConversation("chat-0")));
+    expect(found, rerun).toEqual([]);
+  });
+
+  test("a thread with results, a reply and a problem", async () => {
+    const found = await viewFailures(threadView(talkedConversation()));
+    expect(found, rerun).toEqual([]);
+  });
+
+  test("a book card list item", async () => {
+    const found = await viewFailures(
+      <ul>
+        <BookCardView book={pdfBook()} onOpen={() => undefined} />
+      </ul>,
+    );
+    expect(found, rerun).toEqual([]);
+  });
+
+  test("the chat list as a sidebar and as a modal drawer", async () => {
+    const sidebar = await viewFailures(conversationView(false));
+    const drawer = await viewFailures(conversationView(true));
+    expect({ sidebar, drawer }, rerun).toEqual({ sidebar: [], drawer: [] });
+  });
+
+  test("the book pane as a region and as a modal dialog", async () => {
+    const region = await viewFailures(
+      <BookView book={pdfBook()} modal={false} onClose={() => undefined} />,
+    );
+    const dialog = await viewFailures(
+      <BookView book={epubBook()} modal onClose={() => undefined} />,
+    );
+    expect({ region, dialog }, rerun).toEqual({ region: [], dialog: [] });
+  });
+
+  test("the scan reports a nameless button, so a clean scan means something", async () => {
+    const found = await viewFailures(
+      <main>
+        <button type="button" />
+      </main>,
+    );
+    expect(
+      found.map((line) => line.split(":")[0]),
+      rerun,
+    ).toEqual(["button-name"]);
+  });
+});
