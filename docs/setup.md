@@ -91,6 +91,14 @@ mise run mcp:status
 mise run mcp:health
 ```
 
+7. Install the household books website (`apps/books-web`) as the `launchd` agent `com.user.books-web`:
+
+```sh
+mise run books-web:install
+```
+
+It builds the app, serves it on port 3018 with the repository `.env`, and restarts it at login and on exit. Its chat agents run Claude Code under this host's `claude auth` login. To remove it, run `mise run books-web:uninstall`.
+
 ## Change the MCP domain or Bearer key
 
 Follow these steps when you rename the Cloudflare hostname or rotate `WORLD_LIBRARY_MCP_KEY`:

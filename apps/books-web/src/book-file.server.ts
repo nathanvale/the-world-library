@@ -39,6 +39,18 @@ export function bookFileRequest(
   };
 }
 
+const expiredLinkText =
+  "This download link has expired. Ask the librarian for the book again.";
+
+const fetchFailedText =
+  "This book could not be fetched just now. Go back and try again in a minute. If it fails again, ask the librarian for a different copy.";
+
+export function readerMessage(error: unknown): string {
+  return error instanceof Error && error.message === expiredLinkText
+    ? expiredLinkText
+    : fetchFailedText;
+}
+
 function engine() {
   return createBookEngine(bookEngineSettingsFromEnvironment());
 }
@@ -69,7 +81,7 @@ async function cachedBookFile(request: BookFileRequest): Promise<string> {
     throw new Error(
       request.signed === null
         ? `The book file failed with HTTP ${String(fetched.status)}`
-        : "This download link has expired. Ask the librarian for the book again.",
+        : expiredLinkText,
     );
   }
   const bytes = await fetched.arrayBuffer();

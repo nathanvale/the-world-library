@@ -6,7 +6,11 @@ import {
   isDownloadBook,
   isReadableBook,
 } from "../src/book-card";
-import { bookFileRequest, engineFileLink } from "../src/book-file.server";
+import {
+  bookFileRequest,
+  engineFileLink,
+  readerMessage,
+} from "../src/book-file.server";
 
 const md5 = "04cefa6a0000000000000000000000aa";
 const book: BookCard = {
@@ -79,5 +83,24 @@ describe("book file", () => {
       format: "epub",
       inline: false,
     });
+  });
+
+  test("a failed book shows the reader a plain next step, never the tool name, the error body or the MD5", () => {
+    const shown = readerMessage(
+      new Error(
+        `download_library_file refused: {"error":"Destination path already exists: /x/books-web-a-${md5.slice(0, 8)}.pdf"}`,
+      ),
+    );
+    expect(shown).toBe(
+      "This book could not be fetched just now. Go back and try again in a minute. If it fails again, ask the librarian for a different copy.",
+    );
+    expect(shown).not.toContain("download_library_file");
+    expect(shown).not.toContain(md5.slice(0, 8));
+  });
+
+  test("an expired download link keeps its own plain next step", () => {
+    const expired =
+      "This download link has expired. Ask the librarian for the book again.";
+    expect(readerMessage(new Error(expired))).toBe(expired);
   });
 });
