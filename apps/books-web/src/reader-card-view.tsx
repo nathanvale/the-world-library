@@ -253,6 +253,7 @@ export function ReaderCardDialog(props: CardDialogProps) {
       </p>
       {props.open ? (
         <CardFields
+          key={JSON.stringify(props.card)}
           card={props.card}
           onSave={props.onSave}
           onClose={props.onClose}
