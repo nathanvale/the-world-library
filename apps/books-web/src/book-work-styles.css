@@ -211,6 +211,14 @@
   .book-body > :not(.book-title, .book-author) {
     grid-column: 1 / -1;
   }
+
+  .book-body > .book-actions > * {
+    flex: 1 1 auto;
+  }
+
+  .book-body > .book-actions .share-button {
+    inline-size: 100%;
+  }
 }
 
 .book-body .book-meta {
@@ -443,6 +451,21 @@
 
 .book .book-actions {
   justify-content: end;
+  gap: 0.5em;
+}
+
+.book .pill {
+  --pill-height: 2.25rem;
+  position: relative;
+  min-block-size: var(--pill-height);
+  padding: 0.25em 0.95em;
+  font-size: 0.875em;
+}
+
+.book .pill::before {
+  content: "";
+  position: absolute;
+  inset: calc((var(--pill-height) - var(--target)) / 2) 0;
 }
 
 @container editions (width < 28em) {
