@@ -73,7 +73,7 @@ function BooksChat() {
   const empty = active.messages.length === 0;
 
   useEffect(() => {
-    document.title = `${active.title} · Books`;
+    document.title = `${active.title} · Bestie Books`;
   }, [active.title]);
 
   useReaderEscape(opened, drawer);

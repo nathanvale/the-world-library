@@ -71,7 +71,7 @@ export function ConversationView(props: ConversationProps) {
     >
       <nav aria-label="Chats" className="side-nav">
         <div className="side-top">
-          <span className="side-name">Books</span>
+          <span className="side-name">Bestie Books</span>
           <button
             ref={props.newChatRef}
             type="button"
