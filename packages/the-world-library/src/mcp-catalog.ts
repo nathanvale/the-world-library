@@ -83,10 +83,11 @@ export const mcpCatalogServer = [
         extension: {
           type: "string",
           minLength: 1,
-          maxLength: 16,
-          pattern: "^[a-z0-9]+$",
-          description: "Exact lowercase file extension without a leading dot.",
-          examples: ["pdf", "epub", "djvu", "mobi", "fb2", "cbz"],
+          maxLength: 64,
+          pattern: "^[a-z0-9]+(,[a-z0-9]+)*$",
+          description:
+            "Exact lowercase file extension without a leading dot, or several joined by commas to match any of them.",
+          examples: ["pdf", "epub", "epub,pdf", "djvu", "mobi", "fb2", "cbz"],
         },
         content_type: {
           type: "string",

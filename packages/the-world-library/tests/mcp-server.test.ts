@@ -165,7 +165,7 @@ describe("MCP server contract and auth", () => {
             inputSchema: {
               properties: {
                 language: { pattern: "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$" },
-                extension: { pattern: "^[a-z0-9]+$" },
+                extension: { pattern: "^[a-z0-9]+(,[a-z0-9]+)*$" },
               },
             },
             outputSchema: { type: "object" },

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { runInProcess } from "agent-cli-kernel";
 import { createLibraryCli } from "../src/commands.ts";
+import { mcpCatalogServer } from "../src/mcp-catalog.ts";
 
 const activeServers: Array<{ stop(closeActiveConnections?: boolean): void }> =
   [];
@@ -96,6 +97,74 @@ function projectHit(body: unknown): object {
 }
 
 describe("catalog index search and record commands", () => {
+  test("a comma list of formats filters on any of them, trimmed and lower-cased", async () => {
+    let seenBody: unknown;
+    const server = startIndexServer(async (request) => {
+      seenBody = await request.json();
+      return Response.json({
+        took: 3,
+        hits: { total: { value: 0, relation: "eq" }, hits: [] },
+      });
+    });
+    const cli = createLibraryCli({ env: {}, indexOrigin: server.url.origin });
+    await runInProcess(
+      cli.contract,
+      cli.setup,
+    )([
+      "search",
+      "Breath",
+      "--language",
+      "en",
+      "--extension",
+      " EPUB, pdf ",
+      "--json",
+    ]);
+    expect(
+      seenBody,
+      "rerun: bun test packages/the-world-library/tests/catalog-search.test.ts",
+    ).toMatchObject({
+      query: {
+        bool: {
+          filter: [
+            {
+              term: {
+                "search_only_fields.search_most_likely_language_code": "en",
+              },
+            },
+            {
+              terms: {
+                "search_only_fields.search_extension": ["epub", "pdf"],
+              },
+            },
+          ],
+        },
+      },
+    });
+  });
+
+  test("the search tool accepts a format list and refuses loose spacing", () => {
+    const search = mcpCatalogServer.find(
+      (tool) => tool.name === "search_catalog",
+    );
+    const pattern = new RegExp(
+      String(
+        Reflect.get(
+          Reflect.get(
+            Reflect.get(search?.inputSchema ?? {}, "properties"),
+            "extension",
+          ),
+          "pattern",
+        ),
+      ),
+    );
+    expect(
+      ["pdf", "epub,pdf", "epub pdf", "epub,"].map((value) =>
+        pattern.test(value),
+      ),
+      "rerun: bun test packages/the-world-library/tests/catalog-search.test.ts",
+    ).toEqual([true, true, false, false]);
+  });
+
   test("queries Elasticsearch with filters and projects compact normalized metadata", async () => {
     let seenPath = "";
     let seenBody: unknown;
