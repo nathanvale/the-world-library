@@ -1,10 +1,17 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync, rmSync } from "node:fs";
+import {
+  existsSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+} from "node:fs";
 import { join } from "node:path";
 import { runInProcess } from "agent-cli-kernel";
 import { createLibraryCli } from "../src/commands.ts";
 import { parseMilliseconds } from "../src/fast-download.ts";
+import { runMcpRequest } from "../src/mcp-server.ts";
 import { testFolder } from "./support/test-folder.ts";
 
 const PAYLOAD = Buffer.from("Bytes that arrive on the second try\n", "utf8");
@@ -169,5 +176,59 @@ describe("download tries once more after a dropped connection or a missed time b
     });
     expect(readFileSync(out)).toEqual(PAYLOAD);
     expect(libraryHost.requests.count).toBe(2);
+  });
+
+  test("sends no second download request after the MCP client cancels", async () => {
+    const cancel = new AbortController();
+    const downloadServer = startLibraryHost(
+      (request) =>
+        new Promise<Response>((_resolve, reject) => {
+          cancel.abort();
+          request.signal.addEventListener("abort", () => {
+            reject(new Error("aborted"));
+          });
+        }),
+    );
+    const libraryHost = startLibraryHost(() =>
+      Response.json({
+        download_url: `${downloadServer.origin}/files/cancelled.pdf`,
+        account_fast_download_info: null,
+      }),
+    );
+    const outDir = realpathSync(newFolder("mcp-cancel-out-"));
+    const request = new Request("http://127.0.0.1/mcp", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 70,
+        method: "tools/call",
+        params: {
+          name: "download_library_file",
+          arguments: { md5: PAYLOAD_MD5, out: "cancelled.pdf" },
+        },
+      }),
+      signal: cancel.signal,
+    });
+
+    const response = await runMcpRequest(request, {
+      env: {
+        WORLD_LIBRARY_BASE_URL: libraryHost.origin,
+        WORLD_LIBRARY_API_KEY: SECRET_KEY,
+        WORLD_LIBRARY_DOWNLOAD_DIR: outDir,
+      },
+      stateRoot: join(newFolder("mcp-cancel-state-"), "state"),
+    });
+
+    expect(await response.json()).toMatchObject({
+      id: 70,
+      result: {
+        isError: true,
+        structuredContent: { cause_code: "DOMAIN_LIBRARY_NETWORK_FAILED" },
+      },
+    });
+    expect(downloadServer.requests.count).toBe(1);
+    expect(libraryHost.requests.count).toBe(1);
+    expect(existsSync(join(outDir, "cancelled.pdf"))).toBe(false);
   });
 });
