@@ -140,7 +140,8 @@
     Georgia,
     serif;
   letter-spacing: -0.005em;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  hyphens: auto;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 5;
   line-clamp: 5;
@@ -284,6 +285,11 @@
   }
 
   .cover {
-    inline-size: 4.6em;
+    inline-size: 4.8em;
+    padding-inline: 0.65em 0.4em;
+  }
+
+  .cover-title {
+    font-size: 0.58em;
   }
 }
