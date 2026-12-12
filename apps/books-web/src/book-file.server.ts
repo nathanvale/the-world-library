@@ -44,6 +44,32 @@ export function bookFileRequest(
   };
 }
 
+const epubMark = "mimetypeapplication/epub+zip";
+
+export function formatOfBytes(head: Uint8Array): string | null {
+  const text = new TextDecoder("latin1").decode(head.subarray(0, 64));
+  if (text.startsWith("%PDF-")) return "pdf";
+  if (
+    text.startsWith("PK\u0003\u0004") &&
+    text.slice(30, 30 + epubMark.length) === epubMark
+  ) {
+    return "epub";
+  }
+  return null;
+}
+
+export function requestForFormat(
+  request: BookFileRequest,
+  format: string | null,
+): BookFileRequest {
+  if (format === null || format === request.format) return request;
+  const stem = request.name.slice(
+    0,
+    request.name.length - request.format.length,
+  );
+  return { ...request, name: `${stem}${format}`, format };
+}
+
 const expiredLinkText =
   "This download link has expired. Ask the librarian for the book again.";
 
@@ -152,21 +178,33 @@ async function cachedBookFile(
   return oncePerKey(running, path, () => fetchedBookFile(request, path));
 }
 
+type ServedBookFile = {
+  readonly response: Response;
+  readonly served: BookFileRequest;
+};
+
 export async function bookFileResponse(
   request: BookFileRequest,
-): Promise<Response> {
+): Promise<ServedBookFile> {
   const { path, steps } = await cachedBookFile(request);
+  const head = new Uint8Array(await Bun.file(path).slice(0, 64).arrayBuffer());
+  const served = requestForFormat(request, formatOfBytes(head));
+  if (served.format !== request.format) {
+    console.log(
+      `books-web: book ${request.md5} is ${served.format}, not ${request.format}: serving it as ${served.name}`,
+    );
+  }
   const disposition = request.inline ? "inline" : "attachment";
-  return new Response(Bun.file(path), {
+  const response = new Response(Bun.file(path), {
     headers: {
-      "Content-Type":
-        contentTypes[request.format] ?? "application/octet-stream",
-      "Content-Disposition": `${disposition}; filename="${request.name}"`,
+      "Content-Type": contentTypes[served.format] ?? "application/octet-stream",
+      "Content-Disposition": `${disposition}; filename="${served.name}"`,
       "Cache-Control": "private, max-age=86400",
       "X-Content-Type-Options": "nosniff",
       "Server-Timing": serverTiming(steps),
     },
   });
+  return { response, served };
 }
 
 export function bookFileEvents(

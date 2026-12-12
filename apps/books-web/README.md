@@ -42,6 +42,10 @@ The household file lives at `~/.config/nathanvale.com/books-web/household.json` 
 
 Each reader's files live in `~/.local/state/nathanvale.com/books-web/readers/<id>/`: `card.json` (the reader card, book facts only), `shelf.json` (borrowed books), `visits.json`, and an optional `note.md` with `note.png`, shown once on the reader's first visit. For `bun run dev`, set `BOOKS_WEB_DEV_READER=<id>` to be that reader without Access; the server refuses to start with it set.
 
+## Book files
+
+The catalogue's format label is sometimes wrong (a scanned PDF listed as EPUB). books-web reads the first bytes of each fetched file and, when they say PDF or EPUB, names and types the download by that instead, logging the correction.
+
 ## Link previews
 
 Share copies `/share/<md5>`. That path must skip the Cloudflare Access sign-in, so the account has a bypass Access application for `<public host>/share` with an Everyone policy. The tunnel also checks the Access sign-in for the host, so `~/.cloudflared/mac-mini.yml` on the Mini has a rule for this path alone, placed before the host's main rule and without `access`:

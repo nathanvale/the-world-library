@@ -27,8 +27,8 @@ export const Route = createFileRoute("/books/$md5")({
           return bookFetchResponse(wanted);
         }
         try {
-          const response = await bookFileResponse(wanted);
-          await saveToShelf(reader, wanted);
+          const { response, served } = await bookFileResponse(wanted);
+          await saveToShelf(reader, served);
           return response;
         } catch (error) {
           console.error(`books-web: book ${wanted.md5} failed:`, error);
