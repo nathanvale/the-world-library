@@ -14,6 +14,7 @@ import type { BookWork } from "./book-work";
 const mostEditions = 4;
 const nearby = "240px 0px";
 const asked = new Map<string, Promise<Enrichment>>();
+const settled = new Map<string, Enrichment>();
 const nothing: Enrichment = { description: null, rating: null };
 const star =
   "M12 2.6l2.83 5.94 6.53.78-4.8 4.5 1.24 6.47L12 17.13l-5.8 3.16 1.24-6.47-4.8-4.5 6.53-.78z";
@@ -30,10 +31,15 @@ function enrichmentOf(work: BookWork, editions: string[]): Promise<Enrichment> {
   if (known !== undefined) return known;
   const next = readEnrichment({
     data: { editions, title: work.title, author: work.author },
-  }).catch(() => {
-    asked.delete(key);
-    return nothing;
-  });
+  })
+    .then((enrichment) => {
+      settled.set(key, enrichment);
+      return enrichment;
+    })
+    .catch(() => {
+      asked.delete(key);
+      return nothing;
+    });
   asked.set(key, next);
   return next;
 }
@@ -96,10 +102,17 @@ function Description(props: { readonly text: string }) {
 }
 
 function Arrived(props: { readonly promise: Promise<Enrichment> }) {
-  const { description, rating } = use(props.promise);
+  return <Shown enrichment={use(props.promise)} again={false} />;
+}
+
+function Shown(props: {
+  readonly enrichment: Enrichment;
+  readonly again: boolean;
+}) {
+  const { description, rating } = props.enrichment;
   if (description === null && rating === null) return null;
   return (
-    <div className="enrichment-arrived">
+    <div className="enrichment-arrived" data-again={props.again}>
       {rating === null ? null : (
         <p
           className="book-rating"
@@ -146,10 +159,11 @@ export function EnrichmentView(props: {
   const [near, setNear] = useState(false);
   const editions = editionsOf(props.work);
   const wanted = editions.length > 0;
+  const ready = settled.get(editions.join(","));
 
   useEffect(() => {
     const shown = place.current;
-    if (shown === null || near || !wanted) return;
+    if (shown === null || near || !wanted || ready !== undefined) return;
     const watch = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) {
@@ -161,7 +175,7 @@ export function EnrichmentView(props: {
     );
     watch.observe(shown);
     return () => watch.disconnect();
-  }, [near, wanted]);
+  }, [near, wanted, ready]);
 
   return (
     <div ref={place} className="enrichment">
@@ -170,7 +184,9 @@ export function EnrichmentView(props: {
           <strong>The librarian:</strong> {props.appeal}
         </p>
       )}
-      {!wanted ? null : near ? (
+      {!wanted ? null : ready !== undefined ? (
+        <Shown enrichment={ready} again />
+      ) : near ? (
         <Suspense fallback={<Waiting />}>
           <Arrived promise={enrichmentOf(props.work, editions)} />
         </Suspense>

@@ -349,40 +349,13 @@
 }
 
 .book[data-called] {
-  outline: 2px solid var(--link);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .book[data-called] {
-    animation:
-      book-called 1.6s var(--ease) both,
-      book-called-lift 0.75s var(--spring) both;
-  }
-
-  .book[data-called] .cover {
-    animation: book-called-cover 0.9s var(--spring) both;
-  }
-}
-
-@keyframes book-called-lift {
-  from {
-    transform: scale(0.97);
-  }
-  45% {
-    transform: scale(1.012);
-  }
-  to {
-    transform: none;
-  }
-}
-
-@keyframes book-called-cover {
-  from {
-    transform: translateY(0.35em) rotate(-5deg);
-  }
-  to {
-    transform: none;
+    animation: book-called 1.6s var(--ease) both;
   }
 }
 
@@ -392,7 +365,7 @@
     outline-offset: 10px;
   }
   20% {
-    outline-color: var(--link);
+    outline-color: var(--ink);
     outline-offset: 2px;
   }
   to {

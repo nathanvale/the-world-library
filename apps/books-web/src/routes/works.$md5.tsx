@@ -2,6 +2,7 @@ import { createFileRoute, notFound } from "@tanstack/react-router";
 import { isBookMd5 } from "../book-card";
 import { BookPageView, EmptyBookView } from "../book-page-view";
 import { readBook } from "../book-server";
+import { bookWorks } from "../book-work";
 
 export const Route = createFileRoute("/works/$md5")({
   loader: async ({ params }) => {
@@ -17,7 +18,7 @@ export const Route = createFileRoute("/works/$md5")({
         title:
           loaderData === undefined
             ? "Bestie Books"
-            : `${loaderData.title} · Bestie Books`,
+            : `${bookWorks([loaderData])[0]?.title ?? loaderData.title} · Bestie Books`,
       },
     ],
   }),

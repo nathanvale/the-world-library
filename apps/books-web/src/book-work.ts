@@ -9,6 +9,8 @@ export type BookWork = {
 };
 
 const asides = /\[[^\]]*\]|\([^)]*\)/g;
+const creditRoles =
+  /^(?:author|editor|eds?\.?|translator|illustrator|compiler|contributor)$/i;
 const lifeDates = /^\d{3,4}\??\s*-?\s*(\d{3,4})?\??\.?$/;
 const edgeMarks = /^[\s.,:;/-]+|[\s.,:;/-]+$/g;
 
@@ -65,6 +67,7 @@ function readerNames(author: string): string[] {
     .split(";")
     .flatMap(namesIn)
     .map((name) => calm(name.replace(/\s+/g, " ").trim()))
+    .filter((name) => !creditRoles.test(name))
     .filter((name) => {
       const key = sameWords(name);
       if (key.length === 0 || seen.has(key)) return false;

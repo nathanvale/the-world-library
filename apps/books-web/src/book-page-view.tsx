@@ -5,6 +5,7 @@ import { type BookCard, bookFileRoute, readableSize } from "./book-card";
 import { EnrichmentView } from "./book-enrichment-view";
 import { bookWorks, coverTint } from "./book-work";
 import { CoverView } from "./book-work-view";
+import { useTextSize } from "./chat-title-view";
 import { SendLinkControl } from "./send-link-control";
 
 type Fact = { readonly name: string; readonly value: string };
@@ -20,18 +21,18 @@ function languageOf(code: string): string {
 }
 
 function factsOf(book: BookCard): Fact[] {
-  return [
+  const facts: Fact[] = [
     { name: "Format", value: (book.format ?? "File").toUpperCase() },
-    { name: "Year", value: book.year ?? "Unknown" },
-    { name: "Size", value: readableSize(book.sizeBytes) },
-    {
-      name: "Language",
-      value:
-        book.languages.length === 0
-          ? "Unknown"
-          : book.languages.map(languageOf).join(", "),
-    },
   ];
+  if (book.year !== null) facts.push({ name: "Year", value: book.year });
+  facts.push({ name: "Size", value: readableSize(book.sizeBytes) });
+  if (book.languages.length > 0) {
+    facts.push({
+      name: "Language",
+      value: book.languages.map(languageOf).join(", "),
+    });
+  }
+  return facts;
 }
 
 function step(index: number): CSSProperties & { readonly "--step": string } {
@@ -39,11 +40,16 @@ function step(index: number): CSSProperties & { readonly "--step": string } {
 }
 
 export function BookPageView({ book }: { readonly book: BookCard }) {
+  const [textSize] = useTextSize();
   const [work] = bookWorks([book]);
   if (work === undefined || book.md5 === null) return null;
   const named = `${work.title}, ${book.format ?? "file"}`;
   return (
-    <main className="work-page" data-tint={coverTint(work)}>
+    <main
+      className="work-page"
+      data-tint={coverTint(work)}
+      data-text-size={textSize}
+    >
       <Link to="/" className="work-home" viewTransition>
         <span aria-hidden="true">←</span> Bestie Books
       </Link>
@@ -63,18 +69,7 @@ export function BookPageView({ book }: { readonly book: BookCard }) {
           <p className="work-author" style={step(1)}>
             {work.author}
           </p>
-          <div className="work-about" style={step(2)}>
-            <EnrichmentView work={work} appeal={null} />
-          </div>
-          <dl className="work-details" style={step(3)}>
-            {factsOf(book).map((fact) => (
-              <div key={fact.name}>
-                <dt>{fact.name}</dt>
-                <dd>{fact.value}</dd>
-              </div>
-            ))}
-          </dl>
-          <div className="work-actions" style={step(4)}>
+          <div className="work-actions" style={step(2)}>
             <DownloadControl
               md5={book.md5}
               route={bookFileRoute(book, "save")}
@@ -87,6 +82,17 @@ export function BookPageView({ book }: { readonly book: BookCard }) {
               author={work.author}
             />
           </div>
+          <div className="work-about" style={step(3)}>
+            <EnrichmentView work={work} appeal={null} />
+          </div>
+          <dl className="work-details" style={step(4)}>
+            {factsOf(book).map((fact) => (
+              <div key={fact.name}>
+                <dt>{fact.name}</dt>
+                <dd>{fact.value}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </article>
     </main>

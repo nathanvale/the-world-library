@@ -51,6 +51,17 @@ describe("a name reads the way a person would say it", () => {
     );
   });
 
+  test("a catalogue credit role after a name is dropped", () => {
+    expect(
+      [
+        readerName("Strang, Melanie, author"),
+        readerName("Gaiman, Neil, editor; Pratchett, Terry, Translator"),
+        readerName("Winton, Tim, ed."),
+      ],
+      rerun,
+    ).toEqual(["Melanie Strang", "Neil Gaiman, Terry Pratchett", "Tim Winton"]);
+  });
+
   test("life dates are dropped", () => {
     expect(readerName("Winton, Tim, 1960-"), rerun).toBe("Tim Winton");
   });
