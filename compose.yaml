@@ -34,7 +34,7 @@ services:
         soft: 65535
         hard: 65535
     volumes:
-      - "${WORLD_LIBRARY_DATA_DIR:-/Volumes/LibraryData/allthethings-elastic-data}:/usr/share/elasticsearch/data"
+      - "${WORLD_LIBRARY_DATA_DIR:-/Volumes/CatalogIndex/elastic-data}:/usr/share/elasticsearch/data"
     healthcheck:
       test:
         [
