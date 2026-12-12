@@ -32,7 +32,10 @@ function pageRouter() {
 
 export function pageMarkup(view: ReactElement): string {
   return renderToStaticMarkup(
-    createElement(RouterContextProvider, { router: pageRouter() }, view),
+    createElement(RouterContextProvider, {
+      router: pageRouter(),
+      children: view,
+    }),
   );
 }
 

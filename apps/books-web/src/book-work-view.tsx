@@ -214,6 +214,7 @@ export function BookWorkView(props: {
 }
 
 const firstShown = 6;
+const arrivedSearches = new Set<string>();
 
 export function BookSearchView(props: {
   readonly place: string;
@@ -227,6 +228,12 @@ export function BookSearchView(props: {
   const { search, filter } = props;
   const works = bookWorks(filterBooks(search.books, filter));
   const [open, setOpen] = useState(false);
+  const [arriving] = useState(() => !arrivedSearches.has(props.place));
+  const fresh = props.fresh && arriving;
+
+  useEffect(() => {
+    arrivedSearches.add(props.place);
+  }, [props.place]);
   const rest = useRef<HTMLDivElement>(null);
   const more = works.length > firstShown;
 
@@ -262,13 +269,13 @@ export function BookSearchView(props: {
           : filterAnnouncement(works.length, filter)}
       </p>
       {works.length === 0 ? null : (
-        <ul className="books" data-fresh={props.fresh}>
+        <ul className="books" data-fresh={fresh}>
           {works.slice(0, firstShown).map(view)}
         </ul>
       )}
       {more ? (
         <div ref={rest} className="more-books" hidden={!open}>
-          <ul className="books" data-fresh={props.fresh}>
+          <ul className="books" data-fresh={fresh}>
             {works.slice(firstShown).map(view)}
           </ul>
         </div>
