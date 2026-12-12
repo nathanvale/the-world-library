@@ -1,7 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
 import {
   readAgentChats,
   readAgentChat,
+  streamAgentChat,
   sendToAgentChat,
   startAgentChat,
 } from "./agent-chat.server";
@@ -25,6 +27,10 @@ export const readChats = createServerFn({ method: "POST" }).handler(() =>
 export const readChat = createServerFn({ method: "POST" })
   .validator(sessionOf)
   .handler(({ data }) => readAgentChat(data));
+
+export const streamChat = createServerFn({ method: "POST" })
+  .validator(sessionOf)
+  .handler(({ data }) => streamAgentChat(data, getRequest().signal));
 
 export const sendToChat = createServerFn({ method: "POST" })
   .validator((input: unknown) => {

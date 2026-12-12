@@ -2,7 +2,11 @@ import { mkdir, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { isRecord } from "./book-card";
-import { readerMessage, transcriptMessages } from "./agent-transcript";
+import {
+  readerMessage,
+  transcriptMessages,
+  transcriptStep,
+} from "./agent-transcript";
 import type { ChatMessage } from "./chat-thread";
 import { booksWebState } from "./state-folder.server";
 
@@ -17,8 +21,12 @@ type ChatSummary = {
 type AgentChat = {
   readonly state: AgentState;
   readonly waitingFor: string | null;
+  readonly step: string | null;
   readonly messages: readonly ChatMessage[];
 };
+
+const streamMilliseconds = 500;
+const streamLimitMilliseconds = 5 * 60_000;
 
 const sessionPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -167,8 +175,29 @@ async function transcriptFile(sessionId: string): Promise<string | null> {
 export async function readAgentChat(sessionId: string): Promise<AgentChat> {
   const status = await agentStatus(sessionId);
   const file = await transcriptFile(sessionId);
-  const messages = file ? transcriptMessages(await Bun.file(file).text()) : [];
-  return { ...status, messages };
+  const transcript = file ? await Bun.file(file).text() : "";
+  return {
+    ...status,
+    step: transcriptStep(transcript),
+    messages: transcriptMessages(transcript),
+  };
+}
+
+export async function* streamAgentChat(
+  sessionId: string,
+  signal?: AbortSignal,
+): AsyncGenerator<AgentChat> {
+  const until = Date.now() + streamLimitMilliseconds;
+  let last = "";
+  while (signal?.aborted !== true && Date.now() < until) {
+    const chat = await readAgentChat(sessionId);
+    const seen = JSON.stringify(chat);
+    if (seen !== last) {
+      last = seen;
+      yield chat;
+    }
+    await Bun.sleep(streamMilliseconds);
+  }
 }
 
 export async function readAgentChats(): Promise<readonly ChatSummary[]> {

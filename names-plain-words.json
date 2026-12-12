@@ -292,6 +292,11 @@
       "reason": "General agent-cli-kernel term for a declared command outcome"
     },
     {
+      "word": "stream",
+      "reason": "The server function that sends a chat's changes and the librarian's current step as they happen (streamChat, streamAgentChat), replacing polling",
+      "approved": "Nathan, 12 December 2026 (books-web stream progress pull request #43)"
+    },
+    {
       "word": "styles",
       "reason": "Conventional stylesheet file name (styles.css)",
       "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"

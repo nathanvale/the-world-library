@@ -1,5 +1,11 @@
 import { useEffect, useState } from "react";
-import { readChat, readChats, sendToChat, startChat } from "./book-server";
+import {
+  type readChat,
+  readChats,
+  sendToChat,
+  startChat,
+  streamChat,
+} from "./book-server";
 import {
   type ChatMessage,
   type Conversation,
@@ -9,7 +15,41 @@ import {
   withMessages,
 } from "./chat-thread";
 
-const refreshMilliseconds = 1500;
+const reconnectMilliseconds = 1000;
+
+type StreamedChat = Awaited<ReturnType<typeof readChat>>;
+
+function withChat(
+  conversation: Conversation,
+  chat: StreamedChat,
+): Conversation {
+  const messages =
+    chat.messages.length > 0 ? chat.messages : conversation.messages;
+  return {
+    ...withMessages(conversation, messages),
+    state: chat.state,
+    waitingFor: chat.waitingFor,
+    step: chat.step,
+  };
+}
+
+async function followChat(
+  session: string,
+  signal: AbortSignal,
+  show: (session: string, chat: StreamedChat) => void,
+): Promise<void> {
+  while (!signal.aborted) {
+    try {
+      for await (const chat of await streamChat({ data: session, signal })) {
+        if (signal.aborted) return;
+        show(session, chat);
+      }
+    } catch {
+      if (signal.aborted) return;
+    }
+    await new Promise((settle) => setTimeout(settle, reconnectMilliseconds));
+  }
+}
 
 let nextId = 0;
 export function newId(prefix: string): string {
@@ -75,35 +115,19 @@ export function useChatRead(activeId: string): ChatRead {
   const activeSession = active.session;
   useEffect(() => {
     if (activeSession === null) return;
-    let stopped = false;
-    async function refresh(session: string) {
-      const chat = await readChat({ data: session });
-      if (stopped) return;
+    const stop = new AbortController();
+    function show(session: string, chat: StreamedChat) {
       setConversations((all) =>
         all.map((conversation) =>
           conversation.session === session
-            ? {
-                ...withMessages(
-                  conversation,
-                  chat.messages.length > 0
-                    ? chat.messages
-                    : conversation.messages,
-                ),
-                state: chat.state,
-                waitingFor: chat.waitingFor,
-              }
+            ? withChat(conversation, chat)
             : conversation,
         ),
       );
     }
-    const timer = setInterval(
-      () => void refresh(activeSession),
-      refreshMilliseconds,
-    );
-    void refresh(activeSession);
+    void followChat(activeSession, stop.signal, show);
     return () => {
-      stopped = true;
-      clearInterval(timer);
+      stop.abort();
     };
   }, [activeSession]);
 
@@ -123,6 +147,10 @@ export function useChatRead(activeId: string): ChatRead {
       const session = active.session ?? (await startChat());
       update(conversationId, (conversation) => ({ ...conversation, session }));
       await sendToChat({ data: { session, text: query } });
+      update(conversationId, (conversation) => ({
+        ...conversation,
+        state: "working",
+      }));
     } catch (error) {
       append(conversationId, {
         kind: "problem",
