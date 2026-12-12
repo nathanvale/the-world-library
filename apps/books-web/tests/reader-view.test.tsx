@@ -18,7 +18,7 @@ import {
   ReaderCardDialog,
   ReaderNoteView,
 } from "../src/reader-card-view";
-import { viewFailures } from "./support/view-failure";
+import { pageMarkup, viewFailures } from "./support/view-failure";
 
 const rerun = "rerun: bun test apps/books-web/tests/reader-view.test.tsx";
 
@@ -234,5 +234,36 @@ describe("books-web views pass every axe rule that applies to a fragment", () =>
       found.map((line) => line.split(":")[0]),
       rerun,
     ).toEqual(["button-name"]);
+  });
+});
+
+describe("a book card opens the book's own page", () => {
+  test("the title is a link to the page and the cover is a mouse-only copy of it", () => {
+    const [work] = bookWorks([pdfBook()]);
+    const markup =
+      work === undefined
+        ? ""
+        : pageMarkup(
+            <ul>
+              <BookWorkView
+                place="m1"
+                appeal={null}
+                work={work}
+                named={false}
+                onOpen={() => undefined}
+              />
+            </ul>,
+          );
+    const page = "/works/04cefa6a0000000000000000000000aa";
+    expect(
+      {
+        title: markup.includes(`class="title-link" href="${page}"`),
+        cover: /<a[^>]*class="cover-link"[^>]*>/.exec(markup)?.[0] ?? "",
+      },
+      rerun,
+    ).toEqual({
+      title: true,
+      cover: `<a class="cover-link" tabindex="-1" aria-hidden="true" href="${page}">`,
+    });
   });
 });

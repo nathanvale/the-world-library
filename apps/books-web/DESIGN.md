@@ -131,7 +131,7 @@ components:
 
 **Creative North Star: "The Quiet Reading Room"**. Calm, plain and familiar.
 
-Bestie Books borrows the look of the chat app the household already knows and turns it toward reading. At the default text size its measurements match ChatGPT's (taste/chatgpt, re-measured on chatgpt.com on 12 December 2026): one calm 48em line, 16px text on 26px lines, grey fills instead of lines. The page is pure black at night and plain white by day, following the device setting. The objects with weight are the drawn book covers and the white or black pill that downloads a book.
+Bestie Books borrows the look of the chat app the household already knows and turns it toward reading. At the default text size its measurements match ChatGPT's (taste/chatgpt, re-measured on chatgpt.com on 12 December 2026): one calm 48em line, 16px text on 26px lines, grey fills instead of lines. The page is pure black at night and plain white by day, following the device setting. The objects with weight are the drawn book covers and the white or black pill that borrows a book (the button says Borrow, because this is a library).
 
 Everything is sized in `em` from one reader scale, so the text size control (Standard, Larger, Largest) grows the whole page together, not just the paragraphs. The browser's own text scaling is left alone; the page never sets a root font size.
 
@@ -197,7 +197,7 @@ The drawn covers take their paper from eight hues in OKLCH (light 0.91, chroma 0
 
 A three-column grid on wide screens: the chat list (16.5em), the thread, and the open book pane (up to 46em, half the screen). While a book is open on a wide screen the chat list steps aside so the thread and the book share the width. Under 62em the chat list becomes a drawer with a scrim, and the open book covers the screen with its own close button.
 
-The thread column is centred with 1.25em gutters around a 48em line (768px at the default size), so the message box and the replies share one edge. Messages stack 1.4em apart; the asked bubble sits on the right and stops at 70% of the line. The message box is pinned below the thread and pads by the safe-area insets. Book results lay out as a drawn cover (5.6em, 4.8em under 30em) beside its text on a surface card. When the results are narrower than 30em, only the title and author sit beside the cover (which takes at most 27% of the width) and everything below runs the full width of the card. Other editions open across the whole card: each row has its details on the left and its buttons on the right, with Download always last so every Download lines up; when the list is narrower than 28em, every row stacks the same way.
+The thread column is centred with 1.25em gutters around a 48em line (768px at the default size), so the message box and the replies share one edge. Messages stack 1.4em apart; the asked bubble sits on the right and stops at 70% of the line. The message box is pinned below the thread and pads by the safe-area insets. Book results lay out as a drawn cover (5.6em, 4.8em under 30em) beside its text on a surface card. When the results are narrower than 30em, only the title and author sit beside the cover (which takes at most 27% of the width) and everything below runs the full width of the card. A card's buttons sit on the right, with Borrow always last, so the main Borrow and every other edition's Borrow end on one edge. The cover and the title both open the book's page, and the cover flies across to it. Other editions open across the whole card, each row with its details on the left and its buttons on the right; when the list is narrower than 28em, every row stacks the same way.
 
 ## Elevation & Depth
 
@@ -220,8 +220,8 @@ Soft and round, in seven steps. Covers 0.3em with a 0.15em spine edge, rows and 
 ### Buttons
 
 - **Shape:** full pill, at least 44px tall.
-- **Primary:** ink fill with ground text (white on black at night, black on white by day). Download, Save and "Thank you" use it. A book card has one primary: the best edition's Download.
-- **Quiet:** raised fill with ink text. Read here, Share and the Download on each other edition use it.
+- **Primary:** ink fill with ground text (white on black at night, black on white by day). Borrow, Save and "Thank you" use it. A book card has one primary: the best edition's Borrow.
+- **Quiet:** raised fill with ink text. Read here, Share and the Borrow on each other edition use it.
 - **Icon buttons:** transparent, 44px square, 0.6em corners, hover fill.
 - **Pressed:** every button dims to 86% brightness while pressed and settles in 100ms when motion is allowed.
 - **Focus:** a 2px Signal Blue outline, 2px offset, on keyboard focus only.

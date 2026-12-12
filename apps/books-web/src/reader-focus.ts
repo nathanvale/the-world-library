@@ -148,11 +148,16 @@ export function useThreadFollow(
   }
 
   function restoredPlace(thread: HTMLElement): boolean {
-    restored.current = place;
     const saved = window.sessionStorage.getItem(placeKey(place));
-    if (saved === null || saved === "end") return false;
+    if (saved === null || saved === "end") {
+      restored.current = place;
+      return false;
+    }
+    const top = Number(saved);
+    if (thread.scrollHeight - thread.clientHeight < top) return false;
+    restored.current = place;
     following.current = false;
-    thread.scrollTo({ top: Number(saved), behavior: "instant" });
+    thread.scrollTo({ top, behavior: "instant" });
     lastTop.current = thread.scrollTop;
     setAway(!threadFollow(thread));
     return true;
@@ -186,6 +191,14 @@ export function useThreadFollow(
     const content = end.current?.parentElement;
     if (content === null || content === undefined) return;
     const watch = new ResizeObserver(() => {
+      const thread = box.current;
+      if (
+        thread !== null &&
+        restored.current !== place &&
+        restoredPlace(thread)
+      ) {
+        return;
+      }
       if (following.current) toEnd("instant");
       else if (box.current !== null) setAway(!threadFollow(box.current));
     });
@@ -203,6 +216,7 @@ export function useThreadFollow(
       : following.current || threadFollow(thread);
     setAway(!following.current);
     if (following.current) setFresh(false);
+    if (restored.current !== place) return;
     window.sessionStorage.setItem(
       placeKey(place),
       following.current ? "end" : String(Math.round(thread.scrollTop)),

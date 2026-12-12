@@ -127,7 +127,7 @@ function BooksChat() {
   const [draft, setDraft] = useState("");
   const [textSize, chooseSize] = useTextSize();
   const { conversations, active, add, busy, chatsLoaded, working, search } =
-    useChatRead(activeId);
+    useChatRead(activeId, setActiveId);
   const narrow = useNarrow();
   const drawer = useDrawer(narrow);
   const opened = useBookView<BookCard>(narrow, bookTitleId, chatTitleId);

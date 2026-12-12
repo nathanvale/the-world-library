@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { renderToStaticMarkup } from "react-dom/server";
+import { pageMarkup } from "./support/view-failure";
 import type { BookCard } from "../src/book-card";
 import { startFilter } from "../src/book-filter";
 import { bookWorks } from "../src/book-work";
@@ -68,7 +68,7 @@ describe("a book title in the librarian's reply links to its card", () => {
       false,
     );
     if (webbWork === undefined || gallowayWork === undefined) return;
-    const markup = renderToStaticMarkup(
+    const markup = pageMarkup(
       <p>
         <WorkLinkText
           text="Try How Not to Be a Boy, then The Algebra of Happiness."
@@ -84,7 +84,7 @@ describe("a book title in the librarian's reply links to its card", () => {
 
   test("a title inside a longer word is left as plain text", () => {
     const links = new Map([["breath", "book-m2-breath"]]);
-    const markup = renderToStaticMarkup(
+    const markup = pageMarkup(
       <p>
         <WorkLinkText
           text="Breathless and Rebreath are not Breath."
@@ -153,7 +153,7 @@ describe("a long result list shows six books first", () => {
       `Writer ${String(index)}`,
     ),
   );
-  const markup = renderToStaticMarkup(
+  const markup = pageMarkup(
     <BookSearchView
       place="m2"
       search={{ query: "many", total: books.length, books }}

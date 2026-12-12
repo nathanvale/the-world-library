@@ -1,5 +1,6 @@
+import { Link } from "@tanstack/react-router";
 import { DownloadControl } from "./book-card-view";
-import { useEffect, useRef, useState } from "react";
+import { type MouseEvent, useEffect, useRef, useState } from "react";
 import {
   type BookCard,
   type BookSearch,
@@ -76,7 +77,7 @@ function EditionControls(props: {
       key="download"
       md5={book.md5}
       route={bookFileRoute(book, "save")}
-      plain="Download"
+      plain="Borrow"
       named={named}
       emphasis={props.emphasis}
     />
@@ -93,20 +94,15 @@ function EditionControls(props: {
       Read here<span className="sr-only"> {named}</span>
     </button>
   ) : null;
-  return (
-    <div className="book-actions">
-      {props.emphasis === "primary"
-        ? [download, readHere]
-        : [readHere, download]}
-      {props.shared ? (
-        <SendLinkControl
-          md5={book.md5}
-          title={book.title}
-          author={book.author}
-        />
-      ) : null}
-    </div>
-  );
+  const share = props.shared ? (
+    <SendLinkControl
+      key="share"
+      md5={book.md5}
+      title={book.title}
+      author={book.author}
+    />
+  ) : null;
+  return <div className="book-actions">{[share, readHere, download]}</div>;
 }
 
 function EditionMeta({ book }: { readonly book: BookCard }) {
@@ -116,6 +112,18 @@ function EditionMeta({ book }: { readonly book: BookCard }) {
       <span>{metaOf(book)}</span>
     </p>
   );
+}
+
+let liftedCover: HTMLElement | null = null;
+
+function liftCover(event: MouseEvent<HTMLAnchorElement>) {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  liftedCover?.style.removeProperty("view-transition-name");
+  liftedCover =
+    event.currentTarget
+      .closest(".book")
+      ?.querySelector<HTMLElement>(".cover") ?? null;
+  liftedCover?.style.setProperty("view-transition-name", "work-cover");
 }
 
 function transitionName(named: boolean, book: BookCard): string | undefined {
@@ -142,9 +150,37 @@ export function BookWorkView(props: {
       data-book-id={best.id}
       style={{ viewTransitionName: transitionName(props.named, best) }}
     >
-      <CoverView work={work} />
+      {best.md5 === null ? (
+        <CoverView work={work} />
+      ) : (
+        <Link
+          to="/works/$md5"
+          params={{ md5: best.md5 }}
+          className="cover-link"
+          tabIndex={-1}
+          aria-hidden="true"
+          viewTransition
+          onClick={liftCover}
+        >
+          <CoverView work={work} />
+        </Link>
+      )}
       <div className="book-body">
-        <h2 className="book-title">{work.title}</h2>
+        <h2 className="book-title">
+          {best.md5 === null ? (
+            work.title
+          ) : (
+            <Link
+              to="/works/$md5"
+              params={{ md5: best.md5 }}
+              className="title-link"
+              viewTransition
+              onClick={liftCover}
+            >
+              {work.title}
+            </Link>
+          )}
+        </h2>
         <p className="book-author">{work.author}</p>
         <EnrichmentView work={work} appeal={props.appeal} />
         <EditionMeta book={best} />

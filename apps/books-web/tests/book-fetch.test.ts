@@ -276,18 +276,18 @@ describe("the words on the download control", () => {
       { kind: "failed", message: "Gone." },
     ];
     expect(
-      states.map((state) => fetchWords(state, "Download")),
+      states.map((state) => fetchWords(state, "Borrow")),
       rerun,
     ).toEqual([
-      { label: "Download", busy: false, note: "" },
+      { label: "Borrow", busy: false, note: "" },
       { label: "Fetching…", busy: true, note: "" },
       {
         label: "Still fetching…",
         busy: true,
         note: "Large books can take a little longer.",
       },
-      { label: "Downloaded", busy: false, note: "" },
-      { label: "Download", busy: false, note: "" },
+      { label: "Borrowed", busy: false, note: "" },
+      { label: "Borrow", busy: false, note: "" },
       { label: "Try again", busy: false, note: "Gone." },
     ]);
   });

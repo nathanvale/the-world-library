@@ -291,7 +291,7 @@ export function ChatThreadView(props: ThreadProps) {
   const follow = useThreadFollow(
     `${String(count)}:${String(working)}:${conversation.step ?? ""}`,
     `${conversation.id}:${String(readerMessageCount(conversation.messages))}`,
-    conversation.id,
+    conversation.session ?? conversation.id,
   );
   const links = useMemo(
     () => threadWorkLinks(conversation.messages),

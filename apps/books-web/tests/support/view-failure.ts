@@ -1,6 +1,13 @@
 import axe from "axe-core";
 import { Window } from "happy-dom";
-import type { ReactElement } from "react";
+import {
+  RouterContextProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+} from "@tanstack/react-router";
+import { type ReactElement, createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 type Violation = { readonly id: string; readonly help: string };
@@ -12,10 +19,27 @@ const pageOnlyRules = [
   "page-has-heading-one",
 ];
 
+function pageRouter() {
+  const root = createRootRoute();
+  return createRouter({
+    routeTree: root.addChildren([
+      createRoute({ getParentRoute: () => root, path: "/" }),
+      createRoute({ getParentRoute: () => root, path: "/works/$md5" }),
+    ]),
+    history: createMemoryHistory({ initialEntries: ["/"] }),
+  });
+}
+
+export function pageMarkup(view: ReactElement): string {
+  return renderToStaticMarkup(
+    createElement(RouterContextProvider, { router: pageRouter() }, view),
+  );
+}
+
 export async function viewFailures(view: ReactElement): Promise<string[]> {
   const window = new Window({ url: "http://localhost/" });
   try {
-    const body = renderToStaticMarkup(view);
+    const body = pageMarkup(view);
     window.document.write(
       `<!doctype html><html lang="en"><head><title>Books</title></head><body>${body}</body></html>`,
     );

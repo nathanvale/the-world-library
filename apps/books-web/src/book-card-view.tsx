@@ -122,8 +122,8 @@ function BookReader({ book }: { readonly book: BookCard }) {
     return (
       <p className="pane-empty">
         {book.format === "epub"
-          ? "EPUB books open in Apple Books. Tap Download, then choose Books."
-          : "This format cannot be read here. Download it instead."}
+          ? "EPUB books open in Apple Books. Tap Borrow, then choose Books."
+          : "This format cannot be read here. Borrow it instead."}
       </p>
     );
   }
@@ -220,7 +220,7 @@ export function BookView({
             <DownloadControl
               md5={book.md5}
               route={bookFileRoute(book, "save")}
-              plain="Download"
+              plain="Borrow"
               named={book.title}
             />
           </div>

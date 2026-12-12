@@ -78,7 +78,7 @@ export function BookPageView({ book }: { readonly book: BookCard }) {
             <DownloadControl
               md5={book.md5}
               route={bookFileRoute(book, "save")}
-              plain="Download"
+              plain="Borrow"
               named={named}
             />
             <SendLinkControl

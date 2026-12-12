@@ -135,11 +135,25 @@
   font-size: clamp(2.1em, 9vw, 2.7em);
   transform: rotateY(-18deg) rotateX(4deg);
   transform-style: preserve-3d;
-  transition: transform 700ms var(--ease);
 }
 
-.work-stage:hover .work-book {
-  transform: rotateY(-6deg) rotateX(2deg) translateY(-0.08em);
+.work-book > .cover {
+  view-transition-name: work-cover;
+  -webkit-box-reflect: below 0.08em
+    linear-gradient(transparent 62%, rgb(255 255 255 / 0.22));
+}
+
+@media (prefers-color-scheme: light) {
+  .work-book > .cover {
+    -webkit-box-reflect: below 0.08em
+      linear-gradient(transparent 70%, rgb(255 255 255 / 0.3));
+  }
+}
+
+@media (prefers-contrast: more), (forced-colors: active) {
+  .work-book > .cover {
+    -webkit-box-reflect: none;
+  }
 }
 
 .work-book .cover {

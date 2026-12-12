@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   type readChat,
   readChats,
@@ -81,7 +81,40 @@ function withSaved(
   ];
 }
 
-export function useChatRead(activeId: string): ChatRead {
+const lastChatKey = "last-chat";
+
+function useLastChat(
+  active: Conversation,
+  conversations: readonly Conversation[],
+  chatsLoaded: boolean,
+  choose: (conversationId: string) => void,
+) {
+  const wanted = useRef<string | null | undefined>(undefined);
+  useEffect(() => {
+    if (wanted.current === undefined) {
+      wanted.current = window.sessionStorage.getItem(lastChatKey);
+    }
+    if (wanted.current !== null) {
+      if (!chatsLoaded) return;
+      const session = wanted.current;
+      wanted.current = null;
+      const found = conversations.find(
+        (conversation) => conversation.session === session,
+      );
+      if (found !== undefined && found.id !== active.id) {
+        choose(found.id);
+        return;
+      }
+    }
+    if (active.session === null) window.sessionStorage.removeItem(lastChatKey);
+    else window.sessionStorage.setItem(lastChatKey, active.session);
+  }, [active.id, active.session, chatsLoaded, conversations]);
+}
+
+export function useChatRead(
+  activeId: string,
+  choose: (conversationId: string) => void,
+): ChatRead {
   const [busy, setBusy] = useState(false);
   const [chatsLoaded, setChatsLoaded] = useState(false);
   const [conversations, setConversations] = useState<readonly Conversation[]>(
@@ -118,6 +151,8 @@ export function useChatRead(activeId: string): ChatRead {
       stopped = true;
     };
   }, []);
+
+  useLastChat(active, conversations, chatsLoaded, choose);
 
   const activeSession = active.session;
   useEffect(() => {

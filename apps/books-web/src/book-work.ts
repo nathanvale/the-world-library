@@ -199,6 +199,7 @@ export function bookWorks(books: readonly BookCard[]): BookWork[] {
 }
 
 const mostCoverEditions = 4;
+const coverLook = "2";
 
 export function coverRoute(work: BookWork): string | null {
   const [first, ...rest] = work.editions
@@ -207,6 +208,7 @@ export function coverRoute(work: BookWork): string | null {
   if (first === undefined) return null;
   const query = new URLSearchParams({ title: work.title, author: work.author });
   if (rest.length > 0) query.set("also", rest.join(","));
+  query.set("look", coverLook);
   return `/covers/${first}?${query.toString()}`;
 }
 

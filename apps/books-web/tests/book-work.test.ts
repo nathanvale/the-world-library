@@ -322,8 +322,8 @@ describe("every work has a cover", () => {
       ),
       rerun,
     ).toEqual([
-      `/covers/${md5s[0] ?? ""}?title=Breath&author=Tim+Winton&also=${md5s.slice(1, 4).join("%2C")}`,
-      `/covers/${"f".repeat(32)}?title=Breath&author=Tim+Winton`,
+      `/covers/${md5s[0] ?? ""}?title=Breath&author=Tim+Winton&also=${md5s.slice(1, 4).join("%2C")}&look=2`,
+      `/covers/${"f".repeat(32)}?title=Breath&author=Tim+Winton&look=2`,
     ]);
   });
 
