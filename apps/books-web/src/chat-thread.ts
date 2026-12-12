@@ -42,3 +42,43 @@ export function withMessages(
 export function conversationFrom(session: string, title: string): Conversation {
   return { ...newConversation(session), session, title, state: "saved" };
 }
+
+const spokenLimit = 300;
+
+function spokenText(text: string): string {
+  const plain = text.replaceAll("*", "").replace(/\s+/g, " ").trim();
+  return plain.length > spokenLimit
+    ? `${plain.slice(0, spokenLimit).trimEnd()}…`
+    : plain;
+}
+
+function spokenMessage(message: ChatMessage): string {
+  if (message.kind === "said") return spokenText(message.text);
+  if (message.kind === "problem")
+    return spokenText(readerFailure(message.text));
+  if (message.kind === "file") return "The book is ready to save.";
+  if (message.kind === "books") {
+    return message.search.total === 0
+      ? `No books found for ${message.search.query}.`
+      : `Found ${message.search.total.toLocaleString("en-AU")} matches.`;
+  }
+  return "";
+}
+
+export function readerFailure(text: string): string {
+  return text.replace(/^(Error:\s*)+/, "");
+}
+
+export function announcementFor(messages: readonly ChatMessage[]): string {
+  return messages
+    .map(spokenMessage)
+    .filter((words) => words.length > 0)
+    .join(" ");
+}
+
+export function newMessagesFrom(
+  seen: ReadonlySet<string>,
+  messages: readonly ChatMessage[],
+): readonly ChatMessage[] {
+  return messages.filter((message) => !seen.has(message.id));
+}

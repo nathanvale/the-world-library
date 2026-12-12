@@ -1,1 +1,4 @@
 @import "tailwindcss";
+@import "./reader-styles.css";
+@import "./thread-styles.css";
+@import "./chat-styles.css";

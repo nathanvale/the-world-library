@@ -1,0 +1,149 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-12T18:55:00+11:00",
+  "title": "Design System: Books",
+  "extensions": {
+    "colorMeta": {
+      "link-dark": {
+        "role": "primary",
+        "displayName": "Signal Blue (night)",
+        "canonical": "#63a8f8"
+      },
+      "link-light": {
+        "role": "primary",
+        "displayName": "Signal Blue (day)",
+        "canonical": "#0066da"
+      },
+      "surface-dark": {
+        "role": "neutral",
+        "displayName": "Night Surface",
+        "canonical": "#1b1b1b",
+        "tonalRamp": [
+          "#000000",
+          "#0b0b0b",
+          "#1b1b1b",
+          "#323232",
+          "#3e3e3e",
+          "#6b6b6b",
+          "#afafaf",
+          "#ededed"
+        ]
+      },
+      "surface-light": {
+        "role": "neutral",
+        "displayName": "Day Surface",
+        "canonical": "#f4f4f4",
+        "tonalRamp": [
+          "#0d0d0d",
+          "#333333",
+          "#5d5d5d",
+          "#8f8f8f",
+          "#dcdcdc",
+          "#e8e8e8",
+          "#f4f4f4",
+          "#ffffff"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "welcome": {
+        "displayName": "Welcome",
+        "purpose": "The empty-chat question only."
+      },
+      "title": {
+        "displayName": "Book title",
+        "purpose": "Titles on book cards and the book pane."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Replies and summaries, scaled by the reader scale (1, 1.2, 1.45)."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Sidebar labels and card meta in soft ink."
+      }
+    },
+    "shadows": [
+      {
+        "name": "field-hairline",
+        "value": "inset 0 0 0 1px light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.12))",
+        "purpose": "The message box and idea pills only."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-panel",
+        "value": "220ms cubic-bezier(0.2, 0.8, 0.2, 1)",
+        "purpose": "Hover fills, the chat drawer, and the message box gliding into place on the first message. Off under reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "drawer",
+        "value": "62em",
+        "purpose": "Below this the chat list becomes a drawer and an open book covers the screen."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Download and Save: the one heavy action on a card.",
+      "html": "<button class=\"ds-pill ds-pill-primary\">Download</button>",
+      "css": ".ds-pill { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.35em 1.05em; border: 0; border-radius: 9999px; font: 500 1rem/1.3 -apple-system, system-ui, sans-serif; cursor: pointer; transition: background-color 220ms cubic-bezier(0.2,0.8,0.2,1); } .ds-pill-primary { background: light-dark(#0d0d0d, #ffffff); color: light-dark(#ffffff, #000000); } .ds-pill-primary:hover { background: light-dark(#333333, #e3e3e3); } .ds-pill:focus-visible { outline: 2px solid light-dark(#0066da, #63a8f8); outline-offset: 2px; }"
+    },
+    {
+      "name": "Quiet Button",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "Read here: a secondary action beside Download.",
+      "html": "<button class=\"ds-pill ds-pill-quiet\">Read here</button>",
+      "css": ".ds-pill { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.35em 1.05em; border: 0; border-radius: 9999px; font: 500 1rem/1.3 -apple-system, system-ui, sans-serif; cursor: pointer; } .ds-pill-quiet { background: light-dark(#e8e8e8, #323232); color: light-dark(#0d0d0d, #ededed); } .ds-pill-quiet:hover { background: light-dark(#dcdcdc, #3e3e3e); } .ds-pill:focus-visible { outline: 2px solid light-dark(#0066da, #63a8f8); outline-offset: 2px; }"
+    },
+    {
+      "name": "Book Card",
+      "kind": "card",
+      "refersTo": "book-card",
+      "description": "One search result: format chip, meta, title, author, actions.",
+      "html": "<article class=\"ds-book\"><p class=\"ds-meta\"><span class=\"ds-chip\">EPUB</span> 1813 · 1.2 MB</p><h3 class=\"ds-title\">Pride and Prejudice</h3><p class=\"ds-author\">Jane Austen</p></article>",
+      "css": ".ds-book { padding: 1em 1.15em 1.1em; border-radius: 0.8em; background: light-dark(#f4f4f4, #1b1b1b); color: light-dark(#0d0d0d, #ededed); font: 400 1.125rem/1.6 -apple-system, system-ui, sans-serif; } .ds-meta { margin: 0; font-size: 0.85em; color: light-dark(#5d5d5d, #afafaf); } .ds-chip { padding: 0.1em 0.6em; border-radius: 9999px; background: light-dark(#e8e8e8, #323232); color: light-dark(#0d0d0d, #ededed); font-weight: 600; } .ds-title { margin: 0.3em 0 0; font-size: 1.05em; font-weight: 600; line-height: 1.35; } .ds-author { margin: 0; color: light-dark(#5d5d5d, #afafaf); }"
+    },
+    {
+      "name": "Message Box",
+      "kind": "input",
+      "refersTo": "message-box",
+      "description": "The pinned box where the reader asks for a book.",
+      "html": "<form class=\"ds-box\"><textarea class=\"ds-field\" rows=\"1\" placeholder=\"Ask for a book by title, author or topic\"></textarea></form>",
+      "css": ".ds-box { display: flex; padding: 0.4em 0.4em 0.4em 1.1em; border-radius: 1.6em; background: light-dark(#f4f4f4, #1b1b1b); box-shadow: inset 0 0 0 1px light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.12)); } .ds-box:focus-within { box-shadow: inset 0 0 0 1px light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.12)), 0 0 0 2px light-dark(rgb(0 102 218 / 0.35), rgb(99 168 248 / 0.45)); } .ds-field { flex: 1; min-height: 2.75rem; padding: 0.45em 0; border: 0; outline: 0; background: transparent; color: inherit; font: 400 1.125rem/1.5 -apple-system, system-ui, sans-serif; resize: none; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Quiet Reading Room",
+    "keyCharacteristics": [
+      "Body text starts at 18px with a 1.6 line height.",
+      "One centred column, at most 40em wide.",
+      "Depth comes from fill steps (ground, surface, raised), never from shadows.",
+      "Pills for every action; 44px minimum touch targets.",
+      "The system face only."
+    ],
+    "rules": [
+      {
+        "name": "The One Blue Rule",
+        "body": "Blue means \"you can follow this\" or \"this has focus\". It is never decoration.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Scale Rule",
+        "body": "Size type in em from the reader scale (1, 1.2, 1.45). A fixed px font size breaks the text size control.",
+        "section": "typography"
+      },
+      {
+        "name": "The No Shadow Rule",
+        "body": "No drop shadows. If something needs to stand forward, move it one step up the fill ladder.",
+        "section": "elevation"
+      }
+    ]
+  }
+}

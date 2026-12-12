@@ -1,24 +1,24 @@
 import { type FormEvent, useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import { createFileRoute } from "@tanstack/react-router";
 import type { BookCard } from "../book-card";
-import { BookView } from "../book-card-view";
-import { readChats, readChat, sendToChat, startChat } from "../book-server";
-import {
-  type ChatMessage,
-  type Conversation,
-  newConversation,
-  conversationFrom,
-  withMessages,
-} from "../chat-thread";
+import { BookView, bookTitleId } from "../book-card-view";
+import { newId, useChatRead } from "../chat-read";
+import { type Conversation, newConversation } from "../chat-thread";
+import { ChatTitleView, chatTitleId, useTextSize } from "../chat-title-view";
 import { ChatThreadView } from "../chat-thread-view";
+import { ConversationView } from "../conversation-view";
+import {
+  focusById,
+  focusSend,
+  useAnnouncement,
+  useBookView,
+  useDrawer,
+  useEscape,
+  useNarrow,
+} from "../reader-focus";
 
 export const Route = createFileRoute("/")({ component: BooksChat });
-
-let nextId = 0;
-function freshId(prefix: string): string {
-  nextId += 1;
-  return `${prefix}-${String(nextId)}`;
-}
 
 function booksIn(conversation: Conversation): readonly BookCard[] {
   return conversation.messages.flatMap((message) =>
@@ -26,232 +26,129 @@ function booksIn(conversation: Conversation): readonly BookCard[] {
   );
 }
 
+type Opened = ReturnType<typeof useBookView<BookCard>>;
+
+function useReaderEscape(opened: Opened, drawer: ReturnType<typeof useDrawer>) {
+  useEscape(opened.book !== undefined || drawer.modal, () => {
+    if (opened.book === undefined) drawer.close();
+    else opened.close();
+  });
+}
+
+function OpenBookView(props: { readonly opened: Opened }) {
+  const { book, modal, close } = props.opened;
+  if (book === undefined) return null;
+  return <BookView book={book} modal={modal} onClose={close} />;
+}
+
+function landingFor(conversation: Conversation): string {
+  return conversation.session === null ? messageBoxId : chatTitleId;
+}
+
 function BooksChat() {
-  const [conversations, setConversations] = useState<readonly Conversation[]>(
-    () => [newConversation("chat-0")],
-  );
   const [activeId, setActiveId] = useState("chat-0");
   const [draft, setDraft] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [sideOpen, setSideOpen] = useState(false);
-  const [openBook, setOpenBook] = useState<BookCard | undefined>(undefined);
-
-  const active =
-    conversations.find((conversation) => conversation.id === activeId) ??
-    conversations[0] ??
-    newConversation("chat-0");
-  const activeBooks = booksIn(active);
-
-  function update(
-    conversationId: string,
-    change: (conversation: Conversation) => Conversation,
-  ) {
-    setConversations((all) =>
-      all.map((conversation) =>
-        conversation.id === conversationId
-          ? change(conversation)
-          : conversation,
-      ),
-    );
-  }
-
-  function append(conversationId: string, message: ChatMessage) {
-    update(conversationId, (conversation) =>
-      withMessages(conversation, [...conversation.messages, message]),
-    );
-  }
+  const [textSize, chooseSize] = useTextSize();
+  const { conversations, active, add, busy, working, search } =
+    useChatRead(activeId);
+  const narrow = useNarrow();
+  const drawer = useDrawer(narrow);
+  const opened = useBookView<BookCard>(narrow, bookTitleId, chatTitleId);
+  const announcement = useAnnouncement(active, working);
+  const empty = active.messages.length === 0;
 
   useEffect(() => {
-    let stopped = false;
-    void readChats().then((saved) => {
-      if (stopped) return;
-      setConversations((all) => {
-        const known = new Set(all.map((conversation) => conversation.session));
-        return [
-          ...all,
-          ...saved
-            .filter((chat) => !known.has(chat.session))
-            .map((chat) => conversationFrom(chat.session, chat.title)),
-        ];
-      });
+    document.title = `${active.title} · Books`;
+  }, [active.title]);
+
+  useReaderEscape(opened, drawer);
+
+  function goTo(conversationId: string, focusAfter: string) {
+    flushSync(() => {
+      setActiveId(conversationId);
+      opened.hide();
+      drawer.hide();
     });
-    return () => {
-      stopped = true;
-    };
-  }, []);
-
-  const activeSession = active.session;
-  useEffect(() => {
-    if (activeSession === null) return;
-    let stopped = false;
-    async function refresh(session: string) {
-      const chat = await readChat({ data: session });
-      if (stopped) return;
-      setConversations((all) =>
-        all.map((conversation) =>
-          conversation.session === session
-            ? {
-                ...withMessages(
-                  conversation,
-                  chat.messages.length > 0
-                    ? chat.messages
-                    : conversation.messages,
-                ),
-                state: chat.state,
-                waitingFor: chat.waitingFor,
-              }
-            : conversation,
-        ),
-      );
-    }
-    const timer = setInterval(() => void refresh(activeSession), 1500);
-    void refresh(activeSession);
-    return () => {
-      stopped = true;
-      clearInterval(timer);
-    };
-  }, [activeSession]);
+    focusById(focusAfter);
+  }
 
   function startConversation() {
-    const conversation = newConversation(freshId("chat"));
-    setConversations((all) => [conversation, ...all]);
-    setActiveId(conversation.id);
-    setOpenBook(undefined);
-    setSideOpen(false);
+    const conversation = newConversation(newId("chat"));
+    flushSync(() => {
+      add(conversation);
+    });
+    goTo(conversation.id, messageBoxId);
   }
 
-  async function search(text: string) {
-    const query = text.trim();
-    if (query.length === 0 || busy) return;
-    const conversationId = active.id;
-    setBusy(true);
-    append(conversationId, { kind: "asked", id: freshId("msg"), text: query });
-    try {
-      const session = active.session ?? (await startChat());
-      update(conversationId, (conversation) => ({
-        ...conversation,
-        session,
-      }));
-      await sendToChat({ data: { session, text: query } });
-    } catch (error) {
-      append(conversationId, {
-        kind: "problem",
-        id: freshId("msg"),
-        text: String(error),
-      });
-    } finally {
-      setBusy(false);
-    }
+  function chooseConversation(conversation: Conversation) {
+    goTo(conversation.id, landingFor(conversation));
+  }
+
+  function openBookFrom(book: BookCard) {
+    opened.show(book, drawer.hide);
   }
 
   function send(event: FormEvent) {
     event.preventDefault();
     const text = draft;
     setDraft("");
-    void search(text);
+    focusSend(empty, () => void search(text), messageBoxId);
+  }
+
+  function ask(text: string) {
+    focusSend(empty, () => void search(text), chatTitleId);
   }
 
   return (
-    <div className="flex h-dvh flex-col">
-      <header className="flex h-[39px] shrink-0 items-center gap-[18px] px-[18px]">
-        <button
-          type="button"
-          className="md:hidden"
-          aria-expanded={sideOpen}
-          onClick={() => setSideOpen((open) => !open)}
-        >
-          Chats
-        </button>
-        <h1>books / household chat</h1>
-        <div className="hidden flex-1 md:block" />
-        <p className="hidden h-[27px] w-[540px] items-center px-3 lg:flex">
-          Search the library from the message box
-        </p>
-        <div className="flex-1" />
-        <div className="flex size-[25px] items-center justify-center">M</div>
-      </header>
+    <div className="reader" data-text-size={textSize}>
+      <a className="skip" href={`#${messageBoxId}`}>
+        Skip to the message box
+      </a>
+      <div
+        className="scrim"
+        data-open={drawer.open}
+        aria-hidden="true"
+        onClick={drawer.close}
+      />
+      <ConversationView
+        conversations={conversations}
+        activeId={active.id}
+        books={booksIn(active)}
+        open={drawer.open}
+        modal={drawer.modal}
+        inert={opened.modal || drawer.hidden}
+        newChatRef={drawer.newChatRef}
+        onNew={startConversation}
+        onChoose={chooseConversation}
+        onOpenBook={openBookFrom}
+      />
 
-      <div className="flex min-h-0 flex-1">
-        <nav
-          aria-label="Conversations"
-          className={`${sideOpen ? "flex" : "hidden"} w-[210px] shrink-0 flex-col overflow-hidden md:flex`}
-        >
-          <div className="flex h-16 shrink-0 items-center justify-between px-5">
-            <span>Books</span>
-            <button
-              type="button"
-              aria-label="New chat"
-              onClick={startConversation}
-            >
-              +
-            </button>
-          </div>
-          <div className="mt-[18px] flex items-center gap-2.5 px-5">
-            <span>All chats</span>
-            <span className="flex-1" />
-            <span>{conversations.length}</span>
-          </div>
-          <p className="mt-[23px] mb-2 px-5">CHATS</p>
-          {conversations.map((conversation) => (
-            <button
-              key={conversation.id}
-              type="button"
-              aria-current={conversation.id === active.id}
-              className="mx-2.5 flex h-[33px] items-center gap-[9px] px-2.5 text-left"
-              onClick={() => {
-                setActiveId(conversation.id);
-                setOpenBook(undefined);
-                setSideOpen(false);
-              }}
-            >
-              <span>#</span>
-              <span className="flex-1 truncate">{conversation.title}</span>
-            </button>
-          ))}
-          <p className="mt-[23px] mb-2 px-5">BOOKS IN THIS CHAT</p>
-          <div className="flex min-h-0 flex-col overflow-hidden">
-            {activeBooks.map((book) => (
-              <button
-                key={book.id}
-                type="button"
-                className="mx-2.5 flex h-[39px] shrink-0 flex-col justify-center px-2.5 text-left"
-                onClick={() => setOpenBook(book)}
-              >
-                <span className="w-full truncate">{book.title}</span>
-                <span className="w-full truncate">{book.author}</span>
-              </button>
-            ))}
-          </div>
-          <div className="flex-1" />
-          <p className="flex h-12 shrink-0 items-center px-5">
-            {activeBooks.length} books found
-          </p>
-        </nav>
-
+      <main className="main" inert={drawer.modal || opened.modal}>
+        <ChatTitleView
+          title={active.title}
+          sideOpen={drawer.open}
+          chatsRef={drawer.chatsRef}
+          textSize={textSize}
+          onChats={drawer.toggle}
+          onTextSize={chooseSize}
+        />
         <ChatThreadView
           conversation={active}
           busy={busy}
           draft={draft}
           onDraft={setDraft}
           onSend={send}
-          onOpen={setOpenBook}
+          onAsk={ask}
+          onOpen={openBookFrom}
         />
+      </main>
 
-        <aside
-          aria-label="Book"
-          className="hidden min-w-0 flex-1 flex-col md:flex"
-        >
-          <header className="flex h-[65px] shrink-0 items-center gap-2.5 px-[18px]">
-            <h2>Book</h2>
-            <span className="truncate">{openBook?.title ?? ""}</span>
-            <span className="flex-1" />
-            <span>Live catalog</span>
-          </header>
-          <div className="min-h-0 flex-1">
-            <BookView book={openBook} />
-          </div>
-        </aside>
-      </div>
+      <OpenBookView opened={opened} />
+      <p className="sr-only" role="status">
+        {announcement}
+      </p>
     </div>
   );
 }
+
+const messageBoxId = "message-box";

@@ -1,0 +1,268 @@
+.thread {
+  overflow-y: auto;
+  scroll-padding-block-end: 2em;
+}
+
+.column {
+  inline-size: min(100%, 40em);
+  margin-inline: auto;
+  padding-inline: 1.25em;
+}
+
+.messages {
+  display: flex;
+  flex-direction: column;
+  gap: 1.4em;
+  padding-block: 1.5em 2em;
+}
+
+.asked {
+  align-self: flex-end;
+  max-inline-size: 80%;
+  margin: 0;
+  padding: 0.55em 1em;
+  border-radius: 1.3em;
+  background: var(--raised);
+  white-space: pre-wrap;
+}
+
+.said {
+  margin: 0;
+  white-space: pre-wrap;
+  text-wrap: pretty;
+}
+
+.notice {
+  display: flex;
+  gap: 0.6em;
+  align-items: flex-start;
+  margin: 0;
+  padding: 0.8em 1em;
+  border-radius: 0.8em;
+  background: var(--surface);
+}
+
+.notice .icon {
+  color: var(--warn);
+  margin-block-start: 0.18em;
+}
+
+.working {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.working span {
+  animation: breathe 1.4s var(--ease) infinite;
+}
+
+.working span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.working span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+.results {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75em;
+}
+
+.results-summary {
+  margin: 0;
+}
+
+.books {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.book {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2em;
+  padding: 1em 1.15em 1.1em;
+  border-radius: 0.8em;
+  background: var(--surface);
+}
+
+.book-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25em 0.6em;
+  margin: 0;
+  font-size: 0.85em;
+  color: var(--ink-soft);
+}
+
+.format {
+  padding: 0.1em 0.6em;
+  border-radius: 9999px;
+  background: var(--raised);
+  color: var(--ink);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.book-title {
+  margin: 0.3em 0 0;
+  font-size: 1.05em;
+  font-weight: 600;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.book-author {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.book-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6em;
+  margin-block-start: 0.8em;
+}
+
+.book-missing {
+  margin: 0.6em 0 0;
+  color: var(--ink-soft);
+}
+
+.dock {
+  padding-block-end: max(0.9em, env(safe-area-inset-bottom, 0px));
+}
+
+.box {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5em;
+  padding: 0.4em 0.4em 0.4em 1.1em;
+  border-radius: 1.6em;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  transition: box-shadow 220ms var(--ease);
+}
+
+.box:focus-within {
+  box-shadow:
+    inset 0 0 0 1px var(--hairline),
+    0 0 0 2px light-dark(rgb(0 102 218 / 0.35), rgb(99 168 248 / 0.45));
+}
+
+.box textarea {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: var(--target);
+  max-block-size: 9em;
+  padding: 0.45em 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  line-height: 1.5;
+  resize: none;
+  field-sizing: content;
+}
+
+.box textarea::placeholder {
+  color: var(--ink-soft);
+}
+
+.send {
+  display: grid;
+  place-items: center;
+  inline-size: var(--target);
+  block-size: var(--target);
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--primary-ground);
+  color: var(--primary-ink);
+  cursor: pointer;
+  transition: opacity 220ms var(--ease);
+}
+
+.send:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.dock-note {
+  margin: 0.5em 0 0;
+  text-align: center;
+  font-size: 0.8em;
+  color: var(--ink-soft);
+}
+
+.welcome {
+  display: grid;
+  align-content: center;
+  min-block-size: 100%;
+  padding-block: 2em;
+}
+
+.welcome h2 {
+  margin: 0 0 0.9em;
+  text-align: center;
+  font-size: 1.6em;
+  font-weight: 400;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.ideas {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5em;
+  margin: 1.2em 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.idea {
+  min-block-size: var(--target);
+  padding: 0.4em 1em;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  color: var(--ink-soft);
+  font: 400 0.9em / 1.3 var(--sans);
+  cursor: pointer;
+  transition:
+    background-color 220ms var(--ease),
+    color 220ms var(--ease);
+}
+
+.idea[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.idea:hover {
+  background: var(--hover);
+  color: var(--ink);
+}

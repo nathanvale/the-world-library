@@ -1,21 +1,39 @@
 import {
   type BookCard,
   bookFileRoute,
-  isDownloadBook,
   readableSize,
   isReadableBook,
 } from "./book-card";
 
+export const bookTitleId = "book-title";
+
 function DownloadControl({ book }: { readonly book: BookCard }) {
-  if (book.md5 === null) return <span>No downloadable file</span>;
-  return <a href={bookFileRoute(book, "save")}>Download</a>;
+  if (book.md5 === null) {
+    return <p className="book-missing">No downloadable copy of this one.</p>;
+  }
+  return (
+    <a className="pill pill-primary" href={bookFileRoute(book, "save")}>
+      Download<span className="sr-only"> {book.title}</span>
+    </a>
+  );
 }
 
-function formatTile(book: BookCard) {
+function CloseIcon() {
   return (
-    <div className="flex size-[34px] shrink-0 items-center justify-center">
-      {(book.format ?? "?").slice(0, 4)}
-    </div>
+    <svg className="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M6.5 6.5l11 11M17.5 6.5l-11 11"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+function metaOf(book: BookCard): string {
+  return [book.year ?? "Year unknown", readableSize(book.sizeBytes)].join(
+    " · ",
   );
 }
 
@@ -27,37 +45,24 @@ export function BookCardView({
   readonly onOpen: (book: BookCard) => void;
 }) {
   return (
-    <li className="mb-3 flex items-start gap-[11px]" data-book-id={book.id}>
-      {formatTile(book)}
-      <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
-        <div className="flex items-center gap-[7px]">
-          <span className="truncate">{book.title}</span>
-          <span className="shrink-0">{book.year ?? "year unknown"}</span>
-        </div>
-        <p className="truncate">{book.author}</p>
-        <p className="flex flex-wrap gap-2">
-          <span>{book.format ?? "format unknown"}</span>
-          <span>{readableSize(book.sizeBytes)}</span>
-        </p>
+    <li className="book" data-book-id={book.id}>
+      <p className="book-meta">
+        <span className="format">{book.format ?? "File"}</span>
+        <span>{metaOf(book)}</span>
+      </p>
+      <h2 className="book-title">{book.title}</h2>
+      <p className="book-author">{book.author}</p>
+      <div className="book-actions">
         <DownloadControl book={book} />
-        {isDownloadBook(book) ? (
-          <a
-            href={bookFileRoute(book, "save")}
-            className="hidden items-center gap-[7px] px-2.5 py-[5px] md:flex"
-          >
-            <span className="flex-1">View book</span>
-            <span>&gt;</span>
-          </a>
-        ) : (
+        {isReadableBook(book) ? (
           <button
             type="button"
-            className="hidden items-center gap-[7px] px-2.5 py-[5px] text-left md:flex"
+            className="pill pill-quiet"
             onClick={() => onOpen(book)}
           >
-            <span className="flex-1">View book</span>
-            <span>&gt;</span>
+            Read here<span className="sr-only"> {book.title}</span>
           </button>
-        )}
+        ) : null}
       </div>
     </li>
   );
@@ -69,37 +74,56 @@ function BookReader({ book }: { readonly book: BookCard }) {
       <iframe
         title={`Reading ${book.title}`}
         src={bookFileRoute(book, "read")}
-        className="min-h-0 w-full flex-1"
       />
     );
   }
   return (
-    <p className="px-2">
+    <p className="pane-empty">
       {book.format === "epub"
-        ? "EPUB books open in Apple Books. Tap Download, then Open in Books."
+        ? "EPUB books open in Apple Books. Tap Download, then choose Books."
         : "This format cannot be read here. Download it instead."}
     </p>
   );
 }
 
-export function BookView({ book }: { readonly book: BookCard | undefined }) {
-  if (book === undefined) {
-    return (
-      <div className="p-4">
-        <p>Choose “View book” on a result to read it here.</p>
-      </div>
-    );
-  }
+export function BookView({
+  book,
+  modal,
+  onClose,
+}: {
+  readonly book: BookCard;
+  readonly modal: boolean;
+  readonly onClose: () => void;
+}) {
   return (
-    <article className="flex h-full flex-col gap-[5px] p-[5px]">
-      <header className="flex h-8 shrink-0 items-center gap-2 px-2.5">
-        <span className="flex-1 truncate">{book.title}</span>
-        <span>{book.author}</span>
-        <span>{book.year ?? "year unknown"}</span>
-        <span>{readableSize(book.sizeBytes)}</span>
+    <section
+      className="pane"
+      role={modal ? "dialog" : "region"}
+      aria-modal={modal ? true : undefined}
+      aria-labelledby={bookTitleId}
+    >
+      <header className="pane-top">
+        <div className="pane-heading">
+          <h2 className="pane-title" id={bookTitleId} tabIndex={-1}>
+            {book.title}
+          </h2>
+          <p className="pane-meta">
+            {book.author} · {metaOf(book)}
+          </p>
+        </div>
         <DownloadControl book={book} />
+        <button
+          type="button"
+          className="icon-button"
+          aria-label="Close book"
+          onClick={onClose}
+        >
+          <CloseIcon />
+        </button>
       </header>
-      <BookReader book={book} />
-    </article>
+      <div className="pane-body">
+        <BookReader book={book} />
+      </div>
+    </section>
   );
 }
