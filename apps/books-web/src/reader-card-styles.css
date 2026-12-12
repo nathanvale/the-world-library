@@ -88,26 +88,105 @@
   margin: auto;
   inline-size: min(36rem, calc(100vw - 2rem));
   max-block-size: calc(100dvh - 2rem);
-  padding: 1.5em;
-  border: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--hairline);
   border-radius: 1.25em;
-  background: var(--ground);
+  background: var(--surface);
   color: var(--ink);
+  box-shadow: 0 1.5em 4em rgb(0 0 0 / 0.45);
 }
 
 .reader-card::backdrop {
-  background: rgb(0 0 0 / 0.45);
+  background: rgb(0 0 0 / 0.6);
+  backdrop-filter: blur(3px);
 }
 
-.reader-card h2 {
-  margin-block: 0 0.3em;
+.reader-card-head {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: start;
+  gap: 0.25em 1em;
+  padding: 1.25em 1.5em 1em;
+  border-block-end: 1px solid var(--hairline);
+  background: var(--surface);
+}
+
+.reader-card-head h2 {
+  margin: 0;
   font-size: 1.2em;
+  line-height: 1.25;
+}
+
+.reader-card-head .reader-soft {
+  grid-column: 1;
+}
+
+.reader-card-close {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  display: grid;
+  place-items: center;
+  inline-size: var(--target);
+  block-size: var(--target);
+  margin: -0.5em -0.6em 0 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-soft);
+  font: 1.5em / 1 var(--sans);
+  cursor: pointer;
+}
+
+.reader-card-close:hover {
+  background: var(--raised);
+  color: var(--ink);
+}
+
+.reader-card-body {
+  padding: 1.25em 1.5em 1.5em;
 }
 
 .reader-card form {
   display: grid;
-  gap: 1em;
-  margin-block: 1em;
+  gap: 1.25em;
+  margin-block-end: 1.75em;
+}
+
+.reader-card .reader-formats {
+  flex-direction: column;
+  gap: 0;
+}
+
+.reader-card .reader-format input {
+  accent-color: var(--ink);
+  inline-size: 1.1em;
+  block-size: 1.1em;
+  margin: 0;
+}
+
+.reader-card-foot {
+  position: sticky;
+  inset-block-end: 0;
+  margin-inline: -1.5em;
+  padding: 0.85em 1.5em;
+  border-block-start: 1px solid var(--hairline);
+  background: var(--surface);
+}
+
+.reader-card h3 {
+  margin-block: 0 0.5em;
+  font-size: 1em;
+}
+
+.reader-card .reader-notes {
+  margin-block: 0 1em;
+  background: var(--ground);
+  border: 1px solid var(--hairline);
 }
 
 .reader-notes {

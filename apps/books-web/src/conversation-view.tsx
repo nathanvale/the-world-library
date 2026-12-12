@@ -72,7 +72,7 @@ function ShelfList(props: { readonly shelf: readonly ShelfBook[] }) {
   return (
     <>
       <h2 className="side-label" id="shelf-label">
-        Saved books
+        Borrowed books
       </h2>
       <ul className="side-list" aria-labelledby="shelf-label">
         {props.shelf.map((book) => (

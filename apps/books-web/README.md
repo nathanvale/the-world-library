@@ -27,7 +27,7 @@ For a try-out without `launchd`, `bun run dev` starts the Vite dev server on por
 
 ## Household file
 
-Readers sign in through Cloudflare Access. books-web checks the signed token Access sends (`Cf-Access-Jwt-Assertion`) and greets the reader whose email it names. Each reader has their own chats, saved books and reader card. A request with no valid token is sent to the public address to sign in, so the home network address never shows anyone's chats.
+Readers sign in through Cloudflare Access. books-web checks the signed token Access sends (`Cf-Access-Jwt-Assertion`) and greets the reader whose email it names. Each reader has their own chats, borrowed books and reader card. A request with no valid token is sent to the public address to sign in, so the home network address never shows anyone's chats.
 
 The household file lives at `~/.config/nathanvale.com/books-web/household.json` (or `BOOKS_WEB_HOUSEHOLD`). It stays out of the repository because it holds the readers' emails:
 
@@ -40,7 +40,7 @@ The household file lives at `~/.config/nathanvale.com/books-web/household.json` 
 }
 ```
 
-Each reader's files live in `~/.local/state/nathanvale.com/books-web/readers/<id>/`: `card.json` (the reader card, book facts only), `shelf.json` (saved books), `visits.json`, and an optional `note.md` with `note.png`, shown once on the reader's first visit. For `bun run dev`, set `BOOKS_WEB_DEV_READER=<id>` to be that reader without Access; the server refuses to start with it set.
+Each reader's files live in `~/.local/state/nathanvale.com/books-web/readers/<id>/`: `card.json` (the reader card, book facts only), `shelf.json` (borrowed books), `visits.json`, and an optional `note.md` with `note.png`, shown once on the reader's first visit. For `bun run dev`, set `BOOKS_WEB_DEV_READER=<id>` to be that reader without Access; the server refuses to start with it set.
 
 ## Link previews
 

@@ -95,7 +95,7 @@ describe("the reader card keeps book facts only", () => {
 });
 
 describe("the librarian notes", () => {
-  test("say each filled field once and the recently saved titles", () => {
+  test("say each filled field once and the recently borrowed titles", () => {
     const card = readerCardFrom({
       lovedBooks: ["Cloudstreet"],
       lovedAuthors: ["Nigella Lawson"],
@@ -113,7 +113,7 @@ describe("the librarian notes", () => {
       "- Wants books that feel: warm; dry and wry",
       "- Would rather avoid: horror",
       "- Prefers EPUB, which opens in Apple Books",
-      "- Recently saved: The hobbit",
+      "- Recently borrowed: The hobbit",
     ]);
   });
 
@@ -141,7 +141,7 @@ describe("ideas on the welcome screen", () => {
   });
 });
 
-describe("saved books", () => {
+describe("borrowed books", () => {
   test("a book saved again moves to the top once; bad entries are dropped", () => {
     const first = shelfWith([], { md5, name: "books-web-breath.pdf" }, 1);
     const other = shelfWith(

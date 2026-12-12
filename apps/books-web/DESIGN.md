@@ -258,7 +258,7 @@ Soft and round, in seven steps. Covers 0.3em with a 0.15em spine edge, rows and 
 
 ### Navigation
 
-- The chat list sits on the sidebar ground. Rows are text on transparent, 0.6em corners, a hover fill, and a stronger fill for the current chat. "What Bestie Books knows about me" and "Saved books" live here too.
+- The chat list sits on the sidebar ground. Rows are text on transparent, 0.6em corners, a hover fill, and a stronger fill for the current chat. "What Bestie Books knows about me" and "Borrowed books" live here too. The first opens the reader card in a modal panel on the surface fill with a hairline edge and a soft shadow over a dimmed, blurred page: a header that stays at the top with the title and a close button, the choices stacked one per row, and Save with Close pinned to the bottom while the form scrolls.
 
 ### Text size control
 
