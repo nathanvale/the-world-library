@@ -226,7 +226,7 @@ function CardFields(props: {
         <legend>EPUB or PDF?</legend>
         <FormatChoice name="card-format" format={format} onChange={setFormat} />
       </fieldset>
-      <div className="reader-buttons">
+      <div className="reader-buttons reader-card-foot">
         <button type="submit" className="reader-primary">
           Save
         </button>
@@ -247,23 +247,35 @@ export function ReaderCardDialog(props: CardDialogProps) {
       aria-labelledby="reader-card-title"
       onClose={props.onClose}
     >
-      <h2 id="reader-card-title">What Bestie Books knows about me</h2>
-      <p className="reader-soft">
-        Only your reading. You can change or clear it any time.
-      </p>
-      {props.open ? (
-        <CardFields
-          key={JSON.stringify(props.card)}
-          card={props.card}
-          onSave={props.onSave}
-          onClose={props.onClose}
-        />
-      ) : null}
-      <h3>What the librarian reads</h3>
-      <pre className="reader-notes">{props.notes}</pre>
-      <button type="button" className="idea" onClick={props.onClear}>
-        Forget all of this, and my saved books
-      </button>
+      <header className="reader-card-head">
+        <h2 id="reader-card-title">What Bestie Books knows about me</h2>
+        <p className="reader-soft">
+          Only your reading. You can change or clear it any time.
+        </p>
+        <button
+          type="button"
+          className="reader-card-close"
+          aria-label="Close"
+          onClick={props.onClose}
+        >
+          ×
+        </button>
+      </header>
+      <div className="reader-card-body">
+        {props.open ? (
+          <CardFields
+            key={JSON.stringify(props.card)}
+            card={props.card}
+            onSave={props.onSave}
+            onClose={props.onClose}
+          />
+        ) : null}
+        <h3>What the librarian reads</h3>
+        <pre className="reader-notes">{props.notes}</pre>
+        <button type="button" className="idea" onClick={props.onClear}>
+          Forget all of this, and my saved books
+        </button>
+      </div>
     </dialog>
   );
 }
