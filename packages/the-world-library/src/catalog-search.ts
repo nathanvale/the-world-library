@@ -178,7 +178,8 @@ export function createCatalogSearch(host: CatalogIndexHost) {
         {
           name: "--extension",
           aliases: [],
-          summary: "Optional file extension filter (for example pdf, epub).",
+          summary:
+            "Optional file extension filter (for example pdf), or several joined by commas (epub,pdf) to match any of them.",
           required: false,
           repeatable: false,
           value: {

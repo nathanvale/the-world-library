@@ -4,6 +4,7 @@ import {
   parseSearchResult,
   readLimitBytes,
 } from "./catalog-record.ts";
+import { queryTerms } from "./catalog-query.ts";
 import { type Milliseconds, parseMilliseconds } from "./fast-download.ts";
 
 const searchQueryTag: unique symbol = Symbol("SearchQuery");
@@ -245,45 +246,6 @@ function resolveIndexTarget(
   };
 }
 
-function normalizeLanguageFilter(raw: string): string {
-  const trimmed = raw.trim();
-  const dash = trimmed.indexOf("-");
-  if (dash < 0) return trimmed.toLowerCase();
-  return `${trimmed.slice(0, dash).toLowerCase()}${trimmed.slice(dash)}`;
-}
-
-function buildFilters(request: CatalogIndexSearchRequest): object[] {
-  const filters: object[] = [];
-  const language =
-    request.language === undefined
-      ? ""
-      : normalizeLanguageFilter(request.language);
-  if (language) {
-    filters.push({
-      term: { "search_only_fields.search_most_likely_language_code": language },
-    });
-  }
-  const extension = request.extension?.trim().toLowerCase();
-  if (extension) {
-    filters.push({
-      term: { "search_only_fields.search_extension": extension },
-    });
-  }
-  const contentType = request.contentType?.trim().toLowerCase();
-  if (contentType) {
-    filters.push({
-      term: { "search_only_fields.search_content_type": contentType },
-    });
-  }
-  if (request.yearFrom !== undefined || request.yearTo !== undefined) {
-    const range: Record<string, string> = {};
-    if (request.yearFrom !== undefined) range.gte = String(request.yearFrom);
-    if (request.yearTo !== undefined) range.lte = String(request.yearTo);
-    filters.push({ range: { "search_only_fields.search_year": range } });
-  }
-  return filters;
-}
-
 function buildSearchPayload(
   query: SearchQuery,
   limit: SearchLimit,
@@ -313,7 +275,7 @@ function buildSearchPayload(
             },
           },
         ],
-        filter: buildFilters(request),
+        filter: queryTerms(request),
       },
     },
   };

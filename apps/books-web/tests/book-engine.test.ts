@@ -104,7 +104,7 @@ describe("book card", () => {
     const search = parseBookSearch({
       query: "x",
       total: 2,
-      results: [{ title: "no id" }, { id: "md5:1" }],
+      results: [{ title: "no id" }, { id: "md5:1", extension: "pdf" }],
     });
 
     expect(search.books).toEqual([
@@ -114,10 +114,30 @@ describe("book card", () => {
         title: "Untitled",
         author: "Unknown author",
         year: null,
-        format: null,
+        format: "pdf",
         sizeBytes: null,
       },
     ]);
+  });
+
+  test("only English EPUB and PDF books are shown", () => {
+    const search = parseBookSearch({
+      query: "breath",
+      total: 7,
+      results: [
+        { id: "epub-en", extension: "epub", languages: ["en"] },
+        { id: "pdf-en-fr", extension: "PDF", languages: ["fr", "en"] },
+        { id: "pdf-unlisted", extension: "pdf", languages: [] },
+        { id: "mobi-en", extension: "mobi", languages: ["en"] },
+        { id: "epub-fr", extension: "epub", languages: ["fr"] },
+        { id: "no-format", languages: ["en"] },
+        { id: "epub-en-gb", extension: "epub", languages: ["en-GB"] },
+      ],
+    });
+    expect(
+      search.books.map((book) => book.id),
+      "rerun: bun test apps/books-web/tests/book-engine.test.ts",
+    ).toEqual(["epub-en", "pdf-en-fr", "pdf-unlisted", "epub-en-gb"]);
   });
 
   test("sizes read in binary units", () => {

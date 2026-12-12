@@ -49,6 +49,20 @@ function parseBookCard(entry: unknown): BookCard | null {
   };
 }
 
+const readableFormats = new Set(["epub", "pdf"]);
+
+function readable(entry: unknown, card: BookCard): boolean {
+  if (!readableFormats.has(card.format?.toLowerCase() ?? "")) return false;
+  const languages =
+    isRecord(entry) && Array.isArray(entry.languages)
+      ? entry.languages.filter((code) => typeof code === "string")
+      : [];
+  return (
+    languages.length === 0 ||
+    languages.some((code) => code.toLowerCase().split("-")[0] === "en")
+  );
+}
+
 export function parseBookSearch(content: unknown): BookSearch {
   if (!isRecord(content) || !Array.isArray(content.results)) {
     throw new Error("search_catalog returned no results list");
@@ -58,7 +72,7 @@ export function parseBookSearch(content: unknown): BookSearch {
     total: wholeNumber(content.total) ?? 0,
     books: content.results.flatMap((entry) => {
       const card = parseBookCard(entry);
-      return card === null ? [] : [card];
+      return card !== null && readable(entry, card) ? [card] : [];
     }),
   };
 }
