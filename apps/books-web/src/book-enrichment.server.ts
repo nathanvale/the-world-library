@@ -1,3 +1,4 @@
+import { setTimeout as delay } from "node:timers/promises";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { catalogRecord, isRecord } from "./book-card";
@@ -312,7 +313,7 @@ export function enrichmentFromEnvironment(
         headers: { "User-Agent": "books-web enrichment" },
       }),
     now: () => Date.now(),
-    wait: (milliseconds) => Bun.sleep(milliseconds),
+    wait: (milliseconds) => delay(milliseconds),
     write: (path, text) => Bun.write(path, text),
   });
 }

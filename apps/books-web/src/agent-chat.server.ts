@@ -1,3 +1,4 @@
+import { setTimeout as delay } from "node:timers/promises";
 import { mkdir, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -217,7 +218,18 @@ export async function* streamAgentChat(
       last = seen;
       yield chat;
     }
-    await Bun.sleep(streamMilliseconds);
+    try {
+      await delay(streamMilliseconds, undefined, { signal });
+    } catch (error) {
+      if (
+        error instanceof Error &&
+        "code" in error &&
+        error.code === "ABORT_ERR"
+      ) {
+        return;
+      }
+      throw error;
+    }
   }
 }
 
@@ -268,7 +280,7 @@ export async function sendToAgentChat(
       const sent = await hc(["send", name, readerMessage(text)]);
       if (sent.code === 0) return;
     }
-    await Bun.sleep(1000);
+    await delay(1000);
   }
   throw new Error("The librarian did not get ready in time");
 }

@@ -2,7 +2,11 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdir, rm, utimes } from "node:fs/promises";
 import { join } from "node:path";
 import { testFolder } from "./support/test-folder";
-import { readAgentChat, readAgentChats } from "../src/agent-chat.server";
+import {
+  readAgentChat,
+  readAgentChats,
+  streamAgentChat,
+} from "../src/agent-chat.server";
 
 const older = "11111111-1111-4111-8111-111111111111";
 const newer = "22222222-2222-4222-8222-222222222222";
@@ -75,6 +79,24 @@ describe("saved chats", () => {
       [newer, "Rhythms of the Brain"],
       [older, "books on hypnosis"],
     ]);
+  });
+
+  test("a chat stream ends as soon as its reader leaves, without waiting out its pause", async () => {
+    const leaving = new AbortController();
+    const chats = streamAgentChat(nathan, newer, leaving.signal);
+    const first = await chats.next();
+    expect(first.done, "bun test tests/agent-chat.test.ts").toBe(false);
+    const ended = chats.next();
+    const started = performance.now();
+    leaving.abort();
+    expect(await ended, "bun test tests/agent-chat.test.ts").toEqual({
+      done: true,
+      value: undefined,
+    });
+    expect(
+      performance.now() - started,
+      "the stream waited out its pause after the reader left",
+    ).toBeLessThan(250);
   });
 
   test("each reader lists only their own chats", async () => {
