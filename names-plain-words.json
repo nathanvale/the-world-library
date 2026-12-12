@@ -7,7 +7,8 @@
     },
     {
       "word": "announcement",
-      "reason": "What the screen-reader live region says when a reply arrives (useAnnouncement, announcementFor)"
+      "reason": "What the screen-reader live region says when a reply arrives (useAnnouncement, announcementFor)",
+      "approved": "Nathan, 12 December 2026 (books-web style pull requests #41 and #42)"
     },
     {
       "word": "apps",
@@ -90,7 +91,8 @@
     },
     {
       "word": "design",
-      "reason": "DESIGN.md and .impeccable/design.json are file names the impeccable design skill reads; it cannot be renamed"
+      "reason": "DESIGN.md and .impeccable/design.json are file names the impeccable design skill reads; it cannot be renamed",
+      "approved": "Nathan, 12 December 2026 (books-web style pull requests #41 and #42)"
     },
     {
       "word": "discard",
@@ -108,7 +110,8 @@
     },
     {
       "word": "drawer",
-      "reason": "The chat list becomes a slide-in drawer on narrow screens (chatDrawerId); the standard name for that pattern"
+      "reason": "The chat list becomes a slide-in drawer on narrow screens (chatDrawerId); the standard name for that pattern",
+      "approved": "Nathan, 12 December 2026 (books-web style pull requests #41 and #42)"
     },
     {
       "word": "engine",
@@ -121,7 +124,8 @@
     },
     {
       "word": "escape",
-      "reason": "The Escape key that closes the drawer and the book pane (useEscape)"
+      "reason": "The Escape key that closes the drawer and the book pane (useEscape)",
+      "approved": "Nathan, 12 December 2026 (books-web style pull requests #41 and #42)"
     },
     {
       "word": "failure",
@@ -134,7 +138,8 @@
     },
     {
       "word": "focus",
-      "reason": "Keyboard and screen-reader focus, moved on purpose after New chat, opening a chat or closing a book (reader-focus.ts, focusById)"
+      "reason": "Keyboard and screen-reader focus, moved on purpose after New chat, opening a chat or closing a book (reader-focus.ts, focusById)",
+      "approved": "Nathan, 12 December 2026 (books-web style pull requests #41 and #42)"
     },
     {
       "word": "from",
@@ -158,7 +163,8 @@
     },
     {
       "word": "impeccable",
-      "reason": "The impeccable design skill keeps its surface briefs and design sidecar in a .impeccable folder; the name is fixed by the tool"
+      "reason": "The impeccable design skill keeps its surface briefs and design sidecar in a .impeccable folder; the name is fixed by the tool",
+      "approved": "Nathan, 12 December 2026 (books-web style pull requests #41 and #42)"
     },
     {
       "word": "inspect",
@@ -193,7 +199,8 @@
     },
     {
       "word": "narrow",
-      "reason": "The narrow layout under 62em where the chat list and book pane become modal (useNarrow)"
+      "reason": "The narrow layout under 62em where the chat list and book pane become modal (useNarrow)",
+      "approved": "Nathan, 12 December 2026 (books-web style pull requests #41 and #42)"
     },
     {
       "word": "new",
@@ -326,7 +333,8 @@
     },
     {
       "word": "tsx",
-      "reason": "The impeccable skill names a surface brief after its source file, so src/routes/index.tsx becomes src-routes-index-tsx.md"
+      "reason": "The impeccable skill names a surface brief after its source file, so src/routes/index.tsx becomes src-routes-index-tsx.md",
+      "approved": "Nathan, 12 December 2026 (books-web style pull requests #41 and #42)"
     },
     {
       "word": "use",
