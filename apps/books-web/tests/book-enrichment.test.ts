@@ -100,6 +100,61 @@ describe("what a work's enrichment holds", () => {
     expect(enrichment.rating, rerun).toBeNull();
   });
 
+  const ratedWith = async (summary: { average: number; count: number }) => {
+    const { settings } = await worldOf({
+      records: { [first]: reeves },
+      answers: { "/works/OL28107349W/ratings.json": { summary } },
+    });
+    const enrichment = await workEnrichment(
+      { editions: [first], title: "Of Boys and Men", author: "Richard Reeves" },
+      settings,
+    );
+    return enrichment.rating;
+  };
+
+  test("a rating from exactly ten readers is shown", async () => {
+    expect(await ratedWith({ average: 3.96, count: 10 }), rerun).toEqual({
+      average: 4,
+      count: 10,
+    });
+  });
+
+  test("a top rating of five is shown", async () => {
+    expect(await ratedWith({ average: 5, count: 1108 }), rerun).toEqual({
+      average: 5,
+      count: 1108,
+    });
+  });
+
+  test("a rating above five is left out", async () => {
+    expect(await ratedWith({ average: 5.5, count: 1108 }), rerun).toBeNull();
+  });
+
+  test("a rating of zero is left out", async () => {
+    expect(await ratedWith({ average: 0, count: 1108 }), rerun).toBeNull();
+  });
+
+  test("an Open Library description given as plain text is used too", async () => {
+    const { settings } = await worldOf({
+      records: {
+        [first]: { record: { identifiers: { open_library: ["OL501810W"] } } },
+      },
+      answers: {
+        "/works/OL501810W.json": {
+          description:
+            "Two boys on a wild coast learn to surf, and to scare themselves, under an older man's eye.",
+        },
+      },
+    });
+    const enrichment = await workEnrichment(
+      { editions: [first], title: "Breath", author: "Tim Winton" },
+      settings,
+    );
+    expect(enrichment.description, rerun).toBe(
+      "Two boys on a wild coast learn to surf, and to scare themselves, under an older man's eye.",
+    );
+  });
+
   test("with no description in the catalogue, the Open Library work's description is used", async () => {
     const { settings } = await worldOf({
       records: {
@@ -146,8 +201,36 @@ describe("which catalogue descriptions are worth showing", () => {
     return enrichment.description;
   };
 
+  const longTitle =
+    "How not to be a boy: rules for being a man: don't cry, love sports, play rough, drink beer, don't talk about feelings";
+
   test("a sentence about the book is shown", async () => {
     expect(await shown(story), rerun).toBe(story);
+  });
+
+  test("a sentence about the book is shown beside its own long title", async () => {
+    expect(await shown(story, longTitle), rerun).toBe(story);
+  });
+
+  test("a sentence of exactly twelve words is shown", async () => {
+    const twelve =
+      "She walks the coast road home each night and counts the waves.";
+    expect(await shown(twelve), rerun).toBe(twelve);
+  });
+
+  test("a sentence of eleven words is not", async () => {
+    expect(
+      await shown(
+        "She walks the coast road home every night counting the waves.",
+      ),
+      rerun,
+    ).toBeNull();
+  });
+
+  test("one dash pair inside a sentence is shown", async () => {
+    const aside =
+      "Galloway on money -- and on what fathers owe their sons, told plainly and warmly.";
+    expect(await shown(aside), rerun).toBe(aside);
   });
 
   test("a table of contents is not", async () => {
@@ -172,7 +255,7 @@ describe("which catalogue descriptions are worth showing", () => {
     expect(
       await shown(
         "Rules for being a man: don't cry, love sport, play rough, drink beer, don't talk about feelings. A memoir.",
-        "How not to be a boy: rules for being a man: don't cry, love sports, play rough, drink beer, don't talk about feelings",
+        longTitle,
       ),
       rerun,
     ).toBeNull();
