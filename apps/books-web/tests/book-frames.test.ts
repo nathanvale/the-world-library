@@ -22,6 +22,28 @@ describeFrames((run) => {
   );
 
   test(
+    "a book page shows its shown title and keeps the full title",
+    async () => {
+      await load(run.page, `/works/${firstBook}`);
+      const shown = await run.page.evaluate(() => ({
+        heading: document.querySelector("h1")?.textContent,
+        tab: document.title,
+        full: [...document.querySelectorAll(".work-details > div")]
+          .find(
+            (fact) => fact.querySelector("dt")?.textContent === "Full title",
+          )
+          ?.querySelector("dd")?.textContent,
+      }));
+      expect(shown).toEqual({
+        heading: "The Garden Year Planting a Small Patch Through Four Seasons",
+        tab: "The Garden Year · Bestie Books",
+        full: "THE GARDEN YEAR: Planting a Small Patch Through Four Seasons",
+      });
+    },
+    slow,
+  );
+
+  test(
     "a book page's motion ends within five seconds",
     async () => {
       await load(run.page, `/works/${firstBook}`);

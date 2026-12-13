@@ -8,6 +8,7 @@ import type { Enrichment } from "./book-enrichment.server";
 import { bookWorks, coverTint } from "./book-work";
 import { CoverView, opensFromChat } from "./book-work-view";
 import { useTextSize } from "./chat-title-view";
+import { shownTitle, titleLine } from "./book-title";
 import { SendLinkControl } from "./send-link-control";
 
 type Fact = { readonly name: string; readonly value: string };
@@ -22,10 +23,12 @@ function languageOf(code: string): string {
   }
 }
 
-function factsOf(book: BookCard): Fact[] {
-  const facts: Fact[] = [
-    { name: "Format", value: (book.format ?? "File").toUpperCase() },
-  ];
+function factsOf(book: BookCard, shown: string): Fact[] {
+  const facts: Fact[] = [];
+  if (book.title.trim() !== shown) {
+    facts.push({ name: "Full title", value: book.title });
+  }
+  facts.push({ name: "Format", value: (book.format ?? "File").toUpperCase() });
   if (book.year !== null) facts.push({ name: "Year", value: book.year });
   facts.push({ name: "Size", value: readableSize(book.sizeBytes) });
   if (book.languages.length > 0) {
@@ -75,7 +78,8 @@ export function BookPageView({
   const heading = useFocusOnArrival();
   const [work] = bookWorks([book]);
   if (work === undefined || book.md5 === null) return null;
-  const named = `${work.title}, ${book.format ?? "file"}`;
+  const shown = shownTitle(work.title);
+  const named = `${shown.title}, ${book.format ?? "file"}`;
   return (
     <main
       className="work-page"
@@ -115,7 +119,13 @@ export function BookPageView({
             tabIndex={-1}
             style={step(0)}
           >
-            {work.title}
+            {shown.title}
+            {shown.subtitle === null ? null : (
+              <>
+                {" "}
+                <span className="work-subtitle">{shown.subtitle}</span>
+              </>
+            )}
           </h1>
           <p className="work-author" style={step(1)}>
             {work.author}
@@ -129,7 +139,7 @@ export function BookPageView({
             />
             <SendLinkControl
               md5={book.md5}
-              title={work.title}
+              title={shown.title}
               author={work.author}
             />
           </div>
@@ -143,7 +153,7 @@ export function BookPageView({
             </WithEnrichment>
           </div>
           <dl className="work-details" style={step(4)}>
-            {factsOf(book).map((fact) => (
+            {factsOf(book, titleLine(shown)).map((fact) => (
               <div key={fact.name}>
                 <dt>{fact.name}</dt>
                 <dd>{fact.value}</dd>

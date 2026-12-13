@@ -12,8 +12,16 @@ export const chatWithBooks = "11111111-1111-4111-8111-111111111111";
 const otherChat = "22222222-2222-4222-8222-222222222222";
 
 const books = [
-  { md5: "0a".repeat(16), title: "The Garden Year", author: "Ada Fern" },
-  { md5: "0b".repeat(16), title: "Rivers of Salt", author: "Bo Lind" },
+  {
+    md5: "0a".repeat(16),
+    title: "THE GARDEN YEAR: Planting a Small Patch Through Four Seasons",
+    author: "Ada Fern",
+  },
+  {
+    md5: "0b".repeat(16),
+    title: "Rivers of Salt: Rivers - Salt - Sea Book - Gift - Journal",
+    author: "Bo Lind",
+  },
   { md5: "0c".repeat(16), title: "Quiet Harbours", author: "Cy Moss" },
   { md5: "0d".repeat(16), title: "The Long Table", author: "Di Rowe" },
 ].map((book, index) => ({

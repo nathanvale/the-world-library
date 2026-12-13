@@ -95,6 +95,22 @@ describe("a shared book link", () => {
     ]);
   });
 
+  test("names the book by its shown title, not its search words", async () => {
+    const [given] = sources({
+      ...book,
+      title:
+        "2020 GREATEST POP PIANO SHEET MUSIC BOOK: Songbooks For Piano - Piano Music - Sheet Music - Gift - Keyboard - Score",
+    });
+    const answer = await linkPreviewResponse(
+      ask(`/share/${md5}`, messages),
+      origin,
+      given,
+    );
+    expect(metaOf((await answer?.text()) ?? "")["og:title"], rerun).toBe(
+      "2020 Greatest Pop Piano Sheet Music Book",
+    );
+  });
+
   test("sends a person straight to the signed-in book page", async () => {
     const [given, asked] = sources(book);
     const answer = await linkPreviewResponse(

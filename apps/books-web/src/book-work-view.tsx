@@ -14,6 +14,12 @@ import {
   filterAnnouncement,
 } from "./book-filter";
 import { type BookWork, bookWorks, coverRoute, coverTint } from "./book-work";
+import {
+  cardTitleSize,
+  coverTitleSize,
+  cutTitle,
+  shownTitle,
+} from "./book-title";
 import { EnrichmentView } from "./book-enrichment-view";
 import { workName } from "./book-work-link";
 import { SendLinkControl } from "./send-link-control";
@@ -45,7 +51,9 @@ export function CoverView({
 
   return (
     <div className="cover" aria-hidden="true" data-tint={coverTint(work)}>
-      <span className="cover-title">{work.title}</span>
+      <span className="cover-title">
+        {cutTitle(shownTitle(work.title).title, coverTitleSize)}
+      </span>
       <span className="cover-author">{work.author}</span>
       {route === null ? null : (
         <img
@@ -79,7 +87,8 @@ function EditionControls(props: {
   if (book.md5 === null) {
     return <p className="book-missing">No downloadable copy of this one.</p>;
   }
-  const named = `${book.title}, ${book.format ?? "file"}, ${metaOf(book)}`;
+  const title = shownTitle(book.title).title;
+  const named = `${title}, ${book.format ?? "file"}, ${metaOf(book)}`;
   const download = (
     <DownloadControl
       key="download"
@@ -106,7 +115,7 @@ function EditionControls(props: {
     <SendLinkControl
       key="share"
       md5={book.md5}
-      title={book.title}
+      title={title}
       author={book.author}
     />
   ) : null;
@@ -154,6 +163,20 @@ export function BookWorkView(props: {
   const [best, ...others] = work.editions;
   if (best === undefined) return null;
   const place = workName(props.place, work);
+  const shown = shownTitle(work.title);
+  const heading = (
+    <>
+      {cutTitle(shown.title, cardTitleSize)}
+      {shown.subtitle === null ? null : (
+        <>
+          {" "}
+          <span className="book-subtitle">
+            {cutTitle(shown.subtitle, cardTitleSize)}
+          </span>
+        </>
+      )}
+    </>
+  );
   const md5 = best.md5;
   return (
     <li
@@ -183,7 +206,7 @@ export function BookWorkView(props: {
       <div className="book-body">
         <h2 className="book-title">
           {md5 === null ? (
-            work.title
+            heading
           ) : (
             <Link
               to="/works/$md5"
@@ -193,7 +216,7 @@ export function BookWorkView(props: {
                 liftWork(event, md5);
               }}
             >
-              {work.title}
+              {heading}
             </Link>
           )}
         </h2>

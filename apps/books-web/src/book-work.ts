@@ -1,4 +1,5 @@
 import type { BookCard } from "./book-card";
+import { shownWords } from "./book-title";
 
 export type BookWork = {
   readonly id: string;
@@ -100,7 +101,7 @@ function withoutName(title: string, name: string): string {
 }
 
 function readerTitle(book: BookCard): string {
-  const title = calm(
+  const title = shownWords(
     book.title
       .replace(asides, " ")
       .replace(/\s+([:;,.])/g, "$1")
