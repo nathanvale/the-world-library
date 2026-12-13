@@ -447,7 +447,7 @@ export function ChatThreadView(props: ThreadProps) {
         onScroll={follow.onScroll}
         onClick={follow.onPress}
       >
-        <div className="messages column">
+        <div className="messages column" aria-busy={working}>
           {chat.messages.map((message) => (
             <ThreadEntry
               key={message.id}
