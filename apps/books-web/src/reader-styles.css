@@ -123,25 +123,102 @@ body {
   background: light-dark(#dcdcdc, #3e3e3e);
 }
 
-.pill:active,
-.icon-button:active,
-.side-row:active,
-.text-size button:active,
-.editions > summary:active {
+:root {
+  -webkit-tap-highlight-color: transparent;
+}
+
+html
+  :is(
+    .pill,
+    .icon-button,
+    .side-row,
+    .side-row-soft,
+    .text-size button,
+    .editions > summary,
+    .send,
+    .jump-to-latest,
+    .show-books,
+    .reader-card-close
+  ):is(:active, [data-pressed]):not(:disabled) {
   filter: brightness(0.86);
 }
 
+html
+  :is(.title-link, .work-link, .work-home, .description-more):is(
+    :active,
+    [data-pressed]
+  ) {
+  opacity: 0.6;
+}
+
+html .cover-link:is(:active, [data-pressed]) > .cover {
+  filter: brightness(0.9);
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  .pill,
-  .icon-button {
+  html
+    :is(
+      .pill,
+      .icon-button,
+      .text-size button,
+      .side-row,
+      .side-row-soft,
+      .jump-to-latest,
+      .show-books,
+      .reader-card-close
+    ) {
     transition:
       background-color 220ms var(--ease),
-      scale 100ms ease-out;
+      scale 120ms ease-out;
   }
 
-  .pill:active,
-  .icon-button:active {
+  html .send {
+    transition:
+      opacity 220ms var(--ease),
+      scale 120ms ease-out;
+  }
+
+  html .cover-link > .cover {
+    transition: scale 120ms ease-out;
+  }
+
+  html
+    :is(
+      .pill,
+      .icon-button,
+      .text-size button,
+      .send,
+      .jump-to-latest,
+      .show-books,
+      .reader-card-close,
+      .filter-chip
+    ):is(:active, [data-pressed]):not(:disabled, [aria-disabled="true"]) {
     scale: 0.96;
+  }
+
+  html :is(.side-row, .side-row-soft):is(:active, [data-pressed]) {
+    scale: 0.985;
+  }
+
+  html .cover-link:is(:active, [data-pressed]) > .cover {
+    scale: 0.97;
+  }
+
+  html
+    :is(
+      .pill,
+      .icon-button,
+      .text-size button,
+      .side-row,
+      .side-row-soft,
+      .send,
+      .jump-to-latest,
+      .show-books,
+      .reader-card-close,
+      .filter-chip
+    ):is(:active, [data-pressed]),
+  html .cover-link:is(:active, [data-pressed]) > .cover {
+    transition-duration: 0s;
   }
 }
 

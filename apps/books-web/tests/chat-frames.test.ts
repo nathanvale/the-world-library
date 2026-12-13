@@ -291,6 +291,68 @@ describe.skipIf(process.env.BOOKS_WEB_FRAMES !== "on")("frames", () => {
       );
 
       test(
+        "a pressed control shows it on the next frame and lets go after",
+        async () => {
+          await load(page, `/chat/${chatWithBooks}`);
+          const chip = page
+            .locator(".dock .filter-chip[aria-disabled=false]")
+            .first();
+          const box = await chip.boundingBox();
+          if (box === null) throw new Error("No filter chip to press");
+          await chip.evaluate((held) => {
+            const watch = { frame: 0, down: -1, shown: -1 };
+            Object.assign(window, { watch });
+            held.addEventListener(
+              "pointerdown",
+              () => {
+                watch.down = watch.frame;
+              },
+              { capture: true },
+            );
+            const tick = () => {
+              watch.frame += 1;
+              if (
+                watch.down >= 0 &&
+                watch.shown < 0 &&
+                getComputedStyle(held).scale === "0.96"
+              ) {
+                watch.shown = watch.frame;
+              }
+              requestAnimationFrame(tick);
+            };
+            requestAnimationFrame(tick);
+          });
+          const x = box.x + box.width / 2;
+          const y = box.y + box.height / 2;
+          if (device === "phone") {
+            const cdp = await page.context().newCDPSession(page);
+            await cdp.send("Input.synthesizeTapGesture", {
+              x,
+              y,
+              duration: 300,
+              gestureSourceType: "touch",
+            });
+          } else {
+            await page.mouse.move(x, y);
+            await page.mouse.down();
+            await page.waitForTimeout(300);
+            await page.mouse.up();
+          }
+          await page.waitForTimeout(settled / 2);
+          const watched = await page.evaluate(() =>
+            Reflect.get(window, "watch"),
+          );
+          const after = await chip.evaluate((held) => ({
+            held: held.matches(":active, [data-pressed]"),
+            scale: getComputedStyle(held).scale,
+          }));
+          expect(watched.shown - watched.down).toBe(1);
+          expect(after).toEqual({ held: false, scale: "none" });
+        },
+        slow,
+      );
+
+      test(
         "filtering books shows no wrong frame",
         async () => {
           await load(page, `/chat/${chatWithBooks}`);
