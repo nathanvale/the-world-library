@@ -112,3 +112,15 @@ describe("saved chats", () => {
     expect([theirs.messages.length, own.messages.length]).toEqual([0, 1]);
   });
 });
+
+describe("the Librarian's settings", () => {
+  test("pin the Librarian to Sonnet 5.5 at medium effort, whichever account launches it", async () => {
+    const settings: unknown = await Bun.file(
+      join(import.meta.dir, "../agent/settings.json"),
+    ).json();
+    expect(settings).toMatchObject({
+      model: "claude-sonnet-5-5",
+      effortLevel: "medium",
+    });
+  });
+});
