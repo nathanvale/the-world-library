@@ -22,7 +22,8 @@ import {
   readerFailure,
   readerMessageCount,
 } from "./chat-thread";
-import { useThreadFollow } from "./reader-focus";
+import { placeKey, useThreadFollow } from "./reader-focus";
+import { ScriptOnce } from "@tanstack/react-router";
 
 type ThreadProps = {
   readonly conversation: Conversation;
@@ -284,6 +285,17 @@ export function ThreadFollowControl(props: {
   );
 }
 
+function settlingOnServer(): "" | undefined {
+  return typeof window === "undefined" ? "" : undefined;
+}
+
+function ThreadPlaceScript(props: { readonly place: string }) {
+  const key = JSON.stringify(placeKey(props.place));
+  return (
+    <ScriptOnce>{`(function(){var t=document.querySelector(".thread[data-settling]");if(t===null)return;try{var s=sessionStorage.getItem(${key});t.scrollTop=s===null||s==="end"?t.scrollHeight:Number(s)}finally{delete t.dataset.settling}})()`}</ScriptOnce>
+  );
+}
+
 export function ChatThreadView(props: ThreadProps) {
   const { conversation } = props;
   const count = conversation.messages.length;
@@ -331,6 +343,7 @@ export function ChatThreadView(props: ThreadProps) {
       <section
         aria-label="Conversation"
         className="thread"
+        data-settling={settlingOnServer()}
         ref={follow.box}
         onScroll={follow.onScroll}
         onClick={follow.onPress}
@@ -375,6 +388,7 @@ export function ChatThreadView(props: ThreadProps) {
           Books come from public catalogues. Check the format before you save.
         </p>
       </div>
+      <ThreadPlaceScript place={conversation.session ?? conversation.id} />
     </>
   );
 }

@@ -17,10 +17,23 @@ export type ReaderPageState = {
   readonly closeNote: () => Promise<void>;
 };
 
-export function useReaderPage(): ReaderPageState {
-  const [page, setPage] = useState<ReaderPage | null>(null);
+let remembered: ReaderPage | null = null;
+
+export function isReaderPageRead(): boolean {
+  return remembered !== null;
+}
+
+export function useReaderPage(first: ReaderPage | null): ReaderPageState {
+  const [page, setPage] = useState<ReaderPage | null>(
+    () => remembered ?? first,
+  );
 
   useEffect(() => {
+    remembered = page;
+  }, [page]);
+
+  useEffect(() => {
+    if (page !== null) return;
     let live = true;
     void readReader().then((loaded) => {
       if (live) setPage(loaded);

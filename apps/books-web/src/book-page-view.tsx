@@ -1,8 +1,9 @@
 import type { CSSProperties } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { DownloadControl } from "./book-card-view";
 import { type BookCard, bookFileRoute, readableSize } from "./book-card";
 import { EnrichmentView } from "./book-enrichment-view";
+import { toChat } from "./chat-read";
 import type { Enrichment } from "./book-enrichment.server";
 import { bookWorks, coverTint } from "./book-work";
 import { CoverView } from "./book-work-view";
@@ -48,6 +49,7 @@ export function BookPageView({
   readonly enrichment: Enrichment | null;
 }) {
   const [textSize] = useTextSize();
+  const navigate = useNavigate();
   const [work] = bookWorks([book]);
   if (work === undefined || book.md5 === null) return null;
   const named = `${work.title}, ${book.format ?? "file"}`;
@@ -57,7 +59,17 @@ export function BookPageView({
       data-tint={coverTint(work)}
       data-text-size={textSize}
     >
-      <Link to="/" className="work-home" viewTransition>
+      <Link
+        to="/"
+        className="work-home"
+        viewTransition
+        onClick={(event) => {
+          const search = toChat();
+          if (search.chat === undefined) return;
+          event.preventDefault();
+          void navigate({ to: "/", search, viewTransition: true });
+        }}
+      >
         <span aria-hidden="true">←</span> Bestie Books
       </Link>
       <article className="work-spread" aria-labelledby="work-title">

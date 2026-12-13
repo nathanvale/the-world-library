@@ -3,7 +3,7 @@ import { flushSync } from "react-dom";
 import { createFileRoute } from "@tanstack/react-router";
 import type { BookCard } from "../book-card";
 import { BookView, bookTitleId } from "../book-card-view";
-import { newId, useChatRead } from "../chat-read";
+import { newId, readChatPageOnce, useChatRead } from "../chat-read";
 import { type Conversation, newConversation } from "../chat-thread";
 import { ChatTitleView, chatTitleId, useTextSize } from "../chat-title-view";
 import { ChatThreadView } from "../chat-thread-view";
@@ -31,7 +31,15 @@ import {
   workBooks,
   useBookFilter,
 } from "../book-filter-view";
-export const Route = createFileRoute("/")({ component: BooksChat });
+export const Route = createFileRoute("/")({
+  validateSearch: (search: Record<string, unknown>): { chat?: string } =>
+    typeof search.chat === "string" && search.chat.length <= 64
+      ? { chat: search.chat }
+      : {},
+  loaderDeps: ({ search }) => ({ chat: search.chat ?? null }),
+  loader: ({ deps }) => readChatPageOnce(deps.chat),
+  component: BooksChat,
+});
 
 function booksIn(
   conversation: Conversation,
@@ -122,19 +130,49 @@ function landingFor(conversation: Conversation): string {
   return conversation.session === null ? messageBoxId : chatTitleId;
 }
 
+function useChatInAddress(session: string | null) {
+  const { chat } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  useEffect(() => {
+    if ((session ?? undefined) === chat) return;
+    void navigate({
+      search: session === null ? {} : { chat: session },
+      replace: true,
+      resetScroll: false,
+    });
+  }, [session]);
+}
+
+function useOpenChat() {
+  const { chat } = Route.useSearch();
+  const page = Route.useLoaderData();
+  const [activeId, setActiveId] = useState(chat ?? "chat-0");
+  const read = useChatRead(activeId, page);
+  useChatInAddress(read.active.session);
+  return { ...read, firstReader: page?.reader ?? null, setActiveId };
+}
+
 function BooksChat() {
-  const [activeId, setActiveId] = useState("chat-0");
+  const {
+    conversations,
+    active,
+    add,
+    busy,
+    chatsLoaded,
+    working,
+    search,
+    firstReader,
+    setActiveId,
+  } = useOpenChat();
   const [draft, setDraft] = useState("");
   const [textSize, chooseSize] = useTextSize();
-  const { conversations, active, add, busy, chatsLoaded, working, search } =
-    useChatRead(activeId, setActiveId);
   const narrow = useNarrow();
   const drawer = useDrawer(narrow);
   const opened = useBookView<BookCard>(narrow, bookTitleId, chatTitleId);
   const filtering = useBookFilter(active.messages);
   const announcement = useAnnouncement(active, working, filtering.spoken);
   const empty = active.messages.length === 0;
-  const reader = useReaderPage();
+  const reader = useReaderPage(firstReader);
   const [cardOpen, setCardOpen] = useState(false);
 
   useEffect(() => {

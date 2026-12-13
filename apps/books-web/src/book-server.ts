@@ -17,6 +17,8 @@ import {
 import { bookWorks } from "./book-work";
 import { bookPageFromEnvironment, bookPageRequest } from "./book-page.server";
 import { getReader } from "./reader-server";
+import type { Reader } from "./reader-assertion";
+import { readReaderPage } from "./reader-state.server";
 
 function sessionOf(input: unknown): string {
   if (typeof input !== "string" || input.length > 64) {
@@ -32,6 +34,31 @@ export const startChat = createServerFn({ method: "POST" }).handler(async () =>
 export const readChats = createServerFn({ method: "POST" }).handler(async () =>
   readAgentChats(await getReader()),
 );
+
+function openChatOf(input: unknown): string | null {
+  return input === null ? null : sessionOf(input);
+}
+
+async function openChat(reader: Reader, session: string | null) {
+  if (session === null) return null;
+  try {
+    return { session, chat: await readAgentChat(reader, session) };
+  } catch {
+    return null;
+  }
+}
+
+export const readChatPage = createServerFn({ method: "POST" })
+  .validator(openChatOf)
+  .handler(async ({ data }) => {
+    const reader = await getReader();
+    const [page, chats, open] = await Promise.all([
+      readReaderPage(reader),
+      readAgentChats(reader),
+      openChat(reader, data),
+    ]);
+    return { reader: page, chats, open };
+  });
 
 export const readChat = createServerFn({ method: "POST" })
   .validator(sessionOf)
