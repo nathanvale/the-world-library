@@ -64,6 +64,9 @@ const capitalWords = new Set([
   "wwii",
 ]);
 
+const seriesNumber =
+  /^(?<series>\p{L}[^:]*?)[\s,]+(?:(?:no\.?|vol\.?|volume|book|band|tome|libro)\s*)?(?<hash>#)?(?<number>\d{1,3})\s*(?:[-:–—•|]|\.\s)\s*(?<rest>\p{L}.*)$/iu;
+
 const romanNumber = /^(?:x{0,2})(?:ix|iv|v?i{0,3})$/i;
 
 const shopWords = new Set([
@@ -192,10 +195,28 @@ function eachWordCased(text: string): string {
     .join(" ");
 }
 
+function acronymsCased(text: string): string {
+  return text
+    .split(" ")
+    .map((word) => {
+      const bare = word.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
+      const lower = bare.toLowerCase();
+      const plain = bare.slice(1) === lower.slice(1);
+      return bare.length > 2 && plain && capitalWords.has(lower)
+        ? word.replace(bare, bare.toUpperCase())
+        : word;
+    })
+    .join(" ");
+}
+
+function mixedCased(text: string): string {
+  return acronymsCased(openingCapital(text));
+}
+
 export function shownWords(text: string): string {
   return shouts(text) || whispers(text)
     ? eachWordCased(text)
-    : openingCapital(text);
+    : mixedCased(text);
 }
 
 function echoed(text: string): string {
@@ -219,6 +240,18 @@ function isListSubtitle(head: string, subtitle: string): boolean {
     seen.add(word);
   }
   return filler * 2 > words.length || filler === words.length;
+}
+
+function withoutSeriesNumber(text: string): string {
+  const { series, hash, number, rest } = seriesNumber.exec(text)?.groups ?? {};
+  if (series === undefined || number === undefined || rest === undefined) {
+    return text;
+  }
+  const named = contentWords(series);
+  const opens =
+    contentWords(rest).slice(0, named.length).join(" ") === named.join(" ");
+  const numbered = hash === "#" || number.startsWith("0");
+  return named.length > 0 && (opens || numbered) ? rest : text;
 }
 
 function lastPart(text: string): string {
@@ -258,12 +291,12 @@ function keptParts(text: string): ShownTitle {
 }
 
 export function shownTitle(catalogTitle: string): ShownTitle {
-  const whole = tidy(echoed(lastPart(tidy(catalogTitle))));
+  const whole = withoutSeriesNumber(tidy(echoed(lastPart(tidy(catalogTitle)))));
   if (whole.length === 0) return { title: "Untitled", subtitle: null };
   const parts = keptParts(whole);
   const quiet = whispers(whole);
   const cased = (part: string) =>
-    quiet || shouts(part) ? eachWordCased(part) : openingCapital(part);
+    quiet || shouts(part) ? eachWordCased(part) : mixedCased(part);
   return {
     title: cased(parts.title),
     subtitle: parts.subtitle === null ? null : cased(parts.subtitle),
