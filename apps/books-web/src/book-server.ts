@@ -13,7 +13,9 @@ import {
   type Enrichment,
   enrichmentFromEnvironment,
   enrichmentRequest,
+  readEnrichments,
 } from "./book-enrichment.server";
+import type { ChatMessage } from "./chat-thread";
 import { bookWorks } from "./book-work";
 import { bookPageFromEnvironment, bookPageRequest } from "./book-page.server";
 import { getReader } from "./reader-server";
@@ -48,6 +50,16 @@ async function openChat(reader: Reader, session: string | null) {
   }
 }
 
+function chatBookMd5s(messages: readonly ChatMessage[] = []): string[] {
+  return messages.flatMap((message) =>
+    message.kind === "books"
+      ? message.search.books.flatMap((book) =>
+          book.md5 === null ? [] : [book.md5],
+        )
+      : [],
+  );
+}
+
 export const readChatPage = createServerFn({ method: "POST" })
   .validator(openChatOf)
   .handler(async ({ data }) => {
@@ -57,7 +69,8 @@ export const readChatPage = createServerFn({ method: "POST" })
       readAgentChats(reader),
       openChat(reader, data),
     ]);
-    return { reader: page, chats, open };
+    const enrichment = await readEnrichments(chatBookMd5s(open?.chat.messages));
+    return { reader: page, chats, open, enrichment };
   });
 
 export const readChat = createServerFn({ method: "POST" })

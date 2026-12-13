@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { DownloadControl } from "./book-card-view";
 import { type BookCard, bookFileRoute, readableSize } from "./book-card";
-import { EnrichmentView } from "./book-enrichment-view";
+import { EnrichmentView, WithEnrichment } from "./book-enrichment-view";
 import { toChat } from "./chat-read";
 import type { Enrichment } from "./book-enrichment.server";
 import { bookWorks, coverTint } from "./book-work";
@@ -102,7 +102,13 @@ export function BookPageView({
             />
           </div>
           <div className="work-about" style={step(3)}>
-            <EnrichmentView work={work} appeal={null} known={enrichment} />
+            <WithEnrichment
+              enrichment={
+                new Map(enrichment === null ? [] : [[book.md5, enrichment]])
+              }
+            >
+              <EnrichmentView work={work} appeal={null} />
+            </WithEnrichment>
           </div>
           <dl className="work-details" style={step(4)}>
             {factsOf(book).map((fact) => (

@@ -3,6 +3,7 @@ import { flushSync } from "react-dom";
 import { createFileRoute } from "@tanstack/react-router";
 import type { BookCard } from "../book-card";
 import { BookView, bookTitleId } from "../book-card-view";
+import { WithEnrichment } from "../book-enrichment-view";
 import { newId, readChatPageOnce, useChatRead } from "../chat-read";
 import { type Conversation, newConversation } from "../chat-thread";
 import { ChatTitleView, chatTitleId, useTextSize } from "../chat-title-view";
@@ -149,7 +150,13 @@ function useOpenChat() {
   const [activeId, setActiveId] = useState(chat ?? "chat-0");
   const read = useChatRead(activeId, page);
   useChatInAddress(read.active.session);
-  return { ...read, firstReader: page?.reader ?? null, setActiveId };
+  const [enrichment] = useState(() => new Map(page?.enrichment ?? []));
+  return {
+    ...read,
+    firstReader: page?.reader ?? null,
+    enrichment,
+    setActiveId,
+  };
 }
 
 function BooksChat() {
@@ -162,6 +169,7 @@ function BooksChat() {
     working,
     search,
     firstReader,
+    enrichment,
     setActiveId,
   } = useOpenChat();
   const [draft, setDraft] = useState("");
@@ -228,67 +236,69 @@ function BooksChat() {
   }
 
   return (
-    <div className="reader" data-text-size={textSize}>
-      <a className="skip" href={`#${messageBoxId}`}>
-        Skip to the message box
-      </a>
-      <div
-        className="scrim"
-        data-open={drawer.open}
-        aria-hidden="true"
-        onClick={drawer.close}
-      />
-      <ConversationView
-        conversations={conversations}
-        activeId={active.id}
-        books={booksIn(active, filtering)}
-        open={drawer.open}
-        modal={drawer.modal}
-        inert={opened.modal || drawer.hidden}
-        loading={!chatsLoaded}
-        newChatRef={drawer.newChatRef}
-        onNew={startConversation}
-        onChoose={chooseConversation}
-        onOpenBook={openBookFrom}
-        shelf={shelfOf(reader)}
-        onCard={openCard}
-      />
-
-      <main className="main" inert={drawer.modal || opened.modal}>
-        <ChatTitleView
-          title={active.title}
-          sideOpen={drawer.open}
-          chatsRef={drawer.chatsRef}
-          textSize={textSize}
-          onChats={drawer.toggle}
-          onTextSize={chooseSize}
+    <WithEnrichment enrichment={enrichment}>
+      <div className="reader" data-text-size={textSize}>
+        <a className="skip" href={`#${messageBoxId}`}>
+          Skip to the message box
+        </a>
+        <div
+          className="scrim"
+          data-open={drawer.open}
+          aria-hidden="true"
+          onClick={drawer.close}
         />
-        <ChatThreadView
-          conversation={active}
-          busy={busy}
-          draft={draft}
-          onDraft={setDraft}
-          onSend={send}
-          onAsk={ask}
-          onOpen={openBookFrom}
-          filtering={filtering}
-          onFilter={filtering.press}
-          greeting={greetingFor(reader)}
-          ideas={ideasFor(cardOf(reader))}
-          intro={introFor(reader)}
+        <ConversationView
+          conversations={conversations}
+          activeId={active.id}
+          books={booksIn(active, filtering)}
+          open={drawer.open}
+          modal={drawer.modal}
+          inert={opened.modal || drawer.hidden}
+          loading={!chatsLoaded}
+          newChatRef={drawer.newChatRef}
+          onNew={startConversation}
+          onChoose={chooseConversation}
+          onOpenBook={openBookFrom}
+          shelf={shelfOf(reader)}
+          onCard={openCard}
         />
-      </main>
 
-      <OpenBookView opened={opened} />
-      <ReaderCardFor
-        reader={reader}
-        open={cardOpen}
-        onClose={() => setCardOpen(false)}
-      />
-      <p className="sr-only" role="status">
-        {announcement}
-      </p>
-    </div>
+        <main className="main" inert={drawer.modal || opened.modal}>
+          <ChatTitleView
+            title={active.title}
+            sideOpen={drawer.open}
+            chatsRef={drawer.chatsRef}
+            textSize={textSize}
+            onChats={drawer.toggle}
+            onTextSize={chooseSize}
+          />
+          <ChatThreadView
+            conversation={active}
+            busy={busy}
+            draft={draft}
+            onDraft={setDraft}
+            onSend={send}
+            onAsk={ask}
+            onOpen={openBookFrom}
+            filtering={filtering}
+            onFilter={filtering.press}
+            greeting={greetingFor(reader)}
+            ideas={ideasFor(cardOf(reader))}
+            intro={introFor(reader)}
+          />
+        </main>
+
+        <OpenBookView opened={opened} />
+        <ReaderCardFor
+          reader={reader}
+          open={cardOpen}
+          onClose={() => setCardOpen(false)}
+        />
+        <p className="sr-only" role="status">
+          {announcement}
+        </p>
+      </div>
+    </WithEnrichment>
   );
 }
 
