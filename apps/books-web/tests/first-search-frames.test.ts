@@ -11,6 +11,7 @@ type Glide = {
   readonly ready: number | null;
   readonly done: number | null;
   readonly gaps: readonly (readonly [number, number])[];
+  readonly boxTops: readonly (readonly [number, number])[];
 };
 
 declare global {
@@ -24,6 +25,7 @@ function watchGlide() {
   let ready: number | null = null;
   let done: number | null = null;
   const gaps: [number, number][] = [];
+  const boxTops: [number, number][] = [];
   const start = Document.prototype.startViewTransition;
   if (typeof start === "function") {
     Object.defineProperty(Document.prototype, "startViewTransition", {
@@ -49,16 +51,20 @@ function watchGlide() {
   const beat = (now: number) => {
     gaps.push([last, now - last]);
     last = now;
+    const box = document.querySelector("form.box");
+    if (box !== null) boxTops.push([now, box.getBoundingClientRect().top]);
     requestAnimationFrame(beat);
   };
   requestAnimationFrame(beat);
   const recorded: Pick<Window, "readGlide"> = {
-    readGlide: () => ({ starts, ready, done, gaps }),
+    readGlide: () => ({ starts, ready, done, gaps, boxTops }),
   };
   Object.assign(window, recorded);
 }
 
 const longestGlideFrame = 50;
+const longestGlide = 400;
+const glideStops = 4;
 const longestArrivalFrame = 90;
 const endSlack = 4;
 
@@ -88,19 +94,23 @@ function framesOver(
     .map(([, gap]) => Math.round(gap));
 }
 
+function boxStops(glide: Glide, from: number, to: number): number {
+  const tops = glide.boxTops
+    .filter(([at]) => at >= from - 100 && at <= to)
+    .map(([, top]) => Math.round(top));
+  return new Set(tops).size;
+}
+
 describeFrames((run) => {
   test(
     "a first search glides the message box down in one move with no dropped frame",
     async () => {
-      const searched = await searchFirst(run.page);
-      const { glide } = searched;
+      const { glide, sentAt } = await searchFirst(run.page);
+      const moveEnd = sentAt + longestGlide;
       expect({
-        starts: glide.starts,
-        dropped:
-          glide.ready === null || glide.done === null
-            ? ["no glide"]
-            : framesOver(glide, glide.ready, glide.done, longestGlideFrame),
-      }).toEqual({ starts: 1, dropped: [] });
+        glides: boxStops(glide, sentAt, moveEnd) >= glideStops,
+        dropped: framesOver(glide, sentAt, moveEnd, longestGlideFrame),
+      }).toEqual({ glides: true, dropped: [] });
     },
     slow,
   );
@@ -111,7 +121,11 @@ describeFrames((run) => {
       await run.page.emulateMedia({ reducedMotion: "reduce" });
       const searched = await searchFirst(run.page);
       await run.page.emulateMedia({ reducedMotion: "no-preference" });
-      expect(searched.glide.starts).toBe(0);
+      const { glide, sentAt } = searched;
+      expect({
+        starts: glide.starts,
+        glides: boxStops(glide, sentAt, sentAt + longestGlide) >= glideStops,
+      }).toEqual({ starts: 0, glides: false });
     },
     slow,
   );
