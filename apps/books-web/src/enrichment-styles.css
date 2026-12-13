@@ -96,6 +96,10 @@
   background: linear-gradient(to right, transparent, var(--surface) 2em);
 }
 
+.description-box:not([data-longer]) > .description-more[aria-expanded="false"] {
+  display: none;
+}
+
 .description-more:hover {
   text-decoration: underline;
   text-underline-offset: 0.2em;

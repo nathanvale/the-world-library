@@ -6,10 +6,12 @@ import {
   use,
   useContext,
   useEffect,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
 } from "react";
+import { ScriptOnce } from "@tanstack/react-router";
 import type { Enrichment } from "./book-enrichment.server";
 import { readEnrichment } from "./book-server";
 import type { BookWork } from "./book-work";
@@ -75,20 +77,29 @@ function Stars(props: { readonly average: number }) {
   );
 }
 
+function measureOnServer(box: string): string {
+  return `(function(){var b=document.getElementById(${JSON.stringify(box)});var p=b&&b.firstElementChild;if(p===null||p.scrollHeight<=p.clientHeight+1)return;var s=window.longerDescriptions;if(!s){s=new CSSStyleSheet();document.adoptedStyleSheets=document.adoptedStyleSheets.concat(s);window.longerDescriptions=s}s.insertRule("#"+CSS.escape(b.id)+" > .description-more{display:revert}")})()`;
+}
+
 function Description(props: { readonly text: string }) {
   const text = useRef<HTMLParagraphElement>(null);
   const [open, setOpen] = useState(false);
   const [longer, setLonger] = useState(false);
+  const box = useId();
   useLayoutEffect(() => {
     const shown = text.current;
     if (shown !== null) setLonger(shown.scrollHeight > shown.clientHeight + 1);
   }, [props.text]);
   return (
-    <div className="description-box">
-      <p ref={text} className="book-description" data-open={open}>
-        {props.text}
-      </p>
-      {longer || open ? (
+    <>
+      <div
+        id={box}
+        className="description-box"
+        data-longer={longer ? "" : undefined}
+      >
+        <p ref={text} className="book-description" data-open={open}>
+          {props.text}
+        </p>
         <button
           type="button"
           className="description-more"
@@ -99,8 +110,9 @@ function Description(props: { readonly text: string }) {
         >
           {open ? "Less" : "More"}
         </button>
-      ) : null}
-    </div>
+      </div>
+      <ScriptOnce>{measureOnServer(box)}</ScriptOnce>
+    </>
   );
 }
 
