@@ -6,11 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
-import {
-  type Conversation,
-  announcementFor,
-  newMessagesFrom,
-} from "./chat-thread";
+import { type Chat, announcementFor, newMessagesFrom } from "./chat-thread";
 
 const narrowQuery = "(max-width: 62em)";
 
@@ -63,7 +59,7 @@ function focusView(target: HTMLElement | null): boolean {
 }
 
 export function useAnnouncement(
-  conversation: Conversation,
+  chat: Chat,
   working: boolean,
   note: { readonly turn: number; readonly words: string } | null,
 ): string {
@@ -72,25 +68,20 @@ export function useAnnouncement(
   const wasWorking = useRef(working);
 
   useEffect(() => {
-    const ids = conversation.messages.map((message) => message.id);
+    const ids = chat.messages.map((message) => message.id);
     const known = seen.current;
-    if (
-      known === null ||
-      known.id !== conversation.id ||
-      known.ids.size === 0
-    ) {
-      seen.current = { id: conversation.id, ids: new Set(ids) };
+    if (known === null || known.id !== chat.id || known.ids.size === 0) {
+      seen.current = { id: chat.id, ids: new Set(ids) };
       return;
     }
-    const fresh = newMessagesFrom(known.ids, conversation.messages);
+    const fresh = newMessagesFrom(known.ids, chat.messages);
     for (const message of fresh) known.ids.add(message.id);
     const spoken = announcementFor(fresh);
     if (spoken.length > 0) setWords(spoken);
-  }, [conversation]);
+  }, [chat]);
 
-  const step = conversation.step;
-  const opening =
-    conversation.session !== null && conversation.messages.length === 0;
+  const step = chat.step;
+  const opening = chat.session !== null && chat.messages.length === 0;
 
   useEffect(() => {
     if (opening) setWords("Opening the chat.");

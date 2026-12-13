@@ -114,6 +114,22 @@ _Avoid_: Roster
 The signed JSON Web Token (JWT) Cloudflare Access sends with every signed-in request (the `Cf-Access-Jwt-Assertion` header). books-web checks its signature, audience, issuer and expiry before trusting the email it names. See also **Household File**.
 _Avoid_: Login cookie
 
+**Reader**:
+A person listed in the Household File who signs in to Bestie Books. Each Reader has their own Chats, Reader Card and Shelf. See also **Household File**, **Chat**.
+_Avoid_: Member, account holder
+
+**Librarian**:
+The agent a Reader talks to in a Chat: it searches the catalogue and suggests books. See also **Chat**, **Agent Session**.
+_Avoid_: Bot, assistant
+
+**Chat**:
+One exchange between a Reader and the Librarian, kept as a transcript, with its own address. It belongs to one Reader, and a new Chat exists only in the Reader's browser until its first message creates it. See also **Agent Session**, **Reader Card**.
+_Avoid_: Conversation
+
+**Agent Session**:
+The Librarian's run that keeps one Chat's transcript; its id is the Chat's address. Part of a **Chat**. See also **Librarian**.
+_Avoid_: Agent run
+
 **Reader Card**:
 The book-only facts a Reader keeps about their reading: books and authors they loved, how they like a book to feel (its **Appeal**), what they would rather avoid, and EPUB or PDF. The Reader can see, change and discard it, and nothing else about them is stored. See also **Shelf**, **Appeal**.
 _Avoid_: Profile, dossier
