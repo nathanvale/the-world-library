@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { DownloadControl } from "./book-card-view";
 import { type BookCard, bookFileRoute, readableSize } from "./book-card";
 import { EnrichmentView } from "./book-enrichment-view";
+import type { Enrichment } from "./book-enrichment.server";
 import { bookWorks, coverTint } from "./book-work";
 import { CoverView } from "./book-work-view";
 import { useTextSize } from "./chat-title-view";
@@ -39,7 +40,13 @@ function step(index: number): CSSProperties & { readonly "--step": string } {
   return { "--step": String(index) };
 }
 
-export function BookPageView({ book }: { readonly book: BookCard }) {
+export function BookPageView({
+  book,
+  enrichment,
+}: {
+  readonly book: BookCard;
+  readonly enrichment: Enrichment | null;
+}) {
   const [textSize] = useTextSize();
   const [work] = bookWorks([book]);
   if (work === undefined || book.md5 === null) return null;
@@ -83,7 +90,7 @@ export function BookPageView({ book }: { readonly book: BookCard }) {
             />
           </div>
           <div className="work-about" style={step(3)}>
-            <EnrichmentView work={work} appeal={null} />
+            <EnrichmentView work={work} appeal={null} known={enrichment} />
           </div>
           <dl className="work-details" style={step(4)}>
             {factsOf(book).map((fact) => (

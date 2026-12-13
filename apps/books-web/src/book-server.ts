@@ -7,11 +7,14 @@ import {
   sendToAgentChat,
   startAgentChat,
 } from "./agent-chat.server";
-import { isRecord } from "./book-card";
+import { setTimeout as delay } from "node:timers/promises";
+import { type BookCard, isRecord } from "./book-card";
 import {
+  type Enrichment,
   enrichmentFromEnvironment,
   enrichmentRequest,
 } from "./book-enrichment.server";
+import { bookWorks } from "./book-work";
 import { bookPageFromEnvironment, bookPageRequest } from "./book-page.server";
 import { getReader } from "./reader-server";
 
@@ -60,9 +63,24 @@ export const readEnrichment = createServerFn({ method: "POST" })
     return enrichmentFromEnvironment(data);
   });
 
+const longestEnrichmentWait = 250;
+
+async function enrichmentInTime(book: BookCard): Promise<Enrichment | null> {
+  const [work] = bookWorks([book]);
+  if (work === undefined || book.md5 === null) return null;
+  const known = enrichmentFromEnvironment({
+    editions: [book.md5],
+    title: work.title,
+    author: work.author,
+  }).catch(() => null);
+  return Promise.race([known, delay(longestEnrichmentWait).then(() => null)]);
+}
+
 export const readBook = createServerFn({ method: "POST" })
   .validator(bookPageRequest)
   .handler(async ({ data }) => {
     await getReader();
-    return bookPageFromEnvironment(data);
+    const book = await bookPageFromEnvironment(data);
+    if (book === null) return null;
+    return { book, enrichment: await enrichmentInTime(book) };
   });

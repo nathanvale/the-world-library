@@ -154,12 +154,20 @@ function Waiting() {
 export function EnrichmentView(props: {
   readonly work: BookWork;
   readonly appeal: string | null;
+  readonly known?: Enrichment | null;
 }) {
   const place = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(false);
   const editions = editionsOf(props.work);
   const wanted = editions.length > 0;
-  const ready = settled.get(editions.join(","));
+  const key = editions.join(",");
+  const ready = settled.get(key) ?? props.known ?? undefined;
+
+  useEffect(() => {
+    if (props.known !== undefined && props.known !== null) {
+      settled.set(key, props.known);
+    }
+  }, [key, props.known]);
 
   useEffect(() => {
     const shown = place.current;
