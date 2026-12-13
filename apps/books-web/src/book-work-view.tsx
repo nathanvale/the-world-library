@@ -304,6 +304,33 @@ function useShownInFull(place: string) {
   return { open: chosenOpen || shownInFull(routed, place), showInFull };
 }
 
+const restBatch = 6;
+
+function useRestInBatches(given: {
+  readonly fresh: boolean;
+  readonly open: boolean;
+  readonly rest: number;
+}): number {
+  const { rest } = given;
+  const later = given.fresh && !given.open;
+  const [shown, setShown] = useState(later ? 0 : rest);
+  const all = later ? shown : rest;
+  useEffect(() => {
+    if (all >= rest) return;
+    let timer = 0;
+    const frame = requestAnimationFrame(() => {
+      timer = window.setTimeout(() => {
+        setShown(all + restBatch);
+      });
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+    };
+  }, [all, rest]);
+  return Math.min(all, rest);
+}
+
 function useShownWhenFound(more: boolean, showInFull: () => void) {
   const rest = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -347,6 +374,11 @@ export function BookSearchView(props: {
     arrivedSearches.add(props.place);
   }, [props.place]);
   const more = works.length > firstShown;
+  const restShown = useRestInBatches({
+    fresh,
+    open,
+    rest: works.length - firstShown,
+  });
   const rest = useShownWhenFound(more, showInFull);
 
   const view = (work: BookWork) => (
@@ -375,7 +407,7 @@ export function BookSearchView(props: {
       {more ? (
         <div ref={rest} className="more-books" hidden={!open}>
           <ul className="books" data-fresh={fresh}>
-            {works.slice(firstShown).map(view)}
+            {works.slice(firstShown, firstShown + restShown).map(view)}
           </ul>
         </div>
       ) : null}

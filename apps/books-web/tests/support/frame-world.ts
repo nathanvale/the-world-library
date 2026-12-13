@@ -6,6 +6,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
+import { librarianScript } from "./librarian-world";
 import { testFolder } from "./test-folder";
 
 export const chatWithBooks = "11111111-1111-4111-8111-111111111111";
@@ -130,6 +131,27 @@ function transcript(
   ].join("\n");
 }
 
+export const firstSearch = "Books for a long winter";
+export const librarianTurnMilliseconds = 3600;
+
+function librarianTurn(): string {
+  const [, ...turn] = transcript(
+    firstSearch,
+    [
+      "I found thirty-five books for a long winter.",
+      "The first few are novels.",
+    ],
+    manyRecords,
+  ).split("\n");
+  const after = [600, 1800, 2600, librarianTurnMilliseconds];
+  return line(
+    turn.map((said, index) => ({
+      after: after[index] ?? librarianTurnMilliseconds,
+      line: said,
+    })),
+  );
+}
+
 function write(path: string, text: string) {
   mkdirSync(join(path, ".."), { recursive: true });
   writeFileSync(path, text);
@@ -241,13 +263,22 @@ function writeState(folder: string) {
       ],
     }),
   );
+  const librarian = join(folder, "librarian");
+  write(join(librarian, "turn.json"), librarianTurn());
   const bin = join(folder, "bin");
-  write(join(bin, "hc"), "#!/bin/sh\nexit 1\n");
+  write(
+    join(bin, "hc"),
+    `#!/bin/sh\nexec "${process.execPath}" "${librarianScript}" "$@"\n`,
+  );
   chmodSync(join(bin, "hc"), 0o755);
+  write(join(folder, "librarian.env"), "");
   return {
     state,
     household,
     bin,
+    librarian,
+    transcripts: chats,
+    envFile: join(folder, "librarian.env"),
     withBooks,
     enrichManyBooks: () => {
       for (const [index, book] of manyRecords.entries()) {
@@ -279,8 +310,16 @@ function onlyThisMachine(): typeof fetch {
 export async function startWorld() {
   globalThis.fetch = onlyThisMachine();
   const folder = testFolder("books-web-frames-");
-  const { state, household, bin, withBooks, enrichManyBooks } =
-    writeState(folder);
+  const {
+    state,
+    household,
+    bin,
+    librarian,
+    transcripts,
+    envFile,
+    withBooks,
+    enrichManyBooks,
+  } = writeState(folder);
   const catalogue = startEngine();
   Object.assign(process.env, {
     XDG_STATE_HOME: state,
@@ -290,6 +329,9 @@ export async function startWorld() {
     WORLD_LIBRARY_MCP_URL: catalogue.url.href,
     WORLD_LIBRARY_MCP_KEY: "frames",
     PATH: `${bin}:${process.env.PATH ?? ""}`,
+    BOOKS_WEB_ENV_FILE: envFile,
+    BOOKS_WEB_FRAMES_LIBRARIAN: librarian,
+    BOOKS_WEB_FRAMES_TRANSCRIPTS: transcripts,
   });
   const built = join(import.meta.dir, "..", "..", "dist");
   const app = (

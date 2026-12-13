@@ -56,7 +56,7 @@ function terminalName(reader: Reader, sessionId: string): string {
 }
 
 function installedCommand(name: string): string {
-  const found = Bun.which(name);
+  const found = Bun.which(name, { PATH: process.env.PATH ?? "" });
   if (found === null) {
     throw new Error(
       `${name} is not on PATH: install herdr-core (hc) and Claude Code (claude) on the machine that runs books-web`,
@@ -72,6 +72,7 @@ function claudeAccountArgs(): readonly string[] {
 
 async function hc(args: readonly string[]) {
   const run = Bun.spawn([installedCommand("hc"), ...args], {
+    env: process.env,
     stdout: "pipe",
     stderr: "pipe",
   });

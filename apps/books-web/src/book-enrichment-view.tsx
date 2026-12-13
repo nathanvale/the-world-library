@@ -1,9 +1,7 @@
 import {
   type CSSProperties,
   type ReactNode,
-  Suspense,
   createContext,
-  use,
   useContext,
   useEffect,
   useId,
@@ -114,10 +112,6 @@ function Description(props: { readonly text: string }) {
       <ScriptOnce>{measureOnServer(box)}</ScriptOnce>
     </>
   );
-}
-
-function Arrived(props: { readonly promise: Promise<Enrichment> }) {
-  return <Shown enrichment={use(props.promise)} again={false} />;
 }
 
 function Shown(props: {
@@ -240,12 +234,20 @@ function EnrichmentSlot(props: {
   readonly near: boolean;
   readonly read: () => Promise<Enrichment>;
 }) {
-  if (props.ready !== undefined)
-    return <Shown enrichment={props.ready} again />;
-  if (!props.near) return <Waiting />;
-  return (
-    <Suspense fallback={<Waiting />}>
-      <Arrived promise={props.read()} />
-    </Suspense>
-  );
+  const [arrived, setArrived] = useState<Enrichment | undefined>(undefined);
+  const { ready, near, read } = props;
+  useEffect(() => {
+    if (ready !== undefined || !near) return;
+    let current = true;
+    void read().then((enrichment) => {
+      if (current) setArrived(enrichment);
+    });
+    return () => {
+      current = false;
+    };
+  }, [ready, near]);
+  if (ready !== undefined) return <Shown enrichment={ready} again />;
+  if (arrived !== undefined)
+    return <Shown enrichment={arrived} again={false} />;
+  return <Waiting />;
 }
