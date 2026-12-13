@@ -252,9 +252,14 @@ function WorkingNote(props: {
   readonly step: string | null;
   readonly quiet: boolean;
 }) {
+  const step = (props.step ?? "The librarian is looking.").replace(/\.$/, "");
   return (
-    <p className="working" data-quiet={props.quiet || !props.working}>
-      {(props.step ?? "The librarian is looking.").replace(/\.$/, "")}
+    <p
+      key={step}
+      className="working"
+      data-quiet={props.quiet || !props.working}
+    >
+      {step}
       <span>.</span>
       <span>.</span>
       <span>.</span>

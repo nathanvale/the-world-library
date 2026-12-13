@@ -12,6 +12,7 @@ type Glide = {
   readonly done: number | null;
   readonly gaps: readonly (readonly [number, number])[];
   readonly boxTops: readonly (readonly [number, number])[];
+  readonly shifts: readonly (readonly [number, number])[];
 };
 
 declare global {
@@ -26,6 +27,18 @@ function watchGlide() {
   let done: number | null = null;
   const gaps: [number, number][] = [];
   const boxTops: [number, number][] = [];
+  const shifts: [number, number][] = [];
+  if (PerformanceObserver.supportedEntryTypes.includes("layout-shift")) {
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) {
+        const shift = entry as PerformanceEntry & {
+          readonly value: number;
+          readonly hadRecentInput: boolean;
+        };
+        if (!shift.hadRecentInput) shifts.push([shift.startTime, shift.value]);
+      }
+    }).observe({ type: "layout-shift" });
+  }
   const start = Document.prototype.startViewTransition;
   if (typeof start === "function") {
     Object.defineProperty(Document.prototype, "startViewTransition", {
@@ -57,7 +70,7 @@ function watchGlide() {
   };
   requestAnimationFrame(beat);
   const recorded: Pick<Window, "readGlide"> = {
-    readGlide: () => ({ starts, ready, done, gaps, boxTops }),
+    readGlide: () => ({ starts, ready, done, gaps, boxTops, shifts }),
   };
   Object.assign(window, recorded);
 }
@@ -67,6 +80,7 @@ const longestGlide = 400;
 const glideStops = 4;
 const longestArrivalFrame = 90;
 const endSlack = 4;
+const tapWindow = 500;
 
 async function searchFirst(page: Page) {
   await load(page, "/");
@@ -161,6 +175,19 @@ describeFrames((run) => {
         shrunk: shrunk.map((frame) => frame.messages),
         jump,
       }).toEqual({ books: 6, offEnd: [], shrunk: [], jump: 0 });
+    },
+    slow,
+  );
+
+  test.skipIf(run.engine === "webkit")(
+    "a first search shifts nothing once the tap has settled",
+    async () => {
+      const { glide, sentAt } = await searchFirst(run.page);
+      expect(
+        glide.shifts
+          .filter(([at]) => at > sentAt + tapWindow)
+          .map(([, value]) => value),
+      ).toEqual([]);
     },
     slow,
   );
