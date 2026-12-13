@@ -6,7 +6,7 @@ import { EnrichmentView, WithEnrichment } from "./book-enrichment-view";
 import { toChat } from "./chat-read";
 import type { Enrichment } from "./book-enrichment.server";
 import { bookWorks, coverTint } from "./book-work";
-import { CoverView, opensFromChat, openWork } from "./book-work-view";
+import { CoverView, opensFromChat } from "./book-work-view";
 import { useTextSize } from "./chat-title-view";
 import { SendLinkControl } from "./send-link-control";
 
@@ -64,7 +64,6 @@ export function BookPageView({
       <Link
         to="/"
         className="work-home"
-        viewTransition={openWork}
         onClick={(event) => {
           const session = toChat();
           if (session === null) return;
@@ -72,7 +71,6 @@ export function BookPageView({
           void navigate({
             to: "/chat/$session",
             params: { session },
-            viewTransition: openWork,
           });
         }}
       >

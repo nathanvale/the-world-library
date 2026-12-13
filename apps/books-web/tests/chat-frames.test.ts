@@ -1,6 +1,11 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { type Browser, type Page, chromium, webkit } from "playwright-core";
-import { type Frame, recordFrames, recordGlides } from "./support/frames";
+import {
+  type Frame,
+  countTransitions,
+  recordFrames,
+  recordGlides,
+} from "./support/frames";
 import { chatWithBooks, firstBook, startWorld } from "./support/frame-world";
 
 const devices = {
@@ -264,15 +269,43 @@ describe.skipIf(process.env.BOOKS_WEB_FRAMES !== "on")("frames", () => {
         });
         const quiet = await still.newPage();
         await quiet.addInitScript(recordGlides);
+        await quiet.addInitScript(countTransitions);
         await quiet.goto(`${world.base}/chat/${chatWithBooks}`);
+        await quiet.waitForTimeout(settled);
+        await quiet.locator("section.thread a.title-link").first().click();
+        await quiet.waitForTimeout(settled);
+        await quiet.locator("a.work-home").click();
         await quiet.waitForTimeout(settled);
         await quiet.locator("section.thread a.title-link").first().click();
         await quiet.waitForTimeout(settled);
         await quiet.goBack();
         await quiet.waitForTimeout(settled);
         const glides = await quiet.evaluate(() => window.readGlides());
+        const transitions = await quiet.evaluate(() =>
+          window.readTransitions(),
+        );
+        const motion = await quiet.evaluate(() => {
+          const row = document.querySelector(".side-row");
+          const side = document.querySelector(".side");
+          return {
+            colour:
+              row === null
+                ? null
+                : `${getComputedStyle(row).transitionProperty} ${getComputedStyle(row).transitionDuration}`,
+            drawer:
+              side === null
+                ? null
+                : getComputedStyle(side).transitionProperty.includes(
+                    "translate",
+                  ),
+          };
+        });
         await still.close();
-        expect(glides).toEqual([]);
+        expect({ glides, transitions, motion }).toEqual({
+          glides: [],
+          transitions: 0,
+          motion: { colour: "background-color 0.22s", drawer: false },
+        });
       },
       slow,
     );

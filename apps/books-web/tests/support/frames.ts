@@ -107,3 +107,28 @@ export function recordGlides() {
   };
   Object.assign(window, recorded);
 }
+
+declare global {
+  interface Window {
+    readonly readTransitions: () => number;
+  }
+}
+
+export function countTransitions() {
+  let started = 0;
+  const start = Document.prototype.startViewTransition;
+  if (typeof start === "function") {
+    Object.defineProperty(Document.prototype, "startViewTransition", {
+      configurable: true,
+      writable: true,
+      value: function counted(this: Document, ...given: unknown[]) {
+        started += 1;
+        return Reflect.apply(start, this, given);
+      },
+    });
+  }
+  const recorded: Pick<Window, "readTransitions"> = {
+    readTransitions: () => started,
+  };
+  Object.assign(window, recorded);
+}

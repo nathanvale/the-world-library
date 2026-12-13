@@ -126,8 +126,6 @@ type Lifted = { readonly place: string; readonly md5: string };
 
 let lifted: Lifted | null = null;
 
-export const openWork = { types: ["work"] };
-
 export function opensFromChat(md5: string): boolean {
   return lifted?.md5 === md5;
 }
@@ -181,7 +179,6 @@ export function BookWorkView(props: {
           className="cover-link"
           tabIndex={-1}
           aria-hidden="true"
-          viewTransition={openWork}
           onClick={(event) => {
             liftWork(event, md5);
           }}
@@ -198,7 +195,6 @@ export function BookWorkView(props: {
               to="/works/$md5"
               params={{ md5 }}
               className="title-link"
-              viewTransition={openWork}
               onClick={(event) => {
                 liftWork(event, md5);
               }}
