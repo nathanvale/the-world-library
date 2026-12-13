@@ -10,7 +10,7 @@ import { testFolder } from "./test-folder";
 
 export const chatWithBooks = "11111111-1111-4111-8111-111111111111";
 const otherChat = "22222222-2222-4222-8222-222222222222";
-export const chatWithShelf = "33333333-3333-4333-8333-333333333333";
+export const chatWithManyBooks = "33333333-3333-4333-8333-333333333333";
 
 type Listed = {
   readonly md5: string;
@@ -43,7 +43,7 @@ const winterWords = [
   "Wool",
 ];
 
-const shelfListed: Listed[] = Array.from({ length: 35 }, (_, index) => ({
+const manyListed: Listed[] = Array.from({ length: 35 }, (_, index) => ({
   md5: (index + 16).toString(16).padStart(2, "0").repeat(16),
   title: `${winterWords[index % winterWords.length] ?? "Snow"} Tales ${String(index + 1)}`,
   author: `Wren Hollis ${String(index + 1)}`,
@@ -61,9 +61,9 @@ function recordsOf(chosen: readonly Listed[]) {
 }
 
 const books = recordsOf(listed);
-const shelf = recordsOf(shelfListed);
-const shelfFirstShown = 6;
-export const shelfBooks = shelf.length;
+const shelf = recordsOf(manyListed);
+const firstShownBooks = 6;
+export const manyBooks = shelf.length;
 const everyBook = [...books, ...shelf];
 
 export const firstBook = books[0]?.md5 ?? "";
@@ -187,7 +187,7 @@ function writeState(folder: string) {
     write(join(books_web, "covers", `${book.md5}.none`), "");
   }
   for (const book of books) writeEnrichment(books_web, book, false);
-  for (const book of shelf.slice(0, shelfFirstShown)) {
+  for (const book of shelf.slice(0, firstShownBooks)) {
     writeEnrichment(books_web, book);
   }
   const chats = join(
@@ -205,7 +205,7 @@ function writeState(folder: string) {
     transcript("Gentle books about gardens", ["I found four.", ...filler]),
   );
   write(
-    join(chats, `${chatWithShelf}.jsonl`),
+    join(chats, `${chatWithManyBooks}.jsonl`),
     transcript(
       "Books for a long winter",
       ["I found thirty-five.", ...filler.slice(0, 3)],
@@ -236,8 +236,8 @@ function writeState(folder: string) {
     household,
     bin,
     withBooks,
-    enrichShelf: () => {
-      for (const book of shelf.slice(shelfFirstShown)) {
+    enrichManyBooks: () => {
+      for (const book of shelf.slice(firstShownBooks)) {
         writeEnrichment(books_web, book);
       }
     },
@@ -264,7 +264,8 @@ function onlyThisMachine(): typeof fetch {
 export async function startWorld() {
   globalThis.fetch = onlyThisMachine();
   const folder = testFolder("books-web-frames-");
-  const { state, household, bin, withBooks, enrichShelf } = writeState(folder);
+  const { state, household, bin, withBooks, enrichManyBooks } =
+    writeState(folder);
   const catalogue = startEngine();
   Object.assign(process.env, {
     XDG_STATE_HOME: state,
@@ -297,7 +298,7 @@ export async function startWorld() {
   });
   return {
     base: server.url.origin,
-    enrichShelf,
+    enrichManyBooks,
     librarianSays: (text: string) => {
       const before = readFileSync(withBooks, "utf8");
       appendFileSync(

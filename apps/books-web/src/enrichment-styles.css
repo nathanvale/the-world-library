@@ -18,7 +18,7 @@
   font-weight: 600;
 }
 
-.enrichment-slot[data-reserved] {
+.enrichment-slot {
   min-block-size: calc(1.5em + 0.25em + 3em);
 }
 

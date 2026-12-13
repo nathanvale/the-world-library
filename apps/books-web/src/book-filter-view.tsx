@@ -36,13 +36,27 @@ export function workBooks(
   );
 }
 
+const chosenFilters = new Map<string, BookFilter>();
+
+function rememberedFilter(messages: readonly ChatMessage[]): Chosen | null {
+  const latest = messages.findLast((message) => message.kind === "books");
+  const filter =
+    latest === undefined ? undefined : chosenFilters.get(latest.id);
+  return latest === undefined || filter === undefined
+    ? null
+    : { id: latest.id, filter, turn: 0 };
+}
+
 export function threadFilter(
   messages: readonly ChatMessage[],
   chosen: Chosen | null,
 ): ThreadFilter {
   const latest = messages.findLast((message) => message.kind === "books");
   const books = latest?.kind === "books" ? latest.search.books : [];
-  const own = chosen !== null && chosen.id === latest?.id ? chosen : null;
+  const own =
+    chosen !== null && chosen.id === latest?.id
+      ? chosen
+      : rememberedFilter(messages);
   const filter = own?.filter ?? startFilter(books);
   return {
     id: latest?.id ?? null,
@@ -160,12 +174,10 @@ export function useBookFilter(messages: readonly ChatMessage[]) {
   function press(chip: FilterChip) {
     const { id, filter } = filtering;
     if (chip.disabled || id === null) return;
+    const next = toggledFilter(filter, chip.kind, chip.value);
+    chosenFilters.set(id, next);
     withMotion(() => {
-      setChosen({
-        id,
-        filter: toggledFilter(filter, chip.kind, chip.value),
-        turn: (chosen?.turn ?? 0) + 1,
-      });
+      setChosen({ id, filter: next, turn: (chosen?.turn ?? 0) + 1 });
     });
   }
   return { ...filtering, press };

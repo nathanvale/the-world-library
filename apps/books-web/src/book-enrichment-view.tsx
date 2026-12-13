@@ -192,7 +192,6 @@ export function EnrichmentView(props: {
   const key = editions.join(",");
   const known = useContext(enrichmentRead).get(editions[0] ?? "");
   const ready = settled.get(key) ?? known;
-  const [waited] = useState(() => ready === undefined);
 
   useEffect(() => {
     if (known !== undefined) settled.set(key, known);
@@ -222,10 +221,7 @@ export function EnrichmentView(props: {
         </p>
       )}
       {!wanted ? null : (
-        <div
-          className="enrichment-slot"
-          data-reserved={waited ? "" : undefined}
-        >
+        <div className="enrichment-slot">
           <EnrichmentSlot
             ready={ready}
             near={near}

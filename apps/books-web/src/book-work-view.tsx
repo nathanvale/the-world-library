@@ -159,13 +159,36 @@ function liftWork(event: MouseEvent<HTMLAnchorElement>, md5: string) {
   lifted = { place: card.id, md5 };
 }
 
-export const BookWorkView = memo(function BookWorkView(props: {
+type WorkProps = {
   readonly place: string;
   readonly appeal: string | null;
   readonly work: BookWork;
   readonly named: boolean;
   readonly onOpen: Open;
-}) {
+};
+
+function sameWork(a: BookWork, b: BookWork): boolean {
+  return (
+    a.id === b.id &&
+    a.title === b.title &&
+    a.author === b.author &&
+    a.book?.id === b.book?.id &&
+    a.editions.length === b.editions.length &&
+    a.editions.every((edition, index) => edition.id === b.editions[index]?.id)
+  );
+}
+
+function sameWorkProps(a: WorkProps, b: WorkProps): boolean {
+  return (
+    a.place === b.place &&
+    a.appeal === b.appeal &&
+    a.named === b.named &&
+    a.onOpen === b.onOpen &&
+    sameWork(a.work, b.work)
+  );
+}
+
+export const BookWorkView = memo(function BookWorkView(props: WorkProps) {
   const { work } = props;
   const [best, ...others] = work.editions;
   if (best === undefined) return null;
@@ -257,7 +280,7 @@ export const BookWorkView = memo(function BookWorkView(props: {
       )}
     </li>
   );
-});
+}, sameWorkProps);
 
 const firstShown = 6;
 const arrivedSearches = new Set<string>();
