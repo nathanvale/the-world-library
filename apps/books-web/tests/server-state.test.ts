@@ -7,6 +7,7 @@ import {
 import { emptyCard } from "../src/reader-card";
 import type { ReaderPage } from "../src/reader-state.server";
 import {
+  type BookPage,
   type OpenChat,
   type ServerReads,
   serverState,
@@ -28,6 +29,26 @@ function openChat(said: string): OpenChat {
       ],
     },
     enrichment: [],
+  };
+}
+
+const enriched = "0a".repeat(16);
+const late = "0b".repeat(16);
+
+function bookPage(md5: string): BookPage {
+  return {
+    book: {
+      id: `md5:${md5}`,
+      md5,
+      title: "The Garden Year",
+      author: "Ada Fern",
+      year: "2001",
+      format: "epub",
+      sizeBytes: 300_000,
+      languages: ["en"],
+    },
+    enrichment:
+      md5 === enriched ? { description: "A quiet year.", rating: null } : null,
   };
 }
 
@@ -57,6 +78,10 @@ function world(
       calls.push("reader page");
       return readerPage;
     },
+    bookPage: async (md5) => {
+      calls.push(`book page ${md5}`);
+      return bookPage(md5);
+    },
   };
   const client = new QueryClient();
   return { calls, client, state: serverState(reads) };
@@ -83,6 +108,21 @@ describe("server state in memory", () => {
     const second = await client.query(state.chat(session));
     expect(second).toBe(first);
     expect(calls).toEqual([`chat ${session}`]);
+  });
+
+  test("a book page with its enrichment is answered from memory the second time", async () => {
+    const { calls, client, state } = world();
+    const first = await client.query(state.bookPage(enriched));
+    const second = await client.query(state.bookPage(enriched));
+    expect(second).toBe(first);
+    expect(calls).toEqual([`book page ${enriched}`]);
+  });
+
+  test("a book page whose enrichment came too late is read again", async () => {
+    const { calls, client, state } = world();
+    await client.query(state.bookPage(late));
+    await client.query(state.bookPage(late));
+    expect(calls).toEqual([`book page ${late}`, `book page ${late}`]);
   });
 
   test("an unknown chat reads as nothing", async () => {

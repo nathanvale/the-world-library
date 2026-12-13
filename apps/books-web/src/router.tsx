@@ -30,7 +30,7 @@ export function getRouter() {
     context: { queryClient },
     defaultViewTransition: historyMorph(),
     defaultPreload: "intent",
-    defaultPreloadStaleTime: 30_000,
+    defaultPreloadStaleTime: 0,
   });
   setupRouterSsrQueryIntegration({ router, queryClient });
   return router;

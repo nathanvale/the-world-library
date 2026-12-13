@@ -218,9 +218,23 @@ describe.skipIf(process.env.BOOKS_WEB_FRAMES !== "on")("frames", () => {
           await title.hover();
           await page.waitForTimeout(settled / 2);
           const pointed = reads.length;
+          const files: string[] = [];
+          const fetched = (request: { url: () => string }) => {
+            if (request.url().includes("/books/")) files.push(request.url());
+          };
+          page.on("request", fetched);
+          const card = page.locator("section.thread li.book").nth(1);
+          await card.locator("a.fetch").hover();
+          await card.locator("button", { hasText: "Read here" }).hover();
+          await page.waitForTimeout(settled / 2);
+          const unread = reads.length;
           await step(page, () => title.click());
           page.off("request", count);
-          expect([scrolled, pointed, reads.length]).toEqual([0, 1, 1]);
+          page.off("request", fetched);
+          expect([scrolled, pointed, unread, reads.length]).toEqual([
+            0, 1, 1, 1,
+          ]);
+          expect(files).toEqual([]);
         },
         slow,
       );
