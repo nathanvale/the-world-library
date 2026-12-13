@@ -124,6 +124,10 @@ function settledMotion(): ScrollBehavior {
 
 const longestSettle = 600;
 
+function atEnd(thread: HTMLElement): boolean {
+  return thread.scrollHeight - thread.scrollTop - thread.clientHeight <= 1;
+}
+
 export function placeKey(place: string): string {
   return `thread-place:${place}`;
 }
@@ -172,21 +176,19 @@ export function useThreadFollow(
     if (thread !== null && restored.current !== place) {
       if (restoredPlace(thread)) return;
       if (restored.current !== place) {
-        thread.dataset.settling = "true";
+        delete thread.dataset.settling;
+        following.current = false;
+        thread.scrollTo({
+          top: Number(window.sessionStorage.getItem(placeKey(place))),
+          behavior: "instant",
+        });
+        lastTop.current = thread.scrollTop;
+        setAway(!threadFollow(thread));
         const giveUp = window.setTimeout(() => {
-          if (restored.current === place) return;
           restored.current = place;
-          delete thread.dataset.settling;
-          following.current = false;
-          thread.scrollTo({
-            top: Number(window.sessionStorage.getItem(placeKey(place))),
-            behavior: "instant",
-          });
-          lastTop.current = thread.scrollTop;
         }, longestSettle);
         return () => {
           window.clearTimeout(giveUp);
-          delete thread.dataset.settling;
         };
       }
     }
@@ -217,10 +219,19 @@ export function useThreadFollow(
         return;
       }
       if (following.current) toEnd("instant");
-      else if (box.current !== null) setAway(!threadFollow(box.current));
+      else {
+        window.clearTimeout(nextFrame);
+        nextFrame = window.setTimeout(() => {
+          if (box.current !== null) setAway(!threadFollow(box.current));
+        });
+      }
     });
+    let nextFrame = 0;
     watch.observe(content);
-    return () => watch.disconnect();
+    return () => {
+      window.clearTimeout(nextFrame);
+      watch.disconnect();
+    };
   }, [restart]);
 
   function onScroll() {
@@ -238,7 +249,7 @@ export function useThreadFollow(
     if (restored.current !== place) return;
     window.sessionStorage.setItem(
       placeKey(place),
-      String(Math.round(thread.scrollTop)),
+      atEnd(thread) ? "end" : String(Math.round(thread.scrollTop)),
     );
   }
 

@@ -1,6 +1,13 @@
 import { Link } from "@tanstack/react-router";
 import { DownloadControl } from "./book-card-view";
-import { type MouseEvent, useEffect, useRef, useState } from "react";
+import {
+  type MouseEvent,
+  memo,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   type BookCard,
   type BookSearch,
@@ -152,13 +159,36 @@ function liftWork(event: MouseEvent<HTMLAnchorElement>, md5: string) {
   lifted = { place: card.id, md5 };
 }
 
-export function BookWorkView(props: {
+type WorkProps = {
   readonly place: string;
   readonly appeal: string | null;
   readonly work: BookWork;
   readonly named: boolean;
   readonly onOpen: Open;
-}) {
+};
+
+function sameWork(a: BookWork, b: BookWork): boolean {
+  return (
+    a.id === b.id &&
+    a.title === b.title &&
+    a.author === b.author &&
+    a.book?.id === b.book?.id &&
+    a.editions.length === b.editions.length &&
+    a.editions.every((edition, index) => edition.id === b.editions[index]?.id)
+  );
+}
+
+function sameWorkProps(a: WorkProps, b: WorkProps): boolean {
+  return (
+    a.place === b.place &&
+    a.appeal === b.appeal &&
+    a.named === b.named &&
+    a.onOpen === b.onOpen &&
+    sameWork(a.work, b.work)
+  );
+}
+
+export const BookWorkView = memo(function BookWorkView(props: WorkProps) {
   const { work } = props;
   const [best, ...others] = work.editions;
   if (best === undefined) return null;
@@ -250,10 +280,11 @@ export function BookWorkView(props: {
       )}
     </li>
   );
-}
+}, sameWorkProps);
 
 const firstShown = 6;
 const arrivedSearches = new Set<string>();
+const openSearches = new Set<string>();
 
 export function BookSearchView(props: {
   readonly place: string;
@@ -265,8 +296,12 @@ export function BookSearchView(props: {
   readonly onOpen: Open;
 }) {
   const { search, filter } = props;
-  const works = bookWorks(filterBooks(search.books, filter));
-  const [open, setOpen] = useState(false);
+  const filterKey = JSON.stringify(filter);
+  const works = useMemo(
+    () => bookWorks(filterBooks(search.books, filter)),
+    [search.books, filterKey],
+  );
+  const [open, setOpen] = useState(() => openSearches.has(props.place));
   const key = usePageKey();
   const [arriving] = useState(
     () => pageOpen(key) && !arrivedSearches.has(props.place),
@@ -286,6 +321,7 @@ export function BookSearchView(props: {
       later.setAttribute("hidden", "until-found");
     }
     const reveal = () => {
+      openSearches.add(props.place);
       setOpen(true);
     };
     later.addEventListener("beforematch", reveal);
@@ -327,6 +363,7 @@ export function BookSearchView(props: {
           type="button"
           className="show-books"
           onClick={() => {
+            openSearches.add(props.place);
             setOpen(true);
           }}
         >

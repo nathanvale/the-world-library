@@ -61,7 +61,23 @@ function namesIn(segment: string): string[] {
   return names;
 }
 
-function readerNames(author: string): string[] {
+const mostRemembered = 4000;
+
+function rememberedBy<T>(read: (text: string) => T): (text: string) => T {
+  const seen = new Map<string, T>();
+  return (text) => {
+    const known = seen.get(text);
+    if (known !== undefined) return known;
+    if (seen.size >= mostRemembered) seen.clear();
+    const fresh = read(text);
+    seen.set(text, fresh);
+    return fresh;
+  };
+}
+
+const readerNames = rememberedBy(function readerNames(
+  author: string,
+): string[] {
   const seen = new Set<string>();
   return author
     .replace(asides, " ")
@@ -75,17 +91,17 @@ function readerNames(author: string): string[] {
       seen.add(key);
       return true;
     });
-}
+});
 
-export function readerName(author: string): string {
-  return readerNames(author).join(", ");
-}
+export const readerName = rememberedBy((author: string): string =>
+  readerNames(author).join(", "),
+);
 
-function nameKey(author: string): string {
+const nameKey = rememberedBy(function nameKey(author: string): string {
   const all = words(readerNames(author)[0] ?? "").sort();
   const full = all.filter((word) => word.length > 1);
   return (full.length > 0 ? full : all).join(" ");
-}
+});
 
 function withoutName(title: string, name: string): string {
   const all = title.split(" ");
@@ -100,14 +116,18 @@ function withoutName(title: string, name: string): string {
   return title;
 }
 
-function readerTitle(book: BookCard): string {
-  const title = shownWords(
-    book.title
+const shownTitleWords = rememberedBy((title: string) =>
+  shownWords(
+    title
       .replace(asides, " ")
       .replace(/\s+([:;,.])/g, "$1")
       .replace(/\s+/g, " ")
       .trim(),
-  );
+  ),
+);
+
+function readerTitle(book: BookCard): string {
+  const title = shownTitleWords(book.title);
   return withoutName(title, nameKey(book.author)) || title;
 }
 

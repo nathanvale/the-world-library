@@ -1,4 +1,12 @@
-import { type FormEvent, type ReactNode, useEffect, useState } from "react";
+import {
+  type FormEvent,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { flushSync } from "react-dom";
 import {
   createFileRoute,
@@ -142,6 +150,16 @@ function useOpenChat() {
   return { ...read, enrichment };
 }
 
+function useSteadyOpen(open: (book: BookCard) => void) {
+  const latest = useRef(open);
+  useLayoutEffect(() => {
+    latest.current = open;
+  });
+  return useCallback((book: BookCard) => {
+    latest.current(book);
+  }, []);
+}
+
 function BooksChat() {
   const { chats, active, startNew, busy, working, search, enrichment } =
     useOpenChat();
@@ -191,6 +209,7 @@ function BooksChat() {
   function openBookFrom(book: BookCard) {
     opened.show(book, drawer.hide);
   }
+  const openBook = useSteadyOpen(openBookFrom);
 
   async function retry(text: string) {
     const sent = await search(text);
@@ -252,7 +271,7 @@ function BooksChat() {
             onDraft={setDraft}
             onSend={send}
             onAsk={ask}
-            onOpen={openBookFrom}
+            onOpen={openBook}
             filtering={filtering}
             onFilter={filtering.press}
             greeting={greetingFor(reader)}

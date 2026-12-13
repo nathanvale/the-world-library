@@ -11,7 +11,7 @@
     "agent": "bun agent/launch.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "bun test tests",
-    "test:frames": "bun run build && BOOKS_WEB_FRAMES=on bun test tests/chat-frames.test.ts tests/book-frames.test.ts"
+    "test:frames": "bun run build && BOOKS_WEB_FRAMES=on bun test tests/chat-frames.test.ts tests/chat-works-frames.test.ts tests/book-frames.test.ts"
   },
   "dependencies": {
     "@tanstack/react-query": "5.108.7",

@@ -220,15 +220,30 @@ export function EnrichmentView(props: {
           <strong>The librarian:</strong> {props.appeal}
         </p>
       )}
-      {!wanted ? null : ready !== undefined ? (
-        <Shown enrichment={ready} again />
-      ) : near ? (
-        <Suspense fallback={<Waiting />}>
-          <Arrived promise={enrichmentOf(props.work, editions)} />
-        </Suspense>
-      ) : (
-        <Waiting />
+      {!wanted ? null : (
+        <div className="enrichment-slot">
+          <EnrichmentSlot
+            ready={ready}
+            near={near}
+            read={() => enrichmentOf(props.work, editions)}
+          />
+        </div>
       )}
     </div>
+  );
+}
+
+function EnrichmentSlot(props: {
+  readonly ready: Enrichment | undefined;
+  readonly near: boolean;
+  readonly read: () => Promise<Enrichment>;
+}) {
+  if (props.ready !== undefined)
+    return <Shown enrichment={props.ready} again />;
+  if (!props.near) return <Waiting />;
+  return (
+    <Suspense fallback={<Waiting />}>
+      <Arrived promise={props.read()} />
+    </Suspense>
   );
 }
