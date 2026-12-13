@@ -594,13 +594,34 @@ describe.skipIf(process.env.BOOKS_WEB_FRAMES !== "on")("frames", () => {
       async () => {
         await load(page, `/chat/${chatWithBooks}`);
         const steps = [];
+        await page.evaluate(() => {
+          const moved = new Set<Animation>();
+          const own = /^::view-transition-group\((?!root|dock|top-ground)/;
+          const tick = () => {
+            for (const animation of document.getAnimations()) {
+              const { effect } = animation;
+              const pseudo =
+                effect instanceof KeyframeEffect ? effect.pseudoElement : null;
+              if (pseudo !== null && own.test(pseudo)) moved.add(animation);
+            }
+            requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+          Object.assign(window, { movedBooks: moved });
+        });
         for (const name of ["EPUB", "EPUB", "PDF"]) {
           const chip = page
             .locator(".dock .filter-chip[aria-disabled=false]")
             .filter({ hasText: name });
           steps.push((await step(page, () => chip.click())).wrong);
         }
-        expect(steps).toEqual(steps.map(() => []));
+        const groups = await page.evaluate(
+          () => Reflect.get(window, "movedBooks").size,
+        );
+        expect({ steps, books: groups >= 2 }).toEqual({
+          steps: steps.map(() => []),
+          books: true,
+        });
       },
       slow,
     );

@@ -143,12 +143,6 @@ function liftWork(event: MouseEvent<HTMLAnchorElement>, md5: string) {
   lifted = { place: card.id, md5 };
 }
 
-function transitionName(named: boolean, book: BookCard): string | undefined {
-  return named
-    ? `book-${(book.md5 ?? book.id).replace(/[^a-z0-9]/gi, "")}`
-    : undefined;
-}
-
 export function BookWorkView(props: {
   readonly place: string;
   readonly appeal: string | null;
@@ -168,7 +162,7 @@ export function BookWorkView(props: {
       tabIndex={-1}
       data-book-id={best.id}
       data-lifted={lifted?.place === place ? true : undefined}
-      style={{ viewTransitionName: transitionName(props.named, best) }}
+      style={{ viewTransitionName: props.named ? "match-element" : undefined }}
     >
       {md5 === null ? (
         <CoverView work={work} />
