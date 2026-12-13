@@ -1,4 +1,10 @@
-import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  chmodSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { testFolder } from "./test-folder";
 
@@ -133,8 +139,9 @@ function writeState(folder: string) {
   const filler = Array.from({ length: 12 }, (_, index) =>
     `Here is a longer note number ${String(index)}. `.repeat(8),
   );
+  const withBooks = join(chats, `${chatWithBooks}.jsonl`);
   write(
-    join(chats, `${chatWithBooks}.jsonl`),
+    withBooks,
     transcript("Gentle books about gardens", ["I found four.", ...filler]),
   );
   write(
@@ -156,14 +163,14 @@ function writeState(folder: string) {
   const bin = join(folder, "bin");
   write(join(bin, "hc"), "#!/bin/sh\nexit 1\n");
   chmodSync(join(bin, "hc"), 0o755);
-  return { state, household, bin };
+  return { state, household, bin, withBooks };
 }
 
 type App = { fetch: (request: Request) => Promise<Response> | Response };
 
 export async function startWorld() {
   const folder = testFolder("books-web-frames-");
-  const { state, household, bin } = writeState(folder);
+  const { state, household, bin, withBooks } = writeState(folder);
   const engine = startEngine();
   Object.assign(process.env, {
     XDG_STATE_HOME: state,
@@ -196,6 +203,20 @@ export async function startWorld() {
   });
   return {
     base: server.url.origin,
+    librarianSays: (text: string) => {
+      const before = readFileSync(withBooks, "utf8");
+      appendFileSync(
+        withBooks,
+        `\n${line({
+          type: "assistant",
+          uuid: `later-${String(Date.now())}`,
+          message: { content: [{ type: "text", text }] },
+        })}`,
+      );
+      return () => {
+        writeFileSync(withBooks, before);
+      };
+    },
     stop: () => {
       void server.stop(true);
       void engine.stop(true);

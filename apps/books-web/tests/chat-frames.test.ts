@@ -21,9 +21,12 @@ const devices = {
 const settled = 1500;
 const slow = 60_000;
 
+type Launch = { readonly ignoreDefaultArgs?: string[] };
+
 const engines = {
-  chromium: () => chromium.launch({ channel: "chrome", headless: true }),
-  webkit: () => webkit.launch({ headless: true }),
+  chromium: (launch: Launch = {}) =>
+    chromium.launch({ channel: "chrome", headless: true, ...launch }),
+  webkit: (launch: Launch = {}) => webkit.launch({ headless: true, ...launch }),
 } as const;
 
 type Engine = keyof typeof engines;
@@ -394,6 +397,66 @@ describe.skipIf(process.env.BOOKS_WEB_FRAMES !== "on")("frames", () => {
           glides: [],
           faults: [],
         });
+      },
+      slow,
+    );
+
+    test.skipIf(engine === "webkit")(
+      "leaving the site and pressing Back brings the chat back from the back/forward cache, up to date",
+      async () => {
+        const away = Bun.serve({
+          port: 0,
+          fetch: () =>
+            new Response("<p>Somewhere else</p>", {
+              headers: { "content-type": "text/html" },
+            }),
+        });
+        const cached = await engines[engine]({
+          ignoreDefaultArgs: ["--disable-back-forward-cache"],
+        });
+        const context = await cached.newContext(devices[device]);
+        const tab = await context.newPage();
+        await tab.addInitScript(() => {
+          const shows: boolean[] = [];
+          addEventListener("pageshow", (event) => {
+            shows.push(event instanceof PageTransitionEvent && event.persisted);
+          });
+          Object.assign(window, { readShows: () => shows });
+        });
+        await tab.goto(`${world.base}/chat/${chatWithBooks}`);
+        await tab.waitForTimeout(settled);
+        await tab.goto(away.url.href);
+        const unsay = world.librarianSays("One more garden book.");
+        await tab.waitForTimeout(settled);
+        await tab.goBack({ waitUntil: "commit" });
+        await tab.waitForTimeout(settled);
+        const restored = await tab.evaluate(() => ({
+          shows: Reflect.apply(
+            Reflect.get(window, "readShows"),
+            window,
+            [],
+          ) as boolean[],
+          blocked: JSON.stringify(
+            Reflect.get(
+              performance.getEntriesByType("navigation")[0] ?? {},
+              "notRestoredReasons",
+            ) ?? null,
+          ),
+        }));
+        const books = await tab.locator("section.thread li.book").count();
+        const later = await tab
+          .locator("section.thread .said", { hasText: "One more garden book." })
+          .count();
+        await cached.close();
+        unsay();
+        void away.stop(true);
+        const back = restored.shows.at(-1) === true;
+        expect({
+          shows: restored.shows,
+          books,
+          later,
+          blocked: back ? null : restored.blocked,
+        }).toEqual({ shows: [false, true], books: 4, later: 1, blocked: null });
       },
       slow,
     );
