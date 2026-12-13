@@ -201,6 +201,26 @@ describe.skipIf(process.env.BOOKS_WEB_FRAMES !== "on")("frames", () => {
     );
 
     test(
+      "opening a book puts focus on its title, and a fresh load leaves focus alone",
+      async () => {
+        await load(page, `/chat/${chatWithBooks}`);
+        const title = page.locator("section.thread a.title-link").first();
+        await title.focus();
+        await step(page, () => page.keyboard.press("Enter"));
+        const opened = await page.evaluate(() => document.activeElement?.id);
+        await load(page, `/works/${firstBook}`);
+        const fresh = await page.evaluate(
+          () => document.activeElement?.tagName,
+        );
+        expect({ opened, fresh }).toEqual({
+          opened: "work-title",
+          fresh: "BODY",
+        });
+      },
+      slow,
+    );
+
+    test(
       "the chosen book's cover, title and author glide to its page and back",
       async () => {
         await load(page, `/chat/${chatWithBooks}`);
