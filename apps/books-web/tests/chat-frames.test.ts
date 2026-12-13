@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { type Browser, type Page, chromium } from "playwright-core";
-import { type Frame, recordFrames } from "./support/frames";
+import { type Frame, recordFrames, recordGlides } from "./support/frames";
 import { chatWithBooks, firstBook, startWorld } from "./support/frame-world";
 
 const devices = {
@@ -97,6 +97,7 @@ describe.skipIf(process.env.BOOKS_WEB_FRAMES !== "on")("frames", () => {
         const context = await browser.newContext(devices[device]);
         page = await context.newPage();
         await page.addInitScript(recordFrames);
+        await page.addInitScript(recordGlides);
         const cdp = await context.newCDPSession(page);
         await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
       });
@@ -168,6 +169,44 @@ describe.skipIf(process.env.BOOKS_WEB_FRAMES !== "on")("frames", () => {
             `/chat/${chatWithBooks}`,
             `/chat/${chatWithBooks}`,
           ]);
+        },
+        slow,
+      );
+
+      test(
+        "the chosen book's cover, title and author glide to its page and back",
+        async () => {
+          await load(page, `/chat/${chatWithBooks}`);
+          const title = page.locator("section.thread a.title-link").first();
+          await page.evaluate(() => window.readGlides());
+          await step(page, () => title.click());
+          const there = await page.evaluate(() => window.readGlides());
+          await step(page, () => page.goBack());
+          const back = await page.evaluate(() => window.readGlides());
+          const glide = ["work-author", "work-cover", "work-title"];
+          expect([there, back]).toEqual([glide, glide]);
+        },
+        slow,
+      );
+
+      test(
+        "a reader who asks for less motion moves to a book page and back at once",
+        async () => {
+          const still = await browser.newContext({
+            ...devices[device],
+            reducedMotion: "reduce",
+          });
+          const quiet = await still.newPage();
+          await quiet.addInitScript(recordGlides);
+          await quiet.goto(`${world.base}/chat/${chatWithBooks}`);
+          await quiet.waitForTimeout(settled);
+          await quiet.locator("section.thread a.title-link").first().click();
+          await quiet.waitForTimeout(settled);
+          await quiet.goBack();
+          await quiet.waitForTimeout(settled);
+          const glides = await quiet.evaluate(() => window.readGlides());
+          await still.close();
+          expect(glides).toEqual([]);
         },
         slow,
       );

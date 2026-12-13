@@ -147,7 +147,6 @@
 }
 
 .work-book > .cover {
-  view-transition-name: work-cover;
   -webkit-box-reflect: below 0.08em
     linear-gradient(transparent 62%, rgb(255 255 255 / 0.22));
 }
@@ -239,6 +238,10 @@
   .work-title {
     font-size: 1.65em;
   }
+}
+
+.work-facts > :is(.work-title, .work-author) {
+  align-self: start;
 }
 
 .work-author {
@@ -361,6 +364,50 @@
   .work-facts > * {
     animation: fact-rise 760ms var(--ease) both;
     animation-delay: calc(220ms + var(--step, 0) * 80ms);
+  }
+
+  .work-book > .cover {
+    view-transition-name: work-cover;
+  }
+
+  .work-facts > .work-title {
+    view-transition-name: work-title;
+  }
+
+  .work-facts > .work-author {
+    view-transition-name: work-author;
+  }
+
+  .work-page[data-arrival="lifted"]
+    .work-facts
+    > :is(.work-title, .work-author) {
+    animation: none;
+  }
+
+  ::view-transition-group(work-cover),
+  ::view-transition-group(work-title),
+  ::view-transition-group(work-author) {
+    animation-duration: 300ms;
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  ::view-transition-old(work-title),
+  ::view-transition-old(work-author) {
+    animation-duration: 120ms;
+  }
+
+  ::view-transition-new(work-title),
+  ::view-transition-new(work-author) {
+    animation-duration: 160ms;
+    animation-delay: 40ms;
+  }
+
+  ::view-transition-old(work-title),
+  ::view-transition-new(work-title),
+  ::view-transition-old(work-author),
+  ::view-transition-new(work-author) {
+    inline-size: auto;
+    block-size: 100%;
   }
 
   .share-button:is([data-outcome="shared"], [data-outcome="copied"]) {

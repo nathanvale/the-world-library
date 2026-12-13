@@ -78,3 +78,32 @@ export function recordFrames() {
   };
   Object.assign(window, recorded);
 }
+
+declare global {
+  interface Window {
+    readonly readGlides: () => string[];
+  }
+}
+
+export function recordGlides() {
+  const glides = new Set<string>();
+  const tick = () => {
+    for (const animation of document.getAnimations()) {
+      const { effect } = animation;
+      const pseudo =
+        effect instanceof KeyframeEffect ? (effect.pseudoElement ?? "") : "";
+      const glide = /^::view-transition-group\((work-[a-z]+)\)$/.exec(pseudo);
+      if (glide?.[1] !== undefined) glides.add(glide[1]);
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+  const recorded: Pick<Window, "readGlides"> = {
+    readGlides: () => {
+      const read = [...glides].sort();
+      glides.clear();
+      return read;
+    },
+  };
+  Object.assign(window, recorded);
+}

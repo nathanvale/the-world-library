@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { type CSSProperties, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { DownloadControl } from "./book-card-view";
 import { type BookCard, bookFileRoute, readableSize } from "./book-card";
@@ -6,7 +6,7 @@ import { EnrichmentView, WithEnrichment } from "./book-enrichment-view";
 import { toChat } from "./chat-read";
 import type { Enrichment } from "./book-enrichment.server";
 import { bookWorks, coverTint } from "./book-work";
-import { CoverView } from "./book-work-view";
+import { CoverView, opensFromChat, openWork } from "./book-work-view";
 import { useTextSize } from "./chat-title-view";
 import { SendLinkControl } from "./send-link-control";
 
@@ -49,6 +49,7 @@ export function BookPageView({
   readonly enrichment: Enrichment | null;
 }) {
   const [textSize] = useTextSize();
+  const [lifted] = useState(() => book.md5 !== null && opensFromChat(book.md5));
   const navigate = useNavigate();
   const [work] = bookWorks([book]);
   if (work === undefined || book.md5 === null) return null;
@@ -58,11 +59,12 @@ export function BookPageView({
       className="work-page"
       data-tint={coverTint(work)}
       data-text-size={textSize}
+      data-arrival={lifted ? "lifted" : undefined}
     >
       <Link
         to="/"
         className="work-home"
-        viewTransition
+        viewTransition={openWork}
         onClick={(event) => {
           const session = toChat();
           if (session === null) return;
@@ -70,7 +72,7 @@ export function BookPageView({
           void navigate({
             to: "/chat/$session",
             params: { session },
-            viewTransition: true,
+            viewTransition: openWork,
           });
         }}
       >
