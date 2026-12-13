@@ -131,6 +131,22 @@ describe.skipIf(process.env.BOOKS_WEB_FRAMES !== "on")("frames", () => {
     );
 
     test(
+      "a book page's motion ends within five seconds",
+      async () => {
+        await load(page, `/works/${firstBook}`);
+        const endless = await page.evaluate(() =>
+          document
+            .getAnimations()
+            .map((animation) => animation.effect?.getComputedTiming())
+            .filter((timing) => (timing?.endTime ?? 0) > 5000)
+            .map((timing) => String(timing?.endTime)),
+        );
+        expect(endless).toEqual([]);
+      },
+      slow,
+    );
+
+    test(
       "a saved text size shows from the first frame",
       async () => {
         await page.context().addCookies([
