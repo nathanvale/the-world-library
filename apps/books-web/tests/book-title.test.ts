@@ -182,6 +182,55 @@ describe("catalogue noise around a title is tidied away", () => {
   });
 });
 
+describe("a series number in front of the book's own title is dropped", () => {
+  const numbered: Seen[] = [
+    ["Hunger Games 01 - The Hunger Games", "The Hunger Games", null],
+    ["Hunger Games 01-The Hunger Games", "The Hunger Games", null],
+    [
+      "Harry Potter 06: Harry Potter und der Halbblutprinz",
+      "Harry Potter und der Halbblutprinz",
+      null,
+    ],
+    ["Discworld #3: Equal Rites", "Equal Rites", null],
+  ];
+  test.each(numbered)("%s", (...seen) => {
+    expectShown(seen);
+  });
+
+  const kept: Seen[] = [
+    ["Catch-22: The Story of a War", "Catch-22", "The Story of a War"],
+    [
+      "Apollo 13: The Untold Story of Apollo",
+      "Apollo 13",
+      "The Untold Story of Apollo",
+    ],
+    [
+      "The Art of Computer Programming, Volume 1: Fundamental Algorithms",
+      "The Art of Computer Programming, Volume 1",
+      "Fundamental Algorithms",
+    ],
+    ["Fahrenheit 451", "Fahrenheit 451", null],
+  ];
+  test.each(kept)("a number that is part of the title stays: %s", (...seen) => {
+    expectShown(seen);
+  });
+});
+
+describe("a known acronym is capitalised in a mixed case title", () => {
+  const acronyms: Seen[] = [
+    [
+      "Dealing With Adhd In Adults: Your 8 Most Common Questions",
+      "Dealing With ADHD In Adults",
+      "Your 8 Most Common Questions",
+    ],
+    ["Learning Html and Css", "Learning HTML and CSS", null],
+    ["The Uk Travel Guide", "The Uk Travel Guide", null],
+  ];
+  test.each(acronyms)("%s", (...seen) => {
+    expectShown(seen);
+  });
+});
+
 describe("a long title is cut on a word with an ellipsis", () => {
   test("a title that fits is left whole", () => {
     expect(cutTitle("The Hunger Games", 20), rerun).toBe("The Hunger Games");
