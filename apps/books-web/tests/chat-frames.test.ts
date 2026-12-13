@@ -190,6 +190,42 @@ describe.skipIf(process.env.BOOKS_WEB_FRAMES !== "on")("frames", () => {
       );
 
       test(
+        "pointing at a book reads its page once, and scrolling past reads nothing",
+        async () => {
+          await load(page, `/chat/${chatWithBooks}`);
+          const reads: string[] = [];
+          const count = (request: { url: () => string }) => {
+            if (request.url().includes("/_serverFn/"))
+              reads.push(request.url());
+          };
+          page.on("request", count);
+          const thread = page.locator("section.thread");
+          const box = await thread.boundingBox();
+          if (device === "desktop" && box !== null) {
+            await page.mouse.move(box.x + box.width / 2, box.y + 40);
+            for (const delta of [-600, 600, -600]) {
+              await page.mouse.wheel(0, delta);
+              await page.waitForTimeout(80);
+            }
+          } else {
+            await thread.evaluate((element) => {
+              element.scrollBy(0, -600);
+            });
+          }
+          await page.waitForTimeout(settled / 2);
+          const scrolled = reads.length;
+          const title = page.locator("section.thread a.title-link").first();
+          await title.hover();
+          await page.waitForTimeout(settled / 2);
+          const pointed = reads.length;
+          await step(page, () => title.click());
+          page.off("request", count);
+          expect([scrolled, pointed, reads.length]).toEqual([0, 1, 1]);
+        },
+        slow,
+      );
+
+      test(
         "a reader who asks for less motion moves to a book page and back at once",
         async () => {
           const still = await browser.newContext({

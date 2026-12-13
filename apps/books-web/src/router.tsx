@@ -29,6 +29,8 @@ export function getRouter() {
     scrollRestoration: true,
     context: { queryClient },
     defaultViewTransition: historyMorph(),
+    defaultPreload: "intent",
+    defaultPreloadStaleTime: 30_000,
   });
   setupRouterSsrQueryIntegration({ router, queryClient });
   return router;
