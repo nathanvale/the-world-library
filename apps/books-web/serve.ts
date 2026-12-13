@@ -39,6 +39,7 @@ if (readerFromEnv().length > 0) {
 const household = await readHousehold();
 const port = Number(process.env.PORT ?? 3018);
 const longestBookFetchSeconds = 255;
+const hashedFile = "public, max-age=31536000, immutable";
 
 Bun.serve({
   port,
@@ -47,7 +48,9 @@ Bun.serve({
     const path = new URL(request.url).pathname;
     if (path.startsWith("/assets/") && !path.includes("..")) {
       const file = Bun.file(`${import.meta.dir}/dist/client${path}`);
-      if (await file.exists()) return new Response(file);
+      if (await file.exists()) {
+        return new Response(file, { headers: { "Cache-Control": hashedFile } });
+      }
     }
     const preview = await linkPreviewResponse(request, household.publicOrigin);
     if (preview !== null) return preview;
