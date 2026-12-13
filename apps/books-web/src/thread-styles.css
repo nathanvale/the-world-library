@@ -400,3 +400,12 @@
 .show-books:hover {
   background: light-dark(#dcdcdc, #3e3e3e);
 }
+
+.said[data-revealing],
+.said[data-paced] {
+  text-wrap: wrap;
+}
+
+.working[data-quiet="true"] {
+  visibility: hidden;
+}
