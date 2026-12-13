@@ -1,0 +1,235 @@
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { type Browser, type Page, chromium } from "playwright-core";
+import { type Frame, recordFrames } from "./support/frames";
+import { chatWithBooks, firstBook, startWorld } from "./support/frame-world";
+
+const devices = {
+  desktop: { viewport: { width: 1280, height: 800 } },
+  phone: {
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 3,
+    isMobile: true,
+    hasTouch: true,
+  },
+} as const;
+
+const settled = 1500;
+const slow = 60_000;
+
+let world: Awaited<ReturnType<typeof startWorld>>;
+let browser: Browser;
+
+function readFrames(page: Page): Promise<Frame[]> {
+  return page.evaluate(() =>
+    window.readFrames().filter((frame) => frame.page !== "none"),
+  );
+}
+
+function frameNow(page: Page): Promise<Frame> {
+  return page.evaluate(() => window.frameNow());
+}
+
+function same(a: Frame, b: Frame): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+function samePage(a: Frame, b: Frame): boolean {
+  return a.page === b.page && a.title === b.title;
+}
+
+function wrongWhileLoading(frames: readonly Frame[]): Frame[] {
+  const end = frames.at(-1);
+  return end === undefined ? [] : frames.filter((frame) => !same(frame, end));
+}
+
+function wrongBetween(frames: readonly Frame[], from: Frame): Frame[] {
+  const end = frames.at(-1);
+  if (end === undefined) return [];
+  return frames.filter((frame) =>
+    samePage(frame, end) ? !same(frame, end) : !samePage(frame, from),
+  );
+}
+
+async function step(page: Page, act: () => Promise<unknown>) {
+  const from = await frameNow(page);
+  await readFrames(page);
+  await act();
+  await page.waitForTimeout(settled);
+  const frames = await readFrames(page);
+  return { wrong: wrongBetween(frames, from), end: await frameNow(page) };
+}
+
+async function load(page: Page, path: string) {
+  await page.goto(`${world.base}${path}`);
+  await page.waitForTimeout(settled * 2);
+  const frames = await readFrames(page);
+  return {
+    frames,
+    wrong: wrongWhileLoading(frames),
+    end: await frameNow(page),
+  };
+}
+
+async function openChats(page: Page, device: keyof typeof devices) {
+  if (device === "phone") {
+    await page.locator('button[aria-label="Chats"]').click();
+    await page.waitForTimeout(settled / 2);
+  }
+}
+
+describe.skipIf(process.env.BOOKS_WEB_FRAMES !== "on")("frames", () => {
+  beforeAll(async () => {
+    world = await startWorld();
+    browser = await chromium.launch({ channel: "chrome", headless: true });
+  });
+
+  afterAll(async () => {
+    await browser.close();
+    world.stop();
+  });
+
+  describe.each(Object.keys(devices) as (keyof typeof devices)[])(
+    "on a %s",
+    (device) => {
+      let page: Page;
+
+      beforeAll(async () => {
+        const context = await browser.newContext(devices[device]);
+        page = await context.newPage();
+        await page.addInitScript(recordFrames);
+        const cdp = await context.newCDPSession(page);
+        await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+      });
+
+      test(
+        "a new chat paints only its finished page while it loads",
+        async () => {
+          const loaded = await load(page, "/");
+          expect(loaded.wrong).toEqual([]);
+          expect(loaded.end.title).toBe("New chat");
+        },
+        slow,
+      );
+
+      test(
+        "an open chat paints only its finished page, at its end, while it loads",
+        async () => {
+          const loaded = await load(page, `/chat/${chatWithBooks}`);
+          expect(loaded.wrong).toEqual([]);
+          expect(loaded.end.books).toBeGreaterThan(0);
+          expect(loaded.end.fromEnd).toBeLessThanOrEqual(2);
+        },
+        slow,
+      );
+
+      test(
+        "a book page paints only its finished page while it loads",
+        async () => {
+          const loaded = await load(page, `/works/${firstBook}`);
+          expect(loaded.wrong).toEqual([]);
+          expect(loaded.end.page).toBe("book");
+        },
+        slow,
+      );
+
+      test(
+        "a saved text size shows from the first frame",
+        async () => {
+          await page.context().addCookies([
+            {
+              name: "books-web.text-size",
+              value: "largest",
+              url: world.base,
+            },
+          ]);
+          const loaded = await load(page, `/chat/${chatWithBooks}`);
+          await page.context().clearCookies();
+          expect(loaded.frames.map((frame) => frame.size)).toEqual(
+            loaded.frames.map(() => "largest"),
+          );
+        },
+        slow,
+      );
+
+      test(
+        "moving between a chat and a book page shows no wrong frame",
+        async () => {
+          await load(page, `/chat/${chatWithBooks}`);
+          const title = page.locator("section.thread a.title-link").first();
+          const toBook = await step(page, () => title.click());
+          const home = await step(page, () =>
+            page.locator("a.work-home").click(),
+          );
+          await step(page, () => title.click());
+          const back = await step(page, () => page.goBack());
+          expect([toBook.wrong, home.wrong, back.wrong]).toEqual([[], [], []]);
+          expect([toBook.end.page, home.end.url, back.end.url]).toEqual([
+            "book",
+            `/chat/${chatWithBooks}`,
+            `/chat/${chatWithBooks}`,
+          ]);
+        },
+        slow,
+      );
+
+      test(
+        "choosing chats moves the address and shows no wrong frame",
+        async () => {
+          await load(page, `/chat/${chatWithBooks}`);
+          await openChats(page, device);
+          const other = await step(page, () =>
+            page
+              .locator("ul[aria-labelledby=chats-label] button.side-row")
+              .filter({ hasText: "Books about rivers" })
+              .click(),
+          );
+          const back = await step(page, () => page.goBack());
+          await openChats(page, device);
+          const fresh = await step(page, () =>
+            page.locator('button[aria-label="New chat"]').click(),
+          );
+          expect([other.wrong, back.wrong, fresh.wrong]).toEqual([[], [], []]);
+          expect([other.end.title, back.end.url, fresh.end.url]).toEqual([
+            "Books about rivers",
+            `/chat/${chatWithBooks}`,
+            "/",
+          ]);
+        },
+        slow,
+      );
+
+      test(
+        "opening and closing the reader card shows no wrong frame",
+        async () => {
+          await load(page, `/chat/${chatWithBooks}`);
+          await openChats(page, device);
+          const opened = await step(page, () =>
+            page
+              .locator("button.side-row", { hasText: "knows about me" })
+              .click(),
+          );
+          const closed = await step(page, () => page.keyboard.press("Escape"));
+          expect([opened.wrong, closed.wrong]).toEqual([[], []]);
+          expect([opened.end.dialog, closed.end.dialog]).toEqual([true, false]);
+        },
+        slow,
+      );
+
+      test(
+        "filtering books shows no wrong frame",
+        async () => {
+          await load(page, `/chat/${chatWithBooks}`);
+          const steps = [];
+          for (const name of ["EPUB", "EPUB", "PDF"]) {
+            const chip = page
+              .locator(".dock .filter-chip[aria-disabled=false]")
+              .filter({ hasText: name });
+            steps.push((await step(page, () => chip.click())).wrong);
+          }
+          expect(steps).toEqual(steps.map(() => []));
+        },
+        slow,
+      );
+    },
+  );
+});

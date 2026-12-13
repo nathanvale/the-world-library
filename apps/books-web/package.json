@@ -10,7 +10,8 @@
     "start": "bun serve.ts",
     "agent": "bun agent/launch.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "bun test tests"
+    "test": "bun test tests",
+    "test:frames": "bun run build && BOOKS_WEB_FRAMES=on bun test tests/chat-frames.test.ts"
   },
   "dependencies": {
     "@tanstack/react-router": "1.171.0",
@@ -27,6 +28,7 @@
     "@vitejs/plugin-react": "6.3.1",
     "axe-core": "4.14.1",
     "happy-dom": "21.0.4",
+    "playwright-core": "1.65.2",
     "tailwindcss": "4.3.5",
     "vite": "8.4.1"
   }

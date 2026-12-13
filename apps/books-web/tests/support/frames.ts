@@ -1,0 +1,80 @@
+export type Frame = {
+  readonly page: "chat" | "book" | "none";
+  readonly url: string;
+  readonly title: string | null;
+  readonly greeting: string | null;
+  readonly messages: number;
+  readonly books: number;
+  readonly chats: number;
+  readonly waiting: number;
+  readonly busy: number;
+  readonly fromEnd: number | null;
+  readonly dialog: boolean;
+  readonly size: string | null;
+};
+
+declare global {
+  interface Window {
+    readonly readFrames: () => Frame[];
+    readonly frameNow: () => Frame;
+  }
+}
+
+export function recordFrames() {
+  const text = (selector: string) =>
+    document.querySelector(selector)?.textContent?.trim().slice(0, 60) ?? null;
+  const pageNow = (): Frame["page"] => {
+    if (document.querySelector("main.work-page") !== null) return "book";
+    if (document.querySelector(".reader") === null) return "none";
+    return document.querySelector(".thread[data-settling]") === null
+      ? "chat"
+      : "none";
+  };
+  const frameNow = (): Frame => {
+    const thread = document.querySelector("section.thread");
+    const dialog = document.querySelector("dialog.reader-card");
+    return {
+      page: pageNow(),
+      url: location.pathname,
+      title: text("#chat-title") ?? text(".work-title"),
+      greeting: text(".welcome h2"),
+      messages:
+        document.querySelector(".messages:not(.skeleton)")?.children.length ??
+        0,
+      books: document.querySelectorAll("li.book:not([hidden])").length,
+      chats: document.querySelectorAll(".side-list:not(.skeleton) li").length,
+      waiting: document.querySelectorAll(".enrichment-waiting").length,
+      busy: document.querySelectorAll('[aria-busy="true"]').length,
+      fromEnd:
+        thread === null
+          ? null
+          : Math.round(
+              thread.scrollHeight - thread.scrollTop - thread.clientHeight,
+            ),
+      dialog: dialog instanceof HTMLDialogElement && dialog.open,
+      size:
+        document
+          .querySelector("[data-text-size]")
+          ?.getAttribute("data-text-size") ?? null,
+    };
+  };
+  const frames: Frame[] = [];
+  let last = "";
+  const tick = () => {
+    if (document.body !== null) {
+      const frame = frameNow();
+      const key = JSON.stringify(frame);
+      if (key !== last) {
+        last = key;
+        frames.push(frame);
+      }
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+  const recorded: Pick<Window, "readFrames" | "frameNow"> = {
+    readFrames: () => frames.splice(0),
+    frameNow,
+  };
+  Object.assign(window, recorded);
+}
