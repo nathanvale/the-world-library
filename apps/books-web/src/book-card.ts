@@ -1,3 +1,5 @@
+import { shownTitle, titleLine } from "./book-title";
+
 export type BookCard = {
   readonly id: string;
   readonly md5: string | null;
@@ -105,7 +107,7 @@ export function readableSize(sizeBytes: number | null): string {
 }
 
 export function downloadFileName(book: BookCard): string {
-  const stem = book.title
+  const stem = titleLine(shownTitle(book.title))
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")

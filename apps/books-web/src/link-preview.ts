@@ -1,5 +1,6 @@
 import type { BookCard } from "./book-card";
 import { bookWorks } from "./book-work";
+import { shownTitle, titleLine } from "./book-title";
 
 type LinkPreviewRoute = {
   readonly md5: string;
@@ -53,7 +54,9 @@ export function previewWork(book: BookCard): PreviewWork {
 }
 
 export function linkPreviewPage(book: BookCard, origin: string): string {
-  const { title, author } = previewWork(book);
+  const work = previewWork(book);
+  const title = titleLine(shownTitle(work.title));
+  const { author } = work;
   const md5 = book.md5 ?? "";
   const page = `${origin}/works/${md5}`;
   const cover = `${origin}${previewPageRoute(md5)}/cover.jpg`;

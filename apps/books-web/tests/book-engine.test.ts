@@ -161,4 +161,20 @@ describe("book card", () => {
       }),
     ).toBe("books-web-nigella-express-good-food-fast-04cefa6a.epub");
   });
+
+  test("download names leave out a subtitle of search words", () => {
+    expect(
+      downloadFileName({
+        id: nigella.id,
+        md5: nigella.md5,
+        title:
+          "2020 GREATEST POP PIANO SHEET MUSIC BOOK: Songbooks For Piano - Piano Music - Sheet Music - Gift - Keyboard - Score",
+        author: "",
+        year: null,
+        format: "epub",
+        sizeBytes: null,
+        languages: ["en"],
+      }),
+    ).toBe("books-web-2020-greatest-pop-piano-sheet-music-book-04cefa6a.epub");
+  });
 });
