@@ -379,8 +379,7 @@
   }
 
   .work-page[data-arrival="lifted"]
-    .work-facts
-    > :is(.work-title, .work-author) {
+    :is(.work-book, .work-facts > :is(.work-title, .work-author)) {
     animation: none;
   }
 

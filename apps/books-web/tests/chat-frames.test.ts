@@ -221,6 +221,25 @@ describe.skipIf(process.env.BOOKS_WEB_FRAMES !== "on")("frames", () => {
     );
 
     test(
+      "the gliding cover's book does not swing in while it glides",
+      async () => {
+        await load(page, `/chat/${chatWithBooks}`);
+        const title = page.locator("section.thread a.title-link").first();
+        await title.click();
+        await page.waitForSelector("main.work-page .work-book");
+        const swinging = await page.evaluate(() =>
+          (document.querySelector(".work-book")?.getAnimations() ?? []).map(
+            (animation) =>
+              animation instanceof CSSAnimation ? animation.animationName : "",
+          ),
+        );
+        await page.waitForTimeout(settled);
+        expect(swinging).toEqual([]);
+      },
+      slow,
+    );
+
+    test(
       "the chosen book's cover, title and author glide to its page and back",
       async () => {
         await load(page, `/chat/${chatWithBooks}`);
