@@ -3,6 +3,7 @@ import {
   type readChat,
   readChatPage,
   readChats,
+  readOpenChat,
   sendToChat,
   startChat,
   streamChat,
@@ -55,7 +56,7 @@ async function followChat(
 }
 
 let nextId = 0;
-export function newId(prefix: string): string {
+function newId(prefix: string): string {
   nextId += 1;
   return `${prefix}-${String(nextId)}`;
 }
@@ -63,7 +64,7 @@ export function newId(prefix: string): string {
 type ChatRead = {
   readonly conversations: readonly Conversation[];
   readonly active: Conversation;
-  readonly add: (conversation: Conversation) => void;
+  readonly startNew: () => void;
   readonly busy: boolean;
   readonly chatsLoaded: boolean;
   readonly working: boolean;
@@ -86,56 +87,105 @@ function withSaved(
 let remembered: readonly Conversation[] | null = null;
 
 type ChatPage = Awaited<ReturnType<typeof readChatPage>>;
+type OpenChat = NonNullable<Awaited<ReturnType<typeof readOpenChat>>>;
 
-export function readChatPageOnce(
-  chat: string | null,
-): Promise<ChatPage> | null {
-  if (
-    typeof window !== "undefined" &&
-    remembered !== null &&
-    isReaderPageRead()
-  ) {
-    return null;
-  }
-  return readChatPage({ data: chat });
+const onServer = typeof window === "undefined";
+
+export function readChatPageOnce(): Promise<ChatPage> | null {
+  if (!onServer && remembered !== null && isReaderPageRead()) return null;
+  return readChatPage();
 }
 
-function conversationsOf(page: ChatPage | null): readonly Conversation[] {
-  const all = [newConversation("chat-0")];
-  if (page === null) return all;
-  const { open } = page;
-  return withSaved(all, page.chats).map((conversation) =>
-    open !== null && conversation.session === open.session
-      ? withChat(conversation, open.chat)
-      : conversation,
+function isRead(conversation: Conversation): boolean {
+  return (
+    conversation.messages.length > 0 ||
+    conversation.sending !== null ||
+    conversation.state === "working"
   );
 }
 
-const lastChatKey = "last-chat";
+export function readOpenChatOnce(
+  session: string,
+): Promise<OpenChat | null> | null {
+  const known = remembered?.find(
+    (conversation) => conversation.session === session,
+  );
+  if (!onServer && known !== undefined && isRead(known)) return null;
+  return readOpenChat({ data: session });
+}
 
-export function toChat(): { readonly chat?: string } {
-  const chat = window.sessionStorage.getItem(lastChatKey);
-  return chat === null ? {} : { chat };
+function conversationsOf(page: ChatPage | null): readonly Conversation[] {
+  const all = [newConversation(newChatId)];
+  return page === null ? all : withSaved(all, page.chats);
+}
+
+const newChatId = "chat-0";
+const toChatKey = "last-chat";
+
+export function toChat(): string | null {
+  return window.sessionStorage.getItem(toChatKey);
 }
 
 function useLastChat(active: Conversation) {
   useEffect(() => {
-    if (active.session === null) window.sessionStorage.removeItem(lastChatKey);
-    else window.sessionStorage.setItem(lastChatKey, active.session);
+    if (active.session === null) window.sessionStorage.removeItem(toChatKey);
+    else window.sessionStorage.setItem(toChatKey, active.session);
   }, [active.session]);
 }
 
-export function useChatRead(activeId: string, page: ChatPage | null): ChatRead {
+function shownFor(
+  conversations: readonly Conversation[],
+  place: string | null,
+  newId: string,
+): Conversation {
+  const found = conversations.find((conversation) =>
+    place === null ? conversation.id === newId : conversation.session === place,
+  );
+  if (found !== undefined) return found;
+  return place === null
+    ? newConversation(newId)
+    : conversationFrom(place, "Chat");
+}
+
+function withOpen(conversation: Conversation, open: OpenChat | null) {
+  return open !== null &&
+    open.session === conversation.session &&
+    !isRead(conversation)
+    ? withChat(conversation, open.chat)
+    : conversation;
+}
+
+function upsert(
+  all: readonly Conversation[],
+  shown: Conversation,
+): readonly Conversation[] {
+  const at = all.findIndex((conversation) => conversation.id === shown.id);
+  if (at === -1) return [shown, ...all];
+  if (all[at] === shown) return all;
+  return all.map((conversation, index) =>
+    index === at ? shown : conversation,
+  );
+}
+
+export function useChatRead(
+  place: string | null,
+  page: ChatPage | null,
+  open: OpenChat | null,
+): ChatRead {
   const [busy, setBusy] = useState(false);
   const [loadedAtStart] = useState(() => remembered !== null || page !== null);
   const [chatsLoaded, setChatsLoaded] = useState(loadedAtStart);
   const [conversations, setConversations] = useState<readonly Conversation[]>(
     () => remembered ?? conversationsOf(page),
   );
-  const active =
-    conversations.find((conversation) => conversation.id === activeId) ??
-    conversations[0] ??
-    newConversation("chat-0");
+  const [shownNewId, setShownNewId] = useState(newChatId);
+  const active = withOpen(shownFor(conversations, place, shownNewId), open);
+
+  useEffect(() => {
+    setConversations((all) =>
+      upsert(all, withOpen(shownFor(all, place, shownNewId), open)),
+    );
+  }, [place, shownNewId, open]);
 
   useEffect(() => {
     remembered = conversations;
@@ -239,8 +289,17 @@ export function useChatRead(activeId: string, page: ChatPage | null): ChatRead {
   return {
     conversations,
     active: { ...active, messages: threadMessages(active) },
-    add: (conversation) => {
-      setConversations((all) => [conversation, ...all]);
+    startNew: () => {
+      const unsent = conversations.find(
+        (conversation) => conversation.session === null,
+      );
+      if (unsent !== undefined) {
+        setShownNewId(unsent.id);
+        return;
+      }
+      const fresh = newConversation(newId("chat"));
+      setConversations((all) => [fresh, ...all]);
+      setShownNewId(fresh.id);
     },
     busy,
     chatsLoaded,

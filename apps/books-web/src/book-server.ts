@@ -37,12 +37,7 @@ export const readChats = createServerFn({ method: "POST" }).handler(async () =>
   readAgentChats(await getReader()),
 );
 
-function openChatOf(input: unknown): string | null {
-  return input === null ? null : sessionOf(input);
-}
-
-async function openChat(reader: Reader, session: string | null) {
-  if (session === null) return null;
+async function openChat(reader: Reader, session: string) {
   try {
     return { session, chat: await readAgentChat(reader, session) };
   } catch {
@@ -50,7 +45,7 @@ async function openChat(reader: Reader, session: string | null) {
   }
 }
 
-function chatBookMd5s(messages: readonly ChatMessage[] = []): string[] {
+function chatBookMd5s(messages: readonly ChatMessage[]): string[] {
   return messages.flatMap((message) =>
     message.kind === "books"
       ? message.search.books.flatMap((book) =>
@@ -60,17 +55,24 @@ function chatBookMd5s(messages: readonly ChatMessage[] = []): string[] {
   );
 }
 
-export const readChatPage = createServerFn({ method: "POST" })
-  .validator(openChatOf)
-  .handler(async ({ data }) => {
+export const readChatPage = createServerFn({ method: "POST" }).handler(
+  async () => {
     const reader = await getReader();
-    const [page, chats, open] = await Promise.all([
+    const [page, chats] = await Promise.all([
       readReaderPage(reader),
       readAgentChats(reader),
-      openChat(reader, data),
     ]);
-    const enrichment = await readEnrichments(chatBookMd5s(open?.chat.messages));
-    return { reader: page, chats, open, enrichment };
+    return { reader: page, chats };
+  },
+);
+
+export const readOpenChat = createServerFn({ method: "POST" })
+  .validator(sessionOf)
+  .handler(async ({ data }) => {
+    const open = await openChat(await getReader(), data);
+    if (open === null) return null;
+    const enrichment = await readEnrichments(chatBookMd5s(open.chat.messages));
+    return { ...open, enrichment };
   });
 
 export const readChat = createServerFn({ method: "POST" })

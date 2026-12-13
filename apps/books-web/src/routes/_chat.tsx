@@ -1,11 +1,16 @@
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { flushSync } from "react-dom";
-import { createFileRoute } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  useMatch,
+  useNavigate,
+  useParams,
+} from "@tanstack/react-router";
 import type { BookCard } from "../book-card";
 import { BookView, bookTitleId } from "../book-card-view";
 import { WithEnrichment } from "../book-enrichment-view";
-import { newId, readChatPageOnce, useChatRead } from "../chat-read";
-import { type Conversation, newConversation } from "../chat-thread";
+import { readChatPageOnce, useChatRead } from "../chat-read";
+import type { Conversation } from "../chat-thread";
 import { ChatTitleView, chatTitleId, useTextSize } from "../chat-title-view";
 import { ChatThreadView } from "../chat-thread-view";
 import { ConversationView } from "../conversation-view";
@@ -32,13 +37,8 @@ import {
   workBooks,
   useBookFilter,
 } from "../book-filter-view";
-export const Route = createFileRoute("/")({
-  validateSearch: (search: Record<string, unknown>): { chat?: string } =>
-    typeof search.chat === "string" && search.chat.length <= 64
-      ? { chat: search.chat }
-      : {},
-  loaderDeps: ({ search }) => ({ chat: search.chat ?? null }),
-  loader: ({ deps }) => readChatPageOnce(deps.chat),
+export const Route = createFileRoute("/_chat")({
+  loader: () => readChatPageOnce(),
   component: BooksChat,
 });
 
@@ -131,47 +131,44 @@ function landingFor(conversation: Conversation): string {
   return conversation.session === null ? messageBoxId : chatTitleId;
 }
 
-function useChatInAddress(session: string | null) {
-  const { chat } = Route.useSearch();
-  const navigate = Route.useNavigate();
+function useNewChatAddress(place: string | null, session: string | null) {
+  const navigate = useNavigate();
   useEffect(() => {
-    if ((session ?? undefined) === chat) return;
+    if (place !== null || session === null) return;
     void navigate({
-      search: session === null ? {} : { chat: session },
+      to: "/chat/$session",
+      params: { session },
       replace: true,
       resetScroll: false,
     });
-  }, [session]);
+  }, [place, session]);
 }
 
 function useOpenChat() {
-  const { chat } = Route.useSearch();
+  const { session: place = null } = useParams({ strict: false });
   const page = Route.useLoaderData();
-  const [activeId, setActiveId] = useState(chat ?? "chat-0");
-  const read = useChatRead(activeId, page);
-  useChatInAddress(read.active.session);
-  const [enrichment] = useState(() => new Map(page?.enrichment ?? []));
-  return {
-    ...read,
-    firstReader: page?.reader ?? null,
-    enrichment,
-    setActiveId,
-  };
+  const open =
+    useMatch({ from: "/_chat/chat/$session", shouldThrow: false })
+      ?.loaderData ?? null;
+  const read = useChatRead(place, page, open);
+  useNewChatAddress(place, read.active.session);
+  const [enrichment] = useState(() => new Map(open?.enrichment ?? []));
+  return { ...read, firstReader: page?.reader ?? null, enrichment };
 }
 
 function BooksChat() {
   const {
     conversations,
     active,
-    add,
+    startNew,
     busy,
     chatsLoaded,
     working,
     search,
     firstReader,
     enrichment,
-    setActiveId,
   } = useOpenChat();
+  const navigate = useNavigate();
   const [draft, setDraft] = useState("");
   const [textSize, chooseSize] = useTextSize();
   const narrow = useNarrow();
@@ -194,25 +191,28 @@ function BooksChat() {
     setCardOpen(true);
   }
 
-  function goTo(conversationId: string, focusAfter: string) {
+  function goTo(conversation: Conversation, focusAfter: string) {
     flushSync(() => {
-      setActiveId(conversationId);
+      if (conversation.session === null) startNew();
       opened.hide();
       drawer.hide();
     });
-    focusById(focusAfter);
+    const to =
+      conversation.session === null
+        ? navigate({ to: "/" })
+        : navigate({
+            to: "/chat/$session",
+            params: { session: conversation.session },
+          });
+    void to.then(() => focusById(focusAfter));
   }
 
   function startConversation() {
-    const conversation = newConversation(newId("chat"));
-    flushSync(() => {
-      add(conversation);
-    });
-    goTo(conversation.id, messageBoxId);
+    goTo({ ...active, session: null }, messageBoxId);
   }
 
   function chooseConversation(conversation: Conversation) {
-    goTo(conversation.id, landingFor(conversation));
+    goTo(conversation, landingFor(conversation));
   }
 
   function openBookFrom(book: BookCard) {

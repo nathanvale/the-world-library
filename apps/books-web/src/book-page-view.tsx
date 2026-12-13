@@ -64,10 +64,14 @@ export function BookPageView({
         className="work-home"
         viewTransition
         onClick={(event) => {
-          const search = toChat();
-          if (search.chat === undefined) return;
+          const session = toChat();
+          if (session === null) return;
           event.preventDefault();
-          void navigate({ to: "/", search, viewTransition: true });
+          void navigate({
+            to: "/chat/$session",
+            params: { session },
+            viewTransition: true,
+          });
         }}
       >
         <span aria-hidden="true">←</span> Bestie Books
