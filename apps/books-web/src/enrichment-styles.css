@@ -18,6 +18,10 @@
   font-weight: 600;
 }
 
+.enrichment-slot[data-reserved] {
+  min-block-size: calc(1.5em + 0.25em + 3em);
+}
+
 .enrichment-arrived,
 .enrichment-waiting {
   display: flex;

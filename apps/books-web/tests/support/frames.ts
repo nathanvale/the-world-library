@@ -1,7 +1,7 @@
 import { type Page, chromium, webkit } from "playwright-core";
 
 type Frame = {
-  readonly page: "chat" | "book" | "none";
+  readonly page: "chat" | "book" | "hidden" | "none";
   readonly url: string;
   readonly title: string | null;
   readonly greeting: string | null;
@@ -28,9 +28,11 @@ export function recordFrames() {
   const pageNow = (): Frame["page"] => {
     if (document.querySelector("main.work-page") !== null) return "book";
     if (document.querySelector(".reader") === null) return "none";
-    return document.querySelector(".thread[data-settling]") === null
-      ? "chat"
-      : "none";
+    if (document.querySelector("section.thread") === null) return "hidden";
+    if (document.querySelector(".thread[data-settling]") === null) {
+      return "chat";
+    }
+    return document.readyState === "loading" ? "none" : "hidden";
   };
   const frameNow = (): Frame => {
     const thread = document.querySelector("section.thread");
@@ -43,7 +45,9 @@ export function recordFrames() {
       messages:
         document.querySelector(".messages:not(.skeleton)")?.children.length ??
         0,
-      books: document.querySelectorAll("li.book:not([hidden])").length,
+      books: [...document.querySelectorAll("li.book")].filter(
+        (book) => book.closest("[hidden]") === null,
+      ).length,
       chats: document.querySelectorAll(".side-list:not(.skeleton) li").length,
       waiting: document.querySelectorAll(".enrichment-waiting").length,
       busy: document.querySelectorAll('[aria-busy="true"]').length,
