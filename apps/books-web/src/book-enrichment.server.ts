@@ -348,6 +348,23 @@ export function createEnrichment(
   };
 }
 
+export async function readEnrichments(
+  md5s: readonly string[],
+): Promise<[string, Enrichment][]> {
+  const folder = join(booksWebState(), "enrichment");
+  const found = await Promise.all(
+    [...new Set(md5s)]
+      .filter((md5) => md5Pattern.test(md5))
+      .map(async (md5): Promise<[string, Enrichment][]> => {
+        const file = Bun.file(join(folder, `${md5}.json`));
+        if (!(await file.exists())) return [];
+        const saved = savedOf(await file.text());
+        return saved === null ? [] : [[md5, saved.enrichment]];
+      }),
+  );
+  return found.flat();
+}
+
 let fromEnvironment:
   | ((request: EnrichmentRequest) => Promise<Enrichment>)
   | null = null;

@@ -1,8 +1,10 @@
 import type { CSSProperties } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { DownloadControl } from "./book-card-view";
 import { type BookCard, bookFileRoute, readableSize } from "./book-card";
-import { EnrichmentView } from "./book-enrichment-view";
+import { EnrichmentView, WithEnrichment } from "./book-enrichment-view";
+import { toChat } from "./chat-read";
+import type { Enrichment } from "./book-enrichment.server";
 import { bookWorks, coverTint } from "./book-work";
 import { CoverView } from "./book-work-view";
 import { useTextSize } from "./chat-title-view";
@@ -39,8 +41,15 @@ function step(index: number): CSSProperties & { readonly "--step": string } {
   return { "--step": String(index) };
 }
 
-export function BookPageView({ book }: { readonly book: BookCard }) {
+export function BookPageView({
+  book,
+  enrichment,
+}: {
+  readonly book: BookCard;
+  readonly enrichment: Enrichment | null;
+}) {
   const [textSize] = useTextSize();
+  const navigate = useNavigate();
   const [work] = bookWorks([book]);
   if (work === undefined || book.md5 === null) return null;
   const named = `${work.title}, ${book.format ?? "file"}`;
@@ -50,14 +59,28 @@ export function BookPageView({ book }: { readonly book: BookCard }) {
       data-tint={coverTint(work)}
       data-text-size={textSize}
     >
-      <Link to="/" className="work-home" viewTransition>
+      <Link
+        to="/"
+        className="work-home"
+        viewTransition
+        onClick={(event) => {
+          const session = toChat();
+          if (session === null) return;
+          event.preventDefault();
+          void navigate({
+            to: "/chat/$session",
+            params: { session },
+            viewTransition: true,
+          });
+        }}
+      >
         <span aria-hidden="true">←</span> Bestie Books
       </Link>
       <article className="work-spread" aria-labelledby="work-title">
         <div className="work-stage">
           <span className="work-glow" aria-hidden="true" />
           <div className="work-book">
-            <CoverView work={work} />
+            <CoverView work={work} eager />
             <span className="work-pages" aria-hidden="true" />
           </div>
           <span className="work-floor" aria-hidden="true" />
@@ -83,7 +106,13 @@ export function BookPageView({ book }: { readonly book: BookCard }) {
             />
           </div>
           <div className="work-about" style={step(3)}>
-            <EnrichmentView work={work} appeal={null} />
+            <WithEnrichment
+              enrichment={
+                new Map(enrichment === null ? [] : [[book.md5, enrichment]])
+              }
+            >
+              <EnrichmentView work={work} appeal={null} />
+            </WithEnrichment>
           </div>
           <dl className="work-details" style={step(4)}>
             {factsOf(book).map((fact) => (

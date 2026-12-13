@@ -1,11 +1,10 @@
 import { type Ref, useEffect, useState } from "react";
+import { useLoaderData } from "@tanstack/react-router";
 import { chatDrawerId } from "./conversation-view";
 
 export const chatTitleId = "chat-title";
 
 type TextSize = "standard" | "larger" | "largest";
-
-const textSizeKey = "books-web.text-size";
 
 const textSizes: readonly {
   readonly value: TextSize;
@@ -16,20 +15,43 @@ const textSizes: readonly {
   { value: "largest", label: "Largest text" },
 ];
 
+export function textSizeOf(saved: string | null | undefined): TextSize {
+  return textSizes.find((size) => size.value === saved)?.value ?? "standard";
+}
+
+function cookieTextSize(): string | null {
+  const pair = document.cookie
+    .split("; ")
+    .find((cookie) => cookie.startsWith(`${textSizeKey}=`));
+  return pair === undefined ? null : pair.slice(textSizeKey.length + 1);
+}
+
+function keepTextSize(size: TextSize) {
+  document.cookie = `${textSizeKey}=${size}; path=/; max-age=31536000; samesite=lax`;
+}
+
 export function useTextSize(): readonly [TextSize, (size: TextSize) => void] {
-  const [textSize, setTextSize] = useState<TextSize>("standard");
+  const sent = useLoaderData({ from: "__root__" });
+  const [textSize, setTextSize] = useState<TextSize>(() =>
+    typeof document === "undefined"
+      ? sent
+      : textSizeOf(cookieTextSize() ?? sent),
+  );
   useEffect(() => {
-    const saved = window.localStorage.getItem(textSizeKey);
-    setTextSize(
-      textSizes.find((size) => size.value === saved)?.value ?? "standard",
-    );
+    if (cookieTextSize() !== null) return;
+    const before = window.localStorage.getItem(textSizeKey);
+    if (before === null) return;
+    keepTextSize(textSizeOf(before));
+    setTextSize(textSizeOf(before));
   }, []);
   function choose(size: TextSize) {
     setTextSize(size);
-    window.localStorage.setItem(textSizeKey, size);
+    keepTextSize(size);
   }
   return [textSize, choose];
 }
+
+export const textSizeKey = "books-web.text-size";
 
 function SideIcon() {
   return (

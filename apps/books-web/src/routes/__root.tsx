@@ -5,9 +5,12 @@ import {
   Scripts,
   createRootRoute,
 } from "@tanstack/react-router";
+import { readTextSize } from "../reader-server";
 import "../styles.css";
 
 export const Route = createRootRoute({
+  loader: () => readTextSize(),
+  staleTime: Number.POSITIVE_INFINITY,
   head: () => ({
     meta: [
       { charSet: "utf-8" },

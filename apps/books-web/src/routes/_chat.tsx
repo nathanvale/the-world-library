@@ -1,10 +1,16 @@
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { flushSync } from "react-dom";
-import { createFileRoute } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  useMatch,
+  useNavigate,
+  useParams,
+} from "@tanstack/react-router";
 import type { BookCard } from "../book-card";
 import { BookView, bookTitleId } from "../book-card-view";
-import { newId, useChatRead } from "../chat-read";
-import { type Conversation, newConversation } from "../chat-thread";
+import { WithEnrichment } from "../book-enrichment-view";
+import { readChatPageOnce, useChatRead } from "../chat-read";
+import type { Conversation } from "../chat-thread";
 import { ChatTitleView, chatTitleId, useTextSize } from "../chat-title-view";
 import { ChatThreadView } from "../chat-thread-view";
 import { ConversationView } from "../conversation-view";
@@ -31,7 +37,10 @@ import {
   workBooks,
   useBookFilter,
 } from "../book-filter-view";
-export const Route = createFileRoute("/")({ component: BooksChat });
+export const Route = createFileRoute("/_chat")({
+  loader: () => readChatPageOnce(),
+  component: BooksChat,
+});
 
 function booksIn(
   conversation: Conversation,
@@ -122,19 +131,53 @@ function landingFor(conversation: Conversation): string {
   return conversation.session === null ? messageBoxId : chatTitleId;
 }
 
+function useNewChatAddress(place: string | null, session: string | null) {
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (place !== null || session === null) return;
+    void navigate({
+      to: "/chat/$session",
+      params: { session },
+      replace: true,
+      resetScroll: false,
+    });
+  }, [place, session]);
+}
+
+function useOpenChat() {
+  const { session: place = null } = useParams({ strict: false });
+  const page = Route.useLoaderData();
+  const open =
+    useMatch({ from: "/_chat/chat/$session", shouldThrow: false })
+      ?.loaderData ?? null;
+  const read = useChatRead(place, page, open);
+  useNewChatAddress(place, read.active.session);
+  const [enrichment] = useState(() => new Map(open?.enrichment ?? []));
+  return { ...read, firstReader: page?.reader ?? null, enrichment };
+}
+
 function BooksChat() {
-  const [activeId, setActiveId] = useState("chat-0");
+  const {
+    conversations,
+    active,
+    startNew,
+    busy,
+    chatsLoaded,
+    working,
+    search,
+    firstReader,
+    enrichment,
+  } = useOpenChat();
+  const navigate = useNavigate();
   const [draft, setDraft] = useState("");
   const [textSize, chooseSize] = useTextSize();
-  const { conversations, active, add, busy, chatsLoaded, working, search } =
-    useChatRead(activeId, setActiveId);
   const narrow = useNarrow();
   const drawer = useDrawer(narrow);
   const opened = useBookView<BookCard>(narrow, bookTitleId, chatTitleId);
   const filtering = useBookFilter(active.messages);
   const announcement = useAnnouncement(active, working, filtering.spoken);
   const empty = active.messages.length === 0;
-  const reader = useReaderPage();
+  const reader = useReaderPage(firstReader);
   const [cardOpen, setCardOpen] = useState(false);
 
   useEffect(() => {
@@ -148,25 +191,28 @@ function BooksChat() {
     setCardOpen(true);
   }
 
-  function goTo(conversationId: string, focusAfter: string) {
+  function goTo(conversation: Conversation, focusAfter: string) {
     flushSync(() => {
-      setActiveId(conversationId);
+      if (conversation.session === null) startNew();
       opened.hide();
       drawer.hide();
     });
-    focusById(focusAfter);
+    const to =
+      conversation.session === null
+        ? navigate({ to: "/" })
+        : navigate({
+            to: "/chat/$session",
+            params: { session: conversation.session },
+          });
+    void to.then(() => focusById(focusAfter));
   }
 
   function startConversation() {
-    const conversation = newConversation(newId("chat"));
-    flushSync(() => {
-      add(conversation);
-    });
-    goTo(conversation.id, messageBoxId);
+    goTo({ ...active, session: null }, messageBoxId);
   }
 
   function chooseConversation(conversation: Conversation) {
-    goTo(conversation.id, landingFor(conversation));
+    goTo(conversation, landingFor(conversation));
   }
 
   function openBookFrom(book: BookCard) {
@@ -190,67 +236,69 @@ function BooksChat() {
   }
 
   return (
-    <div className="reader" data-text-size={textSize}>
-      <a className="skip" href={`#${messageBoxId}`}>
-        Skip to the message box
-      </a>
-      <div
-        className="scrim"
-        data-open={drawer.open}
-        aria-hidden="true"
-        onClick={drawer.close}
-      />
-      <ConversationView
-        conversations={conversations}
-        activeId={active.id}
-        books={booksIn(active, filtering)}
-        open={drawer.open}
-        modal={drawer.modal}
-        inert={opened.modal || drawer.hidden}
-        loading={!chatsLoaded}
-        newChatRef={drawer.newChatRef}
-        onNew={startConversation}
-        onChoose={chooseConversation}
-        onOpenBook={openBookFrom}
-        shelf={shelfOf(reader)}
-        onCard={openCard}
-      />
-
-      <main className="main" inert={drawer.modal || opened.modal}>
-        <ChatTitleView
-          title={active.title}
-          sideOpen={drawer.open}
-          chatsRef={drawer.chatsRef}
-          textSize={textSize}
-          onChats={drawer.toggle}
-          onTextSize={chooseSize}
+    <WithEnrichment enrichment={enrichment}>
+      <div className="reader" data-text-size={textSize}>
+        <a className="skip" href={`#${messageBoxId}`}>
+          Skip to the message box
+        </a>
+        <div
+          className="scrim"
+          data-open={drawer.open}
+          aria-hidden="true"
+          onClick={drawer.close}
         />
-        <ChatThreadView
-          conversation={active}
-          busy={busy}
-          draft={draft}
-          onDraft={setDraft}
-          onSend={send}
-          onAsk={ask}
-          onOpen={openBookFrom}
-          filtering={filtering}
-          onFilter={filtering.press}
-          greeting={greetingFor(reader)}
-          ideas={ideasFor(cardOf(reader))}
-          intro={introFor(reader)}
+        <ConversationView
+          conversations={conversations}
+          activeId={active.id}
+          books={booksIn(active, filtering)}
+          open={drawer.open}
+          modal={drawer.modal}
+          inert={opened.modal || drawer.hidden}
+          loading={!chatsLoaded}
+          newChatRef={drawer.newChatRef}
+          onNew={startConversation}
+          onChoose={chooseConversation}
+          onOpenBook={openBookFrom}
+          shelf={shelfOf(reader)}
+          onCard={openCard}
         />
-      </main>
 
-      <OpenBookView opened={opened} />
-      <ReaderCardFor
-        reader={reader}
-        open={cardOpen}
-        onClose={() => setCardOpen(false)}
-      />
-      <p className="sr-only" role="status">
-        {announcement}
-      </p>
-    </div>
+        <main className="main" inert={drawer.modal || opened.modal}>
+          <ChatTitleView
+            title={active.title}
+            sideOpen={drawer.open}
+            chatsRef={drawer.chatsRef}
+            textSize={textSize}
+            onChats={drawer.toggle}
+            onTextSize={chooseSize}
+          />
+          <ChatThreadView
+            conversation={active}
+            busy={busy}
+            draft={draft}
+            onDraft={setDraft}
+            onSend={send}
+            onAsk={ask}
+            onOpen={openBookFrom}
+            filtering={filtering}
+            onFilter={filtering.press}
+            greeting={greetingFor(reader)}
+            ideas={ideasFor(cardOf(reader))}
+            intro={introFor(reader)}
+          />
+        </main>
+
+        <OpenBookView opened={opened} />
+        <ReaderCardFor
+          reader={reader}
+          open={cardOpen}
+          onClose={() => setCardOpen(false)}
+        />
+        <p className="sr-only" role="status">
+          {announcement}
+        </p>
+      </div>
+    </WithEnrichment>
   );
 }
 

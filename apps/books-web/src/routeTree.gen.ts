@@ -3,21 +3,27 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
+import { Route as ChatRouteImport } from './routes/_chat'
 import { Route as ReaderNoteRouteImport } from './routes/reader-note'
+import { Route as ChatIndexRouteImport } from './routes/_chat.index'
 import { Route as BooksMd5RouteImport } from './routes/books.$md5'
 import { Route as CoversMd5RouteImport } from './routes/covers.$md5'
 import { Route as WorksMd5RouteImport } from './routes/works.$md5'
+import { Route as ChatChatSessionRouteImport } from './routes/_chat.chat.$session'
 
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const ChatRoute = ChatRouteImport.update({
+  id: '/_chat',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ReaderNoteRoute = ReaderNoteRouteImport.update({
   id: '/reader-note',
   path: '/reader-note',
   getParentRoute: () => rootRouteImport,
+} as any)
+const ChatIndexRoute = ChatIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ChatRoute,
 } as any)
 const BooksMd5Route = BooksMd5RouteImport.update({
   id: '/books/$md5',
@@ -34,46 +40,68 @@ const WorksMd5Route = WorksMd5RouteImport.update({
   path: '/works/$md5',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ChatChatSessionRoute = ChatChatSessionRouteImport.update({
+  id: '/chat/$session',
+  path: '/chat/$session',
+  getParentRoute: () => ChatRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
+  '/': typeof ChatIndexRoute
   '/reader-note': typeof ReaderNoteRoute
   '/books/$md5': typeof BooksMd5Route
   '/covers/$md5': typeof CoversMd5Route
   '/works/$md5': typeof WorksMd5Route
+  '/chat/$session': typeof ChatChatSessionRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
   '/reader-note': typeof ReaderNoteRoute
   '/books/$md5': typeof BooksMd5Route
   '/covers/$md5': typeof CoversMd5Route
   '/works/$md5': typeof WorksMd5Route
+  '/': typeof ChatIndexRoute
+  '/chat/$session': typeof ChatChatSessionRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
+  '/_chat': typeof ChatRouteWithChildren
   '/reader-note': typeof ReaderNoteRoute
   '/books/$md5': typeof BooksMd5Route
   '/covers/$md5': typeof CoversMd5Route
   '/works/$md5': typeof WorksMd5Route
+  '/_chat/': typeof ChatIndexRoute
+  '/_chat/chat/$session': typeof ChatChatSessionRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/reader-note' | '/books/$md5' | '/covers/$md5' | '/works/$md5'
-  fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/reader-note' | '/books/$md5' | '/covers/$md5' | '/works/$md5'
-  id:
-    | '__root__'
     | '/'
     | '/reader-note'
     | '/books/$md5'
     | '/covers/$md5'
     | '/works/$md5'
+    | '/chat/$session'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/reader-note'
+    | '/books/$md5'
+    | '/covers/$md5'
+    | '/works/$md5'
+    | '/'
+    | '/chat/$session'
+  id:
+    | '__root__'
+    | '/_chat'
+    | '/reader-note'
+    | '/books/$md5'
+    | '/covers/$md5'
+    | '/works/$md5'
+    | '/_chat/'
+    | '/_chat/chat/$session'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
+  ChatRoute: typeof ChatRouteWithChildren
   ReaderNoteRoute: typeof ReaderNoteRoute
   BooksMd5Route: typeof BooksMd5Route
   CoversMd5Route: typeof CoversMd5Route
@@ -82,11 +110,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
-      path: '/'
+    '/_chat': {
+      id: '/_chat'
+      path: ''
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+      preLoaderRoute: typeof ChatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reader-note': {
@@ -95,6 +123,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/reader-note'
       preLoaderRoute: typeof ReaderNoteRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_chat/': {
+      id: '/_chat/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof ChatIndexRouteImport
+      parentRoute: typeof ChatRoute
     }
     '/books/$md5': {
       id: '/books/$md5'
@@ -117,11 +152,30 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WorksMd5RouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_chat/chat/$session': {
+      id: '/_chat/chat/$session'
+      path: '/chat/$session'
+      fullPath: '/chat/$session'
+      preLoaderRoute: typeof ChatChatSessionRouteImport
+      parentRoute: typeof ChatRoute
+    }
   }
 }
 
+interface ChatRouteChildren {
+  ChatIndexRoute: typeof ChatIndexRoute
+  ChatChatSessionRoute: typeof ChatChatSessionRoute
+}
+
+const ChatRouteChildren: ChatRouteChildren = {
+  ChatIndexRoute: ChatIndexRoute,
+  ChatChatSessionRoute: ChatChatSessionRoute,
+}
+
+const ChatRouteWithChildren = ChatRoute._addFileChildren(ChatRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
+  ChatRoute: ChatRouteWithChildren,
   ReaderNoteRoute: ReaderNoteRoute,
   BooksMd5Route: BooksMd5Route,
   CoversMd5Route: CoversMd5Route,

@@ -7,13 +7,20 @@ import {
   sendToAgentChat,
   startAgentChat,
 } from "./agent-chat.server";
-import { isRecord } from "./book-card";
+import { setTimeout as delay } from "node:timers/promises";
+import { type BookCard, isRecord } from "./book-card";
 import {
+  type Enrichment,
   enrichmentFromEnvironment,
   enrichmentRequest,
+  readEnrichments,
 } from "./book-enrichment.server";
+import type { ChatMessage } from "./chat-thread";
+import { bookWorks } from "./book-work";
 import { bookPageFromEnvironment, bookPageRequest } from "./book-page.server";
 import { getReader } from "./reader-server";
+import type { Reader } from "./reader-assertion";
+import { readReaderPage } from "./reader-state.server";
 
 function sessionOf(input: unknown): string {
   if (typeof input !== "string" || input.length > 64) {
@@ -29,6 +36,44 @@ export const startChat = createServerFn({ method: "POST" }).handler(async () =>
 export const readChats = createServerFn({ method: "POST" }).handler(async () =>
   readAgentChats(await getReader()),
 );
+
+async function openChat(reader: Reader, session: string) {
+  try {
+    return { session, chat: await readAgentChat(reader, session) };
+  } catch {
+    return null;
+  }
+}
+
+function chatBookMd5s(messages: readonly ChatMessage[]): string[] {
+  return messages.flatMap((message) =>
+    message.kind === "books"
+      ? message.search.books.flatMap((book) =>
+          book.md5 === null ? [] : [book.md5],
+        )
+      : [],
+  );
+}
+
+export const readChatPage = createServerFn({ method: "POST" }).handler(
+  async () => {
+    const reader = await getReader();
+    const [page, chats] = await Promise.all([
+      readReaderPage(reader),
+      readAgentChats(reader),
+    ]);
+    return { reader: page, chats };
+  },
+);
+
+export const readOpenChat = createServerFn({ method: "POST" })
+  .validator(sessionOf)
+  .handler(async ({ data }) => {
+    const open = await openChat(await getReader(), data);
+    if (open === null) return null;
+    const enrichment = await readEnrichments(chatBookMd5s(open.chat.messages));
+    return { ...open, enrichment };
+  });
 
 export const readChat = createServerFn({ method: "POST" })
   .validator(sessionOf)
@@ -60,9 +105,24 @@ export const readEnrichment = createServerFn({ method: "POST" })
     return enrichmentFromEnvironment(data);
   });
 
+const longestEnrichmentWait = 250;
+
+async function enrichmentInTime(book: BookCard): Promise<Enrichment | null> {
+  const [work] = bookWorks([book]);
+  if (work === undefined || book.md5 === null) return null;
+  const known = enrichmentFromEnvironment({
+    editions: [book.md5],
+    title: work.title,
+    author: work.author,
+  }).catch(() => null);
+  return Promise.race([known, delay(longestEnrichmentWait).then(() => null)]);
+}
+
 export const readBook = createServerFn({ method: "POST" })
   .validator(bookPageRequest)
   .handler(async ({ data }) => {
     await getReader();
-    return bookPageFromEnvironment(data);
+    const book = await bookPageFromEnvironment(data);
+    if (book === null) return null;
+    return { book, enrichment: await enrichmentInTime(book) };
   });

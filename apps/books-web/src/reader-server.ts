@@ -1,5 +1,6 @@
 import { createServerFn, createServerOnlyFn } from "@tanstack/react-start";
-import { getRequest } from "@tanstack/react-start/server";
+import { getCookie, getRequest } from "@tanstack/react-start/server";
+import { textSizeKey, textSizeOf } from "./chat-title-view";
 import { isRecord } from "./book-card";
 import {
   discardCard,
@@ -55,4 +56,8 @@ export const closeReaderNote = createServerFn({ method: "POST" }).handler(
     await saveOnce(reader, { noteSeen: true });
     return readReaderPage(reader);
   },
+);
+
+export const readTextSize = createServerFn({ method: "GET" }).handler(() =>
+  textSizeOf(getCookie(textSizeKey)),
 );

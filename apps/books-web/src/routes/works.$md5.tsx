@@ -8,9 +8,9 @@ export const Route = createFileRoute("/works/$md5")({
   loader: async ({ params }) => {
     const md5 = params.md5.toLowerCase();
     if (!isBookMd5(md5)) throw notFound();
-    const book = await readBook({ data: md5 });
-    if (book === null) throw notFound();
-    return book;
+    const page = await readBook({ data: md5 });
+    if (page === null) throw notFound();
+    return page;
   },
   head: ({ loaderData }) => ({
     meta: [
@@ -18,7 +18,7 @@ export const Route = createFileRoute("/works/$md5")({
         title:
           loaderData === undefined
             ? "Bestie Books"
-            : `${bookWorks([loaderData])[0]?.title ?? loaderData.title} · Bestie Books`,
+            : `${bookWorks([loaderData.book])[0]?.title ?? loaderData.book.title} · Bestie Books`,
       },
     ],
   }),
@@ -27,5 +27,6 @@ export const Route = createFileRoute("/works/$md5")({
 });
 
 function WorkPage() {
-  return <BookPageView book={Route.useLoaderData()} />;
+  const { book, enrichment } = Route.useLoaderData();
+  return <BookPageView book={book} enrichment={enrichment} />;
 }

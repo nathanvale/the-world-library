@@ -131,7 +131,7 @@ function settledMotion(): ScrollBehavior {
 
 const longestSettle = 600;
 
-function placeKey(place: string): string {
+export function placeKey(place: string): string {
   return `thread-place:${place}`;
 }
 

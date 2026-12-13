@@ -1,7 +1,10 @@
 import {
   type CSSProperties,
+  type ReactNode,
   Suspense,
+  createContext,
   use,
+  useContext,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -151,6 +154,21 @@ function Waiting() {
   );
 }
 
+const enrichmentRead = createContext<ReadonlyMap<string, Enrichment>>(
+  new Map(),
+);
+
+export function WithEnrichment(props: {
+  readonly enrichment: ReadonlyMap<string, Enrichment>;
+  readonly children: ReactNode;
+}) {
+  return (
+    <enrichmentRead.Provider value={props.enrichment}>
+      {props.children}
+    </enrichmentRead.Provider>
+  );
+}
+
 export function EnrichmentView(props: {
   readonly work: BookWork;
   readonly appeal: string | null;
@@ -159,7 +177,13 @@ export function EnrichmentView(props: {
   const [near, setNear] = useState(false);
   const editions = editionsOf(props.work);
   const wanted = editions.length > 0;
-  const ready = settled.get(editions.join(","));
+  const key = editions.join(",");
+  const known = useContext(enrichmentRead).get(editions[0] ?? "");
+  const ready = settled.get(key) ?? known;
+
+  useEffect(() => {
+    if (known !== undefined) settled.set(key, known);
+  }, [key, known]);
 
   useEffect(() => {
     const shown = place.current;
