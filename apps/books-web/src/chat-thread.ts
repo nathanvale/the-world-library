@@ -22,7 +22,7 @@ type Sending = {
   readonly after: number;
 };
 
-export type Conversation = {
+export type Chat = {
   readonly id: string;
   readonly session: string | null;
   readonly state: string;
@@ -34,7 +34,7 @@ export type Conversation = {
   readonly failure: ProblemMessage | null;
 };
 
-export function newConversation(id: string): Conversation {
+export function newChat(id: string): Chat {
   return {
     id,
     session: null,
@@ -49,19 +49,19 @@ export function newConversation(id: string): Conversation {
 }
 
 export function withMessages(
-  conversation: Conversation,
+  chat: Chat,
   messages: readonly ChatMessage[],
-): Conversation {
+): Chat {
   const firstAsked = messages.find((message) => message.kind === "asked");
   return {
-    ...conversation,
-    title: firstAsked ? firstAsked.text.slice(0, 60) : conversation.title,
+    ...chat,
+    title: firstAsked ? firstAsked.text.slice(0, 60) : chat.title,
     messages,
   };
 }
 
-export function conversationFrom(session: string, title: string): Conversation {
-  return { ...newConversation(session), session, title, state: "saved" };
+export function chatFrom(session: string, title: string): Chat {
+  return { ...newChat(session), session, title, state: "saved" };
 }
 
 const spokenLimit = 300;
@@ -122,15 +122,12 @@ function triedAgain(messages: readonly ChatMessage[], index: number): boolean {
   return next?.kind === "books";
 }
 
-export function threadMessages(conversation: Conversation): ChatMessage[] {
-  const shown = conversation.messages.filter(
-    (_, index) => !triedAgain(conversation.messages, index),
+export function threadMessages(chat: Chat): ChatMessage[] {
+  const shown = chat.messages.filter(
+    (_, index) => !triedAgain(chat.messages, index),
   );
-  const { sending, failure } = conversation;
-  if (
-    sending !== null &&
-    readerMessageCount(conversation.messages) <= sending.after
-  ) {
+  const { sending, failure } = chat;
+  if (sending !== null && readerMessageCount(chat.messages) <= sending.after) {
     shown.push({
       kind: "asked",
       id: sending.id,

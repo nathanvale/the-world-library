@@ -10,10 +10,10 @@ import type { BookCard } from "../book-card";
 import { BookView, bookTitleId } from "../book-card-view";
 import { WithEnrichment } from "../book-enrichment-view";
 import { readChatPageOnce, useChatRead } from "../chat-read";
-import type { Conversation } from "../chat-thread";
+import type { Chat } from "../chat-thread";
 import { ChatTitleView, chatTitleId, useTextSize } from "../chat-title-view";
 import { ChatThreadView } from "../chat-thread-view";
-import { ConversationView } from "../conversation-view";
+import { ChatsView } from "../chats-view";
 import { emptyCard, ideasFor } from "../reader-card";
 import {
   FirstQuestionsView,
@@ -42,11 +42,8 @@ export const Route = createFileRoute("/_chat")({
   component: BooksChat,
 });
 
-function booksIn(
-  conversation: Conversation,
-  filtering: ThreadFilter,
-): readonly BookCard[] {
-  return conversation.messages.flatMap((message) => {
+function booksIn(chat: Chat, filtering: ThreadFilter): readonly BookCard[] {
+  return chat.messages.flatMap((message) => {
     if (message.kind !== "books") return [];
     const { books } = message.search;
     return workBooks(
@@ -127,8 +124,8 @@ function ReaderCardFor(props: {
   );
 }
 
-function landingFor(conversation: Conversation): string {
-  return conversation.session === null ? messageBoxId : chatTitleId;
+function landingFor(chat: Chat): string {
+  return chat.session === null ? messageBoxId : chatTitleId;
 }
 
 function useNewChatAddress(place: string | null, session: string | null) {
@@ -158,7 +155,7 @@ function useOpenChat() {
 
 function BooksChat() {
   const {
-    conversations,
+    chats,
     active,
     startNew,
     busy,
@@ -191,28 +188,28 @@ function BooksChat() {
     setCardOpen(true);
   }
 
-  function goTo(conversation: Conversation, focusAfter: string) {
+  function goTo(chat: Chat, focusAfter: string) {
     flushSync(() => {
-      if (conversation.session === null) startNew();
+      if (chat.session === null) startNew();
       opened.hide();
       drawer.hide();
     });
     const to =
-      conversation.session === null
+      chat.session === null
         ? navigate({ to: "/" })
         : navigate({
             to: "/chat/$session",
-            params: { session: conversation.session },
+            params: { session: chat.session },
           });
     void to.then(() => focusById(focusAfter));
   }
 
-  function startConversation() {
+  function startChat() {
     goTo({ ...active, session: null }, messageBoxId);
   }
 
-  function chooseConversation(conversation: Conversation) {
-    goTo(conversation, landingFor(conversation));
+  function chooseChat(chat: Chat) {
+    goTo(chat, landingFor(chat));
   }
 
   function openBookFrom(book: BookCard) {
@@ -247,8 +244,8 @@ function BooksChat() {
           aria-hidden="true"
           onClick={drawer.close}
         />
-        <ConversationView
-          conversations={conversations}
+        <ChatsView
+          chats={chats}
           activeId={active.id}
           books={booksIn(active, filtering)}
           open={drawer.open}
@@ -256,8 +253,8 @@ function BooksChat() {
           inert={opened.modal || drawer.hidden}
           loading={!chatsLoaded}
           newChatRef={drawer.newChatRef}
-          onNew={startConversation}
-          onChoose={chooseConversation}
+          onNew={startChat}
+          onChoose={chooseChat}
           onOpenBook={openBookFrom}
           shelf={shelfOf(reader)}
           onCard={openCard}
@@ -273,7 +270,7 @@ function BooksChat() {
             onTextSize={chooseSize}
           />
           <ChatThreadView
-            conversation={active}
+            chat={active}
             busy={busy}
             draft={draft}
             onDraft={setDraft}

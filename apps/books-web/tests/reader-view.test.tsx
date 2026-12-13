@@ -5,13 +5,9 @@ import { startFilter } from "../src/book-filter";
 import { threadFilter } from "../src/book-filter-view";
 import { bookWorks } from "../src/book-work";
 import { BookSearchView, BookWorkView } from "../src/book-work-view";
-import {
-  type Conversation,
-  newConversation,
-  withMessages,
-} from "../src/chat-thread";
+import { type Chat, newChat, withMessages } from "../src/chat-thread";
 import { ChatThreadView, ThreadFollowControl } from "../src/chat-thread-view";
-import { ConversationView } from "../src/conversation-view";
+import { ChatsView } from "../src/chats-view";
 import { emptyCard, ideasFor, shelfWith } from "../src/reader-card";
 import {
   FirstQuestionsView,
@@ -39,9 +35,9 @@ function epubBook(): BookCard {
   return { ...pdfBook(), id: "md5:bb", format: "epub", title: "Breath" };
 }
 
-function talkedConversation(): Conversation {
+function talkedChat(): Chat {
   return withMessages(
-    { ...newConversation("chat-1"), session: "s-1", state: "saved" },
+    { ...newChat("chat-1"), session: "s-1", state: "saved" },
     [
       { kind: "asked", id: "m1", text: "tim winton books" },
       {
@@ -59,17 +55,17 @@ function talkedConversation(): Conversation {
   );
 }
 
-function threadView(conversation: Conversation) {
+function threadView(chat: Chat) {
   return (
     <ChatThreadView
-      conversation={conversation}
+      chat={chat}
       busy={false}
       draft=""
       onDraft={() => undefined}
       onSend={() => undefined}
       onAsk={() => undefined}
       onOpen={() => undefined}
-      filtering={threadFilter(conversation.messages, null)}
+      filtering={threadFilter(chat.messages, null)}
       onFilter={() => undefined}
       greeting="Hi Melanie, what would you like to read?"
       ideas={ideasFor(emptyCard)}
@@ -78,10 +74,10 @@ function threadView(conversation: Conversation) {
   );
 }
 
-function conversationView(modal: boolean, loading = false) {
+function chatsView(modal: boolean, loading = false) {
   return (
-    <ConversationView
-      conversations={[newConversation("chat-0"), talkedConversation()]}
+    <ChatsView
+      chats={[newChat("chat-0"), talkedChat()]}
       activeId="chat-1"
       books={[pdfBook(), epubBook()]}
       open={modal}
@@ -116,12 +112,12 @@ describe("books-web views pass every axe rule that applies to a fragment", () =>
   });
 
   test("the empty chat with its message box and ideas", async () => {
-    const found = await viewFailures(threadView(newConversation("chat-0")));
+    const found = await viewFailures(threadView(newChat("chat-0")));
     expect(found, rerun).toEqual([]);
   });
 
   test("a thread with results, a reply and a problem", async () => {
-    const found = await viewFailures(threadView(talkedConversation()));
+    const found = await viewFailures(threadView(talkedChat()));
     expect(found, rerun).toEqual([]);
   });
 
@@ -170,15 +166,15 @@ describe("books-web views pass every axe rule that applies to a fragment", () =>
   });
 
   test("the chat list as a sidebar and as a modal drawer", async () => {
-    const sidebar = await viewFailures(conversationView(false));
-    const drawer = await viewFailures(conversationView(true));
+    const sidebar = await viewFailures(chatsView(false));
+    const drawer = await viewFailures(chatsView(true));
     expect({ sidebar, drawer }, rerun).toEqual({ sidebar: [], drawer: [] });
   });
 
   test("the loading chat list and the loading thread", async () => {
-    const list = await viewFailures(conversationView(false, true));
+    const list = await viewFailures(chatsView(false, true));
     const thread = await viewFailures(
-      threadView({ ...newConversation("chat-2"), session: "s-2" }),
+      threadView({ ...newChat("chat-2"), session: "s-2" }),
     );
     expect({ list, thread }, rerun).toEqual({ list: [], thread: [] });
   });

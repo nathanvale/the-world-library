@@ -47,11 +47,6 @@
       "reason": "General agent-cli-kernel term for a command result cause row"
     },
     {
-      "word": "chat",
-      "reason": "Product word for the conversation interface",
-      "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
-    },
-    {
       "word": "chatgpt",
       "reason": "Names the design reference a taste canvas was extracted from (apps/books-web/taste/chatgpt); proposed in the taste canvas pull request",
       "approved": "Nathan, 12 December 2026 (books-web style pull requests #41 and #42)"
@@ -247,11 +242,6 @@
     {
       "word": "launch",
       "reason": "agent/launch.ts starts Claude Code with only the books key in its environment",
-      "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
-    },
-    {
-      "word": "librarian",
-      "reason": "the books agent's role and system prompt (agent/librarian.md)",
       "approved": "Nathan, 11 December 2026 (books-web pull request for issue #17)"
     },
     {

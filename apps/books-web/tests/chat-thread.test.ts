@@ -3,7 +3,7 @@ import {
   type ChatMessage,
   announcementFor,
   readerMessageCount,
-  newConversation,
+  newChat,
   threadMessages,
   readerFailure,
   newMessagesFrom,
@@ -118,7 +118,7 @@ function chatWith(
   failure: string | null,
 ) {
   return {
-    ...newConversation("chat-1"),
+    ...newChat("chat-1"),
     messages,
     sending,
     failure:

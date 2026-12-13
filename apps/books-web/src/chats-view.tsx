@@ -1,12 +1,12 @@
 import type { Ref } from "react";
 import type { BookCard } from "./book-card";
-import type { Conversation } from "./chat-thread";
+import type { Chat } from "./chat-thread";
 import type { ShelfBook } from "./reader-card";
 
 export const chatDrawerId = "chat-drawer";
 
-type ConversationProps = {
-  readonly conversations: readonly Conversation[];
+type ChatsProps = {
+  readonly chats: readonly Chat[];
   readonly activeId: string;
   readonly books: readonly BookCard[];
   readonly open: boolean;
@@ -15,7 +15,7 @@ type ConversationProps = {
   readonly loading: boolean;
   readonly newChatRef?: Ref<HTMLButtonElement>;
   readonly onNew: () => void;
-  readonly onChoose: (conversation: Conversation) => void;
+  readonly onChoose: (chat: Chat) => void;
   readonly onOpenBook: (book: BookCard) => void;
   readonly shelf: readonly ShelfBook[];
   readonly onCard: () => void;
@@ -88,7 +88,7 @@ function ShelfList(props: { readonly shelf: readonly ShelfBook[] }) {
   );
 }
 
-export function ConversationView(props: ConversationProps) {
+export function ChatsView(props: ChatsProps) {
   return (
     <div
       id={chatDrawerId}
@@ -119,17 +119,15 @@ export function ConversationView(props: ConversationProps) {
           Chats
         </h2>
         <ul className="side-list" aria-labelledby="chats-label">
-          {props.conversations.map((conversation) => (
-            <li key={conversation.id}>
+          {props.chats.map((chat) => (
+            <li key={chat.id}>
               <button
                 type="button"
-                aria-current={
-                  conversation.id === props.activeId ? "page" : undefined
-                }
+                aria-current={chat.id === props.activeId ? "page" : undefined}
                 className="side-row"
-                onClick={() => props.onChoose(conversation)}
+                onClick={() => props.onChoose(chat)}
               >
-                {conversation.title}
+                {chat.title}
               </button>
             </li>
           ))}

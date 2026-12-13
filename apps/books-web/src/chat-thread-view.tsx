@@ -18,7 +18,7 @@ import {
 import { BookSearchView } from "./book-work-view";
 import {
   type ChatMessage,
-  type Conversation,
+  type Chat,
   readerFailure,
   readerMessageCount,
 } from "./chat-thread";
@@ -26,7 +26,7 @@ import { placeKey, useThreadFollow } from "./reader-focus";
 import { ScriptOnce } from "@tanstack/react-router";
 
 type ThreadProps = {
-  readonly conversation: Conversation;
+  readonly chat: Chat;
   readonly busy: boolean;
   readonly draft: string;
   readonly onDraft: (text: string) => void;
@@ -297,27 +297,21 @@ function ThreadPlaceScript(props: { readonly place: string }) {
 }
 
 export function ChatThreadView(props: ThreadProps) {
-  const { conversation } = props;
-  const count = conversation.messages.length;
-  const working = props.busy || conversation.state === "working";
+  const { chat } = props;
+  const count = chat.messages.length;
+  const working = props.busy || chat.state === "working";
   const follow = useThreadFollow(
-    `${String(count)}:${String(working)}:${conversation.step ?? ""}`,
-    `${conversation.id}:${String(readerMessageCount(conversation.messages))}`,
-    conversation.session ?? conversation.id,
+    `${String(count)}:${String(working)}:${chat.step ?? ""}`,
+    `${chat.id}:${String(readerMessageCount(chat.messages))}`,
+    chat.session ?? chat.id,
   );
-  const links = useMemo(
-    () => threadWorkLinks(conversation.messages),
-    [conversation.messages],
-  );
-  const appeal = useMemo(
-    () => threadAppeal(conversation.messages),
-    [conversation.messages],
-  );
+  const links = useMemo(() => threadWorkLinks(chat.messages), [chat.messages]);
+  const appeal = useMemo(() => threadAppeal(chat.messages), [chat.messages]);
 
-  if (count === 0 && conversation.session !== null) {
+  if (count === 0 && chat.session !== null) {
     return (
       <>
-        <section aria-label="Conversation" className="thread">
+        <section aria-label="Chat" className="thread">
           <ThreadSkeleton />
         </section>
         <div className="dock column">
@@ -330,7 +324,7 @@ export function ChatThreadView(props: ThreadProps) {
   if (count === 0 && !working) {
     return (
       <>
-        <section aria-label="Conversation" className="thread">
+        <section aria-label="Chat" className="thread">
           <Welcome {...props} />
         </section>
         <div />
@@ -341,7 +335,7 @@ export function ChatThreadView(props: ThreadProps) {
   return (
     <>
       <section
-        aria-label="Conversation"
+        aria-label="Chat"
         className="thread"
         data-settling={settlingOnServer()}
         ref={follow.box}
@@ -349,7 +343,7 @@ export function ChatThreadView(props: ThreadProps) {
         onClick={follow.onPress}
       >
         <div className="messages column">
-          {conversation.messages.map((message) => (
+          {chat.messages.map((message) => (
             <ThreadMessage
               key={message.id}
               message={message}
@@ -361,18 +355,15 @@ export function ChatThreadView(props: ThreadProps) {
           ))}
           {working ? (
             <p className="working">
-              {(conversation.step ?? "The librarian is looking.").replace(
-                /\.$/,
-                "",
-              )}
+              {(chat.step ?? "The librarian is looking.").replace(/\.$/, "")}
               <span>.</span>
               <span>.</span>
               <span>.</span>
             </p>
           ) : null}
-          {conversation.waitingFor !== null ? (
+          {chat.waitingFor !== null ? (
             <Notice
-              text={`The librarian needs Nathan before going on: ${conversation.waitingFor}`}
+              text={`The librarian needs Nathan before going on: ${chat.waitingFor}`}
             />
           ) : null}
           <div ref={follow.end} />
@@ -388,7 +379,7 @@ export function ChatThreadView(props: ThreadProps) {
           Books come from public catalogues. Check the format before you save.
         </p>
       </div>
-      <ThreadPlaceScript place={conversation.session ?? conversation.id} />
+      <ThreadPlaceScript place={chat.session ?? chat.id} />
     </>
   );
 }

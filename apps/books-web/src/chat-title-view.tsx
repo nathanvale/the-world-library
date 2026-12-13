@@ -1,6 +1,6 @@
 import { type Ref, useEffect, useState } from "react";
 import { useLoaderData } from "@tanstack/react-router";
-import { chatDrawerId } from "./conversation-view";
+import { chatDrawerId } from "./chats-view";
 
 export const chatTitleId = "chat-title";
 
