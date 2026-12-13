@@ -1,9 +1,10 @@
 import { type QueryClient, queryOptions } from "@tanstack/react-query";
-import type { readOpenChat } from "./book-server";
+import type { readBook, readOpenChat } from "./book-server";
 import type { ChatMessage } from "./chat-thread";
 import type { ReaderPage } from "./reader-state.server";
 
 export type OpenChat = NonNullable<Awaited<ReturnType<typeof readOpenChat>>>;
+export type BookPage = NonNullable<Awaited<ReturnType<typeof readBook>>>;
 type StreamedChat = OpenChat["chat"];
 
 type ChatSummary = { readonly session: string; readonly title: string };
@@ -12,6 +13,7 @@ export type ServerReads = {
   readonly chats: () => Promise<readonly ChatSummary[]>;
   readonly openChat: (session: string) => Promise<OpenChat | null>;
   readonly readerPage: () => Promise<ReaderPage>;
+  readonly bookPage: (md5: string) => Promise<BookPage | null>;
 };
 
 const keptUntilChanged = Number.POSITIVE_INFINITY;
@@ -60,6 +62,13 @@ export function serverState(reads: ServerReads) {
       queryFn: () => reads.openChat(session),
       staleTime: keptUntilChanged,
     });
+  const bookPage = (md5: string) =>
+    queryOptions({
+      queryKey: ["book-page", md5],
+      queryFn: () => reads.bookPage(md5),
+      staleTime: (query) =>
+        query.state.data?.enrichment == null ? 0 : keptUntilChanged,
+    });
   const readerPage = queryOptions({
     queryKey: ["reader-page"],
     queryFn: reads.readerPage,
@@ -76,6 +85,7 @@ export function serverState(reads: ServerReads) {
     chats,
     chat,
     readerPage,
+    bookPage,
     started: (client: QueryClient, session: string, title: string) => {
       client.setQueryData(chat(session).queryKey, startedChat(session));
       listed(client, session, title);

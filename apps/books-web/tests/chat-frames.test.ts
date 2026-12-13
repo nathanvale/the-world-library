@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { type Browser, type Page, chromium } from "playwright-core";
-import { type Frame, recordFrames } from "./support/frames";
+import { type Frame, recordFrames, recordGlides } from "./support/frames";
 import { chatWithBooks, firstBook, startWorld } from "./support/frame-world";
 
 const devices = {
@@ -77,6 +77,8 @@ async function openChats(page: Page, device: keyof typeof devices) {
   }
 }
 
+const cutStreamOnLeaving = "Stream processing error: AbortError";
+
 describe.skipIf(process.env.BOOKS_WEB_FRAMES !== "on")("frames", () => {
   beforeAll(async () => {
     world = await startWorld();
@@ -97,6 +99,7 @@ describe.skipIf(process.env.BOOKS_WEB_FRAMES !== "on")("frames", () => {
         const context = await browser.newContext(devices[device]);
         page = await context.newPage();
         await page.addInitScript(recordFrames);
+        await page.addInitScript(recordGlides);
         const cdp = await context.newCDPSession(page);
         await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
       });
@@ -173,6 +176,186 @@ describe.skipIf(process.env.BOOKS_WEB_FRAMES !== "on")("frames", () => {
       );
 
       test(
+        "the chosen book's cover, title and author glide to its page and back",
+        async () => {
+          await load(page, `/chat/${chatWithBooks}`);
+          const title = page.locator("section.thread a.title-link").first();
+          await page.evaluate(() => window.readGlides());
+          await step(page, () => title.click());
+          const there = await page.evaluate(() => window.readGlides());
+          await step(page, () => page.goBack());
+          const back = await page.evaluate(() => window.readGlides());
+          const glide = ["work-author", "work-cover", "work-title"];
+          expect([there, back]).toEqual([glide, glide]);
+        },
+        slow,
+      );
+
+      test(
+        "pointing at a book reads its page once, and scrolling past reads nothing",
+        async () => {
+          await load(page, `/chat/${chatWithBooks}`);
+          const reads: string[] = [];
+          const count = (request: { url: () => string }) => {
+            if (request.url().includes("/_serverFn/"))
+              reads.push(request.url());
+          };
+          page.on("request", count);
+          const thread = page.locator("section.thread");
+          const box = await thread.boundingBox();
+          if (device === "desktop" && box !== null) {
+            await page.mouse.move(box.x + box.width / 2, box.y + 40);
+            for (const delta of [-600, 600, -600]) {
+              await page.mouse.wheel(0, delta);
+              await page.waitForTimeout(80);
+            }
+          } else {
+            await thread.evaluate((element) => {
+              element.scrollBy(0, -600);
+            });
+          }
+          await page.waitForTimeout(settled / 2);
+          const scrolled = reads.length;
+          const title = page.locator("section.thread a.title-link").first();
+          await title.hover();
+          await page.waitForTimeout(settled / 2);
+          const pointed = reads.length;
+          const files: string[] = [];
+          const fetched = (request: { url: () => string }) => {
+            if (request.url().includes("/books/")) files.push(request.url());
+          };
+          page.on("request", fetched);
+          const card = page.locator("section.thread li.book").nth(1);
+          await card.locator("a.fetch").hover();
+          await card.locator("button", { hasText: "Read here" }).hover();
+          await page.waitForTimeout(settled / 2);
+          const unread = reads.length;
+          await step(page, () => title.click());
+          page.off("request", count);
+          page.off("request", fetched);
+          expect([scrolled, pointed, unread, reads.length]).toEqual([
+            0, 1, 1, 1,
+          ]);
+          expect(files).toEqual([]);
+        },
+        slow,
+      );
+
+      test(
+        "a reader who asks for less motion moves to a book page and back at once",
+        async () => {
+          const still = await browser.newContext({
+            ...devices[device],
+            reducedMotion: "reduce",
+          });
+          const quiet = await still.newPage();
+          await quiet.addInitScript(recordGlides);
+          await quiet.goto(`${world.base}/chat/${chatWithBooks}`);
+          await quiet.waitForTimeout(settled);
+          await quiet.locator("section.thread a.title-link").first().click();
+          await quiet.waitForTimeout(settled);
+          await quiet.goBack();
+          await quiet.waitForTimeout(settled);
+          const glides = await quiet.evaluate(() => window.readGlides());
+          await still.close();
+          expect(glides).toEqual([]);
+        },
+        slow,
+      );
+
+      test(
+        "a refreshed chat shows its books at rest",
+        async () => {
+          const plain = await browser.newContext(devices[device]);
+          const opened = await plain.newPage();
+          await opened.addInitScript(() => {
+            const risen: string[] = [];
+            const tick = () => {
+              for (const animation of document.getAnimations()) {
+                if (
+                  animation instanceof CSSAnimation &&
+                  animation.animationName === "book-arrive"
+                )
+                  risen.push(animation.animationName);
+              }
+              requestAnimationFrame(tick);
+            };
+            requestAnimationFrame(tick);
+            Object.assign(window, { readRisen: () => risen.length });
+          });
+          const read = () =>
+            opened.evaluate(() =>
+              Reflect.apply(Reflect.get(window, "readRisen"), window, []),
+            );
+          await opened.goto(`${world.base}/chat/${chatWithBooks}`);
+          await opened.waitForTimeout(settled);
+          const first = await read();
+          await opened.reload();
+          await opened.waitForTimeout(settled);
+          const again = await read();
+          const books = await opened.locator("section.thread li.book").count();
+          await plain.close();
+          expect({ first, again, books }).toEqual({
+            first: 0,
+            again: 0,
+            books: 4,
+          });
+        },
+        slow,
+      );
+
+      test(
+        "a browser without view transitions moves to a book page and back at once",
+        async () => {
+          const plain = await browser.newContext(devices[device]);
+          const older = await plain.newPage();
+          await older.addInitScript(() => {
+            Reflect.deleteProperty(Document.prototype, "startViewTransition");
+          });
+          await older.addInitScript(recordFrames);
+          await older.addInitScript(recordGlides);
+          const faults: string[] = [];
+          older.on("pageerror", (error) => faults.push(error.message));
+          older.on("console", (message) => {
+            const cover = message.location().url.includes("/covers/");
+            const leftStream = message.text().startsWith(cutStreamOnLeaving);
+            if (message.type() === "error" && !cover && !leftStream)
+              faults.push(message.text());
+          });
+          const loaded = await load(older, `/chat/${chatWithBooks}`);
+          const title = older.locator("section.thread a.title-link").first();
+          const there = await step(older, () => title.click());
+          const landed = await older.evaluate(() => {
+            const facts = [
+              ".work-book > .cover",
+              ".work-title",
+              ".work-author",
+            ];
+            return facts.map((selector) => {
+              const found = document.querySelector(selector);
+              const look = found === null ? null : getComputedStyle(found);
+              return `${look?.opacity} ${look?.transform} ${look?.translate}`;
+            });
+          });
+          const back = await step(older, () => older.goBack());
+          const glides = await older.evaluate(() => window.readGlides());
+          const supported = await older.evaluate(
+            () => "startViewTransition" in document,
+          );
+          await plain.close();
+          expect([loaded.wrong, there.wrong, back.wrong]).toEqual([[], [], []]);
+          expect([there.end.page, back.end.page]).toEqual(["book", "chat"]);
+          expect(landed).toEqual(Array(3).fill("1 none none"));
+          expect({ supported, glides, faults }).toEqual({
+            supported: false,
+            glides: [],
+            faults: [],
+          });
+        },
+        slow,
+      );
+
+      test(
         "choosing chats moves the address and shows no wrong frame",
         async () => {
           await load(page, `/chat/${chatWithBooks}`);
@@ -211,6 +394,68 @@ describe.skipIf(process.env.BOOKS_WEB_FRAMES !== "on")("frames", () => {
           const closed = await step(page, () => page.keyboard.press("Escape"));
           expect([opened.wrong, closed.wrong]).toEqual([[], []]);
           expect([opened.end.dialog, closed.end.dialog]).toEqual([true, false]);
+        },
+        slow,
+      );
+
+      test(
+        "a pressed control shows it on the next frame and lets go after",
+        async () => {
+          await load(page, `/chat/${chatWithBooks}`);
+          const chip = page
+            .locator(".dock .filter-chip[aria-disabled=false]")
+            .first();
+          const box = await chip.boundingBox();
+          if (box === null) throw new Error("No filter chip to press");
+          await chip.evaluate((held) => {
+            const watch = { frame: 0, down: -1, shown: -1 };
+            Object.assign(window, { watch });
+            held.addEventListener(
+              "pointerdown",
+              () => {
+                watch.down = watch.frame;
+              },
+              { capture: true },
+            );
+            const tick = () => {
+              watch.frame += 1;
+              if (
+                watch.down >= 0 &&
+                watch.shown < 0 &&
+                getComputedStyle(held).scale === "0.96"
+              ) {
+                watch.shown = watch.frame;
+              }
+              requestAnimationFrame(tick);
+            };
+            requestAnimationFrame(tick);
+          });
+          const x = box.x + box.width / 2;
+          const y = box.y + box.height / 2;
+          if (device === "phone") {
+            const cdp = await page.context().newCDPSession(page);
+            await cdp.send("Input.synthesizeTapGesture", {
+              x,
+              y,
+              duration: 300,
+              gestureSourceType: "touch",
+            });
+          } else {
+            await page.mouse.move(x, y);
+            await page.mouse.down();
+            await page.waitForTimeout(300);
+            await page.mouse.up();
+          }
+          await page.waitForTimeout(settled / 2);
+          const watched = await page.evaluate(() =>
+            Reflect.get(window, "watch"),
+          );
+          const after = await chip.evaluate((held) => ({
+            held: held.matches(":active, [data-pressed]"),
+            scale: getComputedStyle(held).scale,
+          }));
+          expect(watched.shown - watched.down).toBe(1);
+          expect(after).toEqual({ held: false, scale: "none" });
         },
         slow,
       );

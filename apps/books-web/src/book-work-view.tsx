@@ -17,6 +17,7 @@ import { type BookWork, bookWorks, coverRoute, coverTint } from "./book-work";
 import { EnrichmentView } from "./book-enrichment-view";
 import { workName } from "./book-work-link";
 import { SendLinkControl } from "./send-link-control";
+import { pageOpen, usePageKey } from "./open-page";
 
 type Open = (book: BookCard) => void;
 
@@ -121,16 +122,27 @@ function EditionMeta({ book }: { readonly book: BookCard }) {
   );
 }
 
-let liftedCover: HTMLElement | null = null;
+type Lifted = { readonly place: string; readonly md5: string };
 
-function liftCover(event: MouseEvent<HTMLAnchorElement>) {
+let lifted: Lifted | null = null;
+
+export const openWork = { types: ["work"] };
+
+export function opensFromChat(md5: string): boolean {
+  return lifted?.md5 === md5;
+}
+
+function liftWork(event: MouseEvent<HTMLAnchorElement>, md5: string) {
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-  liftedCover?.style.removeProperty("view-transition-name");
-  liftedCover =
-    event.currentTarget
-      .closest(".book")
-      ?.querySelector<HTMLElement>(".cover") ?? null;
-  liftedCover?.style.setProperty("view-transition-name", "work-cover");
+  const card = event.currentTarget.closest<HTMLElement>(".book");
+  if (card === null) return;
+  for (const held of document.querySelectorAll<HTMLElement>(
+    ".book[data-lifted]",
+  )) {
+    delete held.dataset.lifted;
+  }
+  card.dataset.lifted = "true";
+  lifted = { place: card.id, md5 };
 }
 
 function transitionName(named: boolean, book: BookCard): string | undefined {
@@ -149,40 +161,47 @@ export function BookWorkView(props: {
   const { work } = props;
   const [best, ...others] = work.editions;
   if (best === undefined) return null;
+  const place = workName(props.place, work);
+  const md5 = best.md5;
   return (
     <li
       className="book"
-      id={workName(props.place, work)}
+      id={place}
       tabIndex={-1}
       data-book-id={best.id}
+      data-lifted={lifted?.place === place ? true : undefined}
       style={{ viewTransitionName: transitionName(props.named, best) }}
     >
-      {best.md5 === null ? (
+      {md5 === null ? (
         <CoverView work={work} />
       ) : (
         <Link
           to="/works/$md5"
-          params={{ md5: best.md5 }}
+          params={{ md5 }}
           className="cover-link"
           tabIndex={-1}
           aria-hidden="true"
-          viewTransition
-          onClick={liftCover}
+          viewTransition={openWork}
+          onClick={(event) => {
+            liftWork(event, md5);
+          }}
         >
           <CoverView work={work} />
         </Link>
       )}
       <div className="book-body">
         <h2 className="book-title">
-          {best.md5 === null ? (
+          {md5 === null ? (
             work.title
           ) : (
             <Link
               to="/works/$md5"
-              params={{ md5: best.md5 }}
+              params={{ md5 }}
               className="title-link"
-              viewTransition
-              onClick={liftCover}
+              viewTransition={openWork}
+              onClick={(event) => {
+                liftWork(event, md5);
+              }}
             >
               {work.title}
             </Link>
@@ -235,7 +254,10 @@ export function BookSearchView(props: {
   const { search, filter } = props;
   const works = bookWorks(filterBooks(search.books, filter));
   const [open, setOpen] = useState(false);
-  const [arriving] = useState(() => !arrivedSearches.has(props.place));
+  const key = usePageKey();
+  const [arriving] = useState(
+    () => pageOpen(key) && !arrivedSearches.has(props.place),
+  );
   const fresh = props.fresh && arriving;
 
   useEffect(() => {

@@ -132,6 +132,26 @@
   }
 }
 
+:root:active-view-transition-type(work) .book {
+  view-transition-name: none !important;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .book[data-lifted] > .cover-link > .cover {
+    view-transition-name: work-cover;
+  }
+
+  .book[data-lifted] .book-body > .book-title {
+    inline-size: fit-content;
+    view-transition-name: work-title;
+  }
+
+  .book[data-lifted] .book-body > .book-author {
+    inline-size: fit-content;
+    view-transition-name: work-author;
+  }
+}
+
 @keyframes book-arrive {
   from {
     opacity: 0;
@@ -383,4 +403,8 @@
   .cover-title {
     font-size: 0.58em;
   }
+}
+
+.more-books[hidden] {
+  position: absolute;
 }
