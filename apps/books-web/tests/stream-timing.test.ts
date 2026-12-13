@@ -171,3 +171,101 @@ describe("reveal shown", () => {
     expect(streamView(fresh, 22, wordsOf)).toEqual({ count: 3, cut: null });
   });
 });
+
+describe("reveal in a chat", () => {
+  const replyText = "One two three four five six seven eight nine ten. ".repeat(
+    6,
+  );
+  const asked: ChatMessage = { kind: "asked", id: "asked-1", text: "Hi" };
+  const said: ChatMessage = { kind: "said", id: "said-1", text: replyText };
+  const askedAgain: ChatMessage = {
+    kind: "asked",
+    id: "asked-2",
+    text: "More",
+  };
+
+  function testClock() {
+    let now = 0;
+    let waiting: (() => void)[] = [];
+    return {
+      clock: {
+        now: () => now,
+        frame: (run: () => void) => {
+          waiting.push(run);
+          return () => {
+            waiting = waiting.filter((each) => each !== run);
+          };
+        },
+        still: () => false,
+      },
+      tick: () => {
+        now += frame;
+        const due = waiting;
+        waiting = [];
+        for (const run of due) run();
+      },
+    };
+  }
+
+  test(`a render React throws away neither restarts nor skips the reveal (${rerun})`, async () => {
+    const { startView } = await import("./support/view-world");
+    const { useStreamTiming } = await import("../src/stream-timing");
+    const { createElement, Suspense, startTransition, use, useLayoutEffect } =
+      await import("react");
+    const { clock, tick } = testClock();
+    const cuts: (number | null)[] = [];
+    function Reveal(props: { readonly messages: readonly ChatMessage[] }) {
+      const reveal = useStreamTiming(
+        props.messages,
+        "chat",
+        false,
+        () => [],
+        clock,
+      );
+      useLayoutEffect(() => {
+        cuts.push(reveal.shown.cut);
+      });
+      return null;
+    }
+    const never = new Promise<never>(() => {});
+    function Waits(): null {
+      use(never);
+      return null;
+    }
+    function Chat(props: {
+      readonly messages: readonly ChatMessage[];
+      readonly waits: boolean;
+    }) {
+      return createElement(
+        Suspense,
+        { fallback: null },
+        createElement(Reveal, { messages: props.messages }),
+        props.waits ? createElement(Waits) : null,
+      );
+    }
+    const view = startView();
+    await view.show(createElement(Chat, { messages: [asked], waits: false }));
+    await view.show(
+      createElement(Chat, { messages: [asked, said], waits: false }),
+    );
+    for (let step = 0; step < 20; step += 1) await view.act(tick);
+    const before = cuts.at(-1) ?? 0;
+    await view.act(() => {
+      startTransition(() => {
+        view.show(
+          createElement(Chat, {
+            messages: [asked, said, askedAgain],
+            waits: true,
+          }),
+        );
+      });
+    });
+    for (let step = 0; step < 3; step += 1) await view.act(tick);
+    const after = cuts.at(-1);
+    await view.stop();
+    expect(before).toBeGreaterThan(0);
+    expect(after).not.toBeNull();
+    expect(after ?? 0).toBeGreaterThanOrEqual(before);
+    expect(after ?? 0).toBeLessThan(replyText.length);
+  });
+});

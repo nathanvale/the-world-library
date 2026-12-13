@@ -57,7 +57,7 @@ export function CoverView({
           width={96}
           height={144}
           loading={eager ? "eager" : "lazy"}
-          fetchPriority={eager ? "high" : "auto"}
+          fetchPriority={eager ? "high" : undefined}
           decoding="async"
           referrerPolicy="no-referrer"
           onLoad={(event) => {
@@ -126,8 +126,6 @@ type Lifted = { readonly place: string; readonly md5: string };
 
 let lifted: Lifted | null = null;
 
-export const openWork = { types: ["work"] };
-
 export function opensFromChat(md5: string): boolean {
   return lifted?.md5 === md5;
 }
@@ -143,12 +141,6 @@ function liftWork(event: MouseEvent<HTMLAnchorElement>, md5: string) {
   }
   card.dataset.lifted = "true";
   lifted = { place: card.id, md5 };
-}
-
-function transitionName(named: boolean, book: BookCard): string | undefined {
-  return named
-    ? `book-${(book.md5 ?? book.id).replace(/[^a-z0-9]/gi, "")}`
-    : undefined;
 }
 
 export function BookWorkView(props: {
@@ -170,7 +162,7 @@ export function BookWorkView(props: {
       tabIndex={-1}
       data-book-id={best.id}
       data-lifted={lifted?.place === place ? true : undefined}
-      style={{ viewTransitionName: transitionName(props.named, best) }}
+      style={{ viewTransitionName: props.named ? "match-element" : undefined }}
     >
       {md5 === null ? (
         <CoverView work={work} />
@@ -181,7 +173,6 @@ export function BookWorkView(props: {
           className="cover-link"
           tabIndex={-1}
           aria-hidden="true"
-          viewTransition={openWork}
           onClick={(event) => {
             liftWork(event, md5);
           }}
@@ -198,7 +189,6 @@ export function BookWorkView(props: {
               to="/works/$md5"
               params={{ md5 }}
               className="title-link"
-              viewTransition={openWork}
               onClick={(event) => {
                 liftWork(event, md5);
               }}

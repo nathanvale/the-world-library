@@ -254,4 +254,37 @@ describe("server state in memory", () => {
     focusManager.setFocused(undefined);
     expect(calls).toEqual(["chats"]);
   });
+
+  test("a read nobody waits for any more is cancelled on the server too", async () => {
+    const heard: AbortSignal[] = [];
+    const listening = (signal: AbortSignal) => {
+      heard.push(signal);
+      return new Promise<never>((_, reject) => {
+        signal.addEventListener("abort", () => {
+          reject(signal.reason);
+        });
+      });
+    };
+    const state = serverState({
+      chats: listening,
+      openChat: (_, signal) => listening(signal),
+      readerPage: listening,
+      bookPage: (_, signal) => listening(signal),
+    });
+    const client = new QueryClient();
+    const reads = [
+      client.fetchQuery(state.chats).catch(() => null),
+      client.fetchQuery(state.chat(session)).catch(() => null),
+      client.fetchQuery(state.readerPage).catch(() => null),
+      client.fetchQuery(state.bookPage(enriched)).catch(() => null),
+    ];
+    await client.cancelQueries();
+    await Promise.all(reads);
+    expect(heard.map((signal) => signal.aborted)).toEqual([
+      true,
+      true,
+      true,
+      true,
+    ]);
+  });
 });

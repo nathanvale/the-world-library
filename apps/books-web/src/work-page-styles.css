@@ -349,7 +349,7 @@
   .work-glow {
     animation:
       glow-bloom 1400ms var(--ease) both,
-      glow-breathe 5s ease-in-out 1400ms infinite alternate;
+      glow-breathe 1800ms ease-in-out 1400ms 2 alternate;
   }
 
   .work-book {
@@ -379,8 +379,7 @@
   }
 
   .work-page[data-arrival="lifted"]
-    .work-facts
-    > :is(.work-title, .work-author) {
+    :is(.work-book, .work-facts > :is(.work-title, .work-author)) {
     animation: none;
   }
 

@@ -317,15 +317,23 @@
     padding-block-start: max(0.5em, env(safe-area-inset-top, 0px));
     translate: -100% 0;
     visibility: hidden;
-    transition:
-      translate 220ms var(--ease),
-      visibility 0s linear 220ms;
   }
 
   .side[data-open="true"] {
     translate: 0 0;
     visibility: visible;
-    transition: translate 220ms var(--ease);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .side {
+      transition:
+        translate 220ms var(--ease),
+        visibility 0s linear 220ms;
+    }
+
+    .side[data-open="true"] {
+      transition: translate 220ms var(--ease);
+    }
   }
 
   .scrim[data-open="true"] {
@@ -345,13 +353,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    transition-duration: 0s !important;
-    animation: none !important;
-  }
-
   ::view-transition-group(*),
   ::view-transition-old(*),
   ::view-transition-new(*) {

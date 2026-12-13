@@ -58,6 +58,8 @@ function focusView(target: HTMLElement | null): boolean {
   return document.activeElement === target;
 }
 
+const announceAfter = 400;
+
 export function useAnnouncement(
   chat: Chat,
   working: boolean,
@@ -65,35 +67,35 @@ export function useAnnouncement(
 ): string {
   const [words, setWords] = useState("");
   const seen = useRef<{ id: string; ids: Set<string> } | null>(null);
-  const wasWorking = useRef(working);
+  const waiting = useRef<string[]>([]);
 
   useEffect(() => {
-    const ids = chat.messages.map((message) => message.id);
     const known = seen.current;
     if (known === null || known.id !== chat.id || known.ids.size === 0) {
-      seen.current = { id: chat.id, ids: new Set(ids) };
+      seen.current = {
+        id: chat.id,
+        ids: new Set(chat.messages.map((message) => message.id)),
+      };
+      waiting.current = [];
       return;
     }
-    const fresh = newMessagesFrom(known.ids, chat.messages);
-    for (const message of fresh) known.ids.add(message.id);
-    const spoken = announcementFor(fresh);
-    if (spoken.length > 0) setWords(spoken);
-  }, [chat]);
-
-  const step = chat.step;
-  const opening = chat.session !== null && chat.messages.length === 0;
-
-  useEffect(() => {
-    if (opening) setWords("Opening the chat.");
-  }, [opening]);
-  useEffect(() => {
-    if (working && !wasWorking.current) setWords("The librarian is looking.");
-    wasWorking.current = working;
-  }, [working]);
-
-  useEffect(() => {
-    if (working && step !== null) setWords(step);
-  }, [working, step]);
+    for (const message of newMessagesFrom(known.ids, chat.messages)) {
+      known.ids.add(message.id);
+      waiting.current.push(message.id);
+    }
+    if (working || waiting.current.length === 0) return;
+    const later = setTimeout(() => {
+      const ids = new Set(waiting.current);
+      waiting.current = [];
+      const spoken = announcementFor(
+        chat.messages.filter((message) => ids.has(message.id)),
+      );
+      if (spoken.length > 0) setWords(spoken);
+    }, announceAfter);
+    return () => {
+      clearTimeout(later);
+    };
+  }, [chat, working]);
 
   const turn = note?.turn ?? 0;
   const noted = note?.words ?? "";

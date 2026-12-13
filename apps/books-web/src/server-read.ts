@@ -3,8 +3,8 @@ import { readReader } from "./reader-server";
 import { serverState } from "./server-state";
 
 export const serverRead = serverState({
-  chats: () => readChats(),
-  openChat: (session) => readOpenChat({ data: session }),
-  readerPage: () => readReader(),
-  bookPage: (md5) => readBook({ data: md5 }),
+  chats: (signal) => readChats({ signal }),
+  openChat: (session, signal) => readOpenChat({ data: session, signal }),
+  readerPage: (signal) => readReader({ signal }),
+  bookPage: (md5, signal) => readBook({ data: md5, signal }),
 });

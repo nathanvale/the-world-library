@@ -1,12 +1,12 @@
-import { type CSSProperties, useState } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { Link, useHydrated, useNavigate } from "@tanstack/react-router";
 import { DownloadControl } from "./book-card-view";
 import { type BookCard, bookFileRoute, readableSize } from "./book-card";
 import { EnrichmentView, WithEnrichment } from "./book-enrichment-view";
 import { toChat } from "./chat-read";
 import type { Enrichment } from "./book-enrichment.server";
 import { bookWorks, coverTint } from "./book-work";
-import { CoverView, opensFromChat, openWork } from "./book-work-view";
+import { CoverView, opensFromChat } from "./book-work-view";
 import { useTextSize } from "./chat-title-view";
 import { SendLinkControl } from "./send-link-control";
 
@@ -41,6 +41,27 @@ function step(index: number): CSSProperties & { readonly "--step": string } {
   return { "--step": String(index) };
 }
 
+function afterTransition(then: () => void) {
+  const running: unknown = Reflect.get(document, "activeViewTransition");
+  if (
+    typeof ViewTransition !== "undefined" &&
+    running instanceof ViewTransition
+  )
+    void running.finished.finally(then);
+  else then();
+}
+
+function useFocusOnArrival() {
+  const heading = useRef<HTMLHeadingElement>(null);
+  const hydrated = useHydrated();
+  const [moved] = useState(hydrated);
+  useEffect(() => {
+    if (!moved) return;
+    afterTransition(() => heading.current?.focus({ preventScroll: true }));
+  }, [moved]);
+  return heading;
+}
+
 export function BookPageView({
   book,
   enrichment,
@@ -51,6 +72,7 @@ export function BookPageView({
   const [textSize] = useTextSize();
   const [lifted] = useState(() => book.md5 !== null && opensFromChat(book.md5));
   const navigate = useNavigate();
+  const heading = useFocusOnArrival();
   const [work] = bookWorks([book]);
   if (work === undefined || book.md5 === null) return null;
   const named = `${work.title}, ${book.format ?? "file"}`;
@@ -64,7 +86,6 @@ export function BookPageView({
       <Link
         to="/"
         className="work-home"
-        viewTransition={openWork}
         onClick={(event) => {
           const session = toChat();
           if (session === null) return;
@@ -72,7 +93,6 @@ export function BookPageView({
           void navigate({
             to: "/chat/$session",
             params: { session },
-            viewTransition: openWork,
           });
         }}
       >
@@ -88,7 +108,13 @@ export function BookPageView({
           <span className="work-floor" aria-hidden="true" />
         </div>
         <div className="work-facts">
-          <h1 id="work-title" className="work-title" style={step(0)}>
+          <h1
+            ref={heading}
+            id="work-title"
+            className="work-title"
+            tabIndex={-1}
+            style={step(0)}
+          >
             {work.title}
           </h1>
           <p className="work-author" style={step(1)}>

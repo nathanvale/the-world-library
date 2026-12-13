@@ -9,7 +9,7 @@ import {
   threadWorkLinks,
   workName,
 } from "../src/book-work-link";
-import { BookSearchView } from "../src/book-work-view";
+import { BookSearchView, CoverView } from "../src/book-work-view";
 import type { ChatMessage } from "../src/chat-thread";
 
 const rerun = "rerun: bun test apps/books-web/tests/book-work-link.test.tsx";
@@ -172,5 +172,18 @@ describe("a long result list shows six books first", () => {
       expect(markup.includes(`id="${workName("m2", work)}"`), rerun).toBe(true);
     }
     expect(markup.includes("Show 2 more books"), rerun).toBe(true);
+  });
+});
+
+describe("cover pictures", () => {
+  test(`only the first-viewport cover asks for a high fetch priority (${rerun})`, () => {
+    const [work] = bookWorks([webb]);
+    if (work === undefined) throw new Error("No work for the test book");
+    const lazy = pageMarkup(<CoverView work={work} />);
+    const eager = pageMarkup(<CoverView work={work} eager />);
+    expect([
+      /fetchpriority="([a-z]+)"/i.exec(lazy)?.[1] ?? null,
+      /fetchpriority="([a-z]+)"/i.exec(eager)?.[1] ?? null,
+    ]).toEqual([null, "high"]);
   });
 });

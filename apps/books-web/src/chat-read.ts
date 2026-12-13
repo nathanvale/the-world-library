@@ -99,12 +99,26 @@ function useFollowChat(session: string | null) {
   const client = useQueryClient();
   useEffect(() => {
     if (session === null) return;
-    const stop = new AbortController();
-    void followChat(session, stop.signal, (streamed, transcript) =>
-      serverRead.streamed(client, streamed, transcript),
-    );
+    let stop = new AbortController();
+    const follow = () => {
+      stop = new AbortController();
+      void followChat(session, stop.signal, (streamed, transcript) =>
+        serverRead.streamed(client, streamed, transcript),
+      );
+    };
+    const pause = () => {
+      stop.abort();
+    };
+    const resume = (event: PageTransitionEvent) => {
+      if (event.persisted) follow();
+    };
+    follow();
+    window.addEventListener("pagehide", pause);
+    window.addEventListener("pageshow", resume);
     return () => {
       stop.abort();
+      window.removeEventListener("pagehide", pause);
+      window.removeEventListener("pageshow", resume);
     };
   }, [session]);
 }

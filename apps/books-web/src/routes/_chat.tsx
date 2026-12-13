@@ -157,10 +157,6 @@ function BooksChat() {
   const reader = useReaderPage();
   const [cardOpen, setCardOpen] = useState(false);
 
-  useEffect(() => {
-    document.title = `${active.title} · Bestie Books`;
-  }, [active.title]);
-
   useReaderEscape(opened, drawer);
 
   function openCard() {
