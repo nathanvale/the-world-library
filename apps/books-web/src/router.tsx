@@ -22,11 +22,17 @@ function historyMorph(): { types: typeof workMove } | false {
     : false;
 }
 
+function workPageScroll(at: {
+  readonly location: { readonly pathname: string };
+}) {
+  return at.location.pathname.startsWith("/works/");
+}
+
 export function getRouter() {
   const queryClient = new QueryClient();
   const router = createRouter({
     routeTree,
-    scrollRestoration: true,
+    scrollRestoration: workPageScroll,
     context: { queryClient },
     defaultViewTransition: historyMorph(),
     defaultPreload: "intent",

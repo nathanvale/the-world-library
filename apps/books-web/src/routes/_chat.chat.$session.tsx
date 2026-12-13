@@ -1,9 +1,11 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
+import { chatRoute } from "../chat-route";
 import { serverRead } from "../server-read";
 
 const sessionPattern = /^[\w-]{1,64}$/;
 
 export const Route = createFileRoute("/_chat/chat/$session")({
+  validateSearch: chatRoute,
   params: {
     parse: ({ session }) => {
       if (!sessionPattern.test(session)) throw notFound();

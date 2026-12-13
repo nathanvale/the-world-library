@@ -1,4 +1,11 @@
 import { useState } from "react";
+import {
+  type ChatRoute,
+  routeFilter,
+  useChatRoute,
+  useSaveInRoute,
+  withFilter,
+} from "./chat-route";
 import { flushSync } from "react-dom";
 import type { BookCard } from "./book-card";
 import {
@@ -38,10 +45,15 @@ export function workBooks(
 
 const chosenFilters = new Map<string, BookFilter>();
 
-function rememberedFilter(messages: readonly ChatMessage[]): Chosen | null {
+function rememberedFilter(
+  messages: readonly ChatMessage[],
+  routed: ChatRoute = {},
+): Chosen | null {
   const latest = messages.findLast((message) => message.kind === "books");
   const filter =
-    latest === undefined ? undefined : chosenFilters.get(latest.id);
+    latest === undefined
+      ? undefined
+      : (chosenFilters.get(latest.id) ?? routeFilter(routed, latest.id));
   return latest === undefined || filter === undefined
     ? null
     : { id: latest.id, filter, turn: 0 };
@@ -50,13 +62,14 @@ function rememberedFilter(messages: readonly ChatMessage[]): Chosen | null {
 export function threadFilter(
   messages: readonly ChatMessage[],
   chosen: Chosen | null,
+  routed: ChatRoute = {},
 ): ThreadFilter {
   const latest = messages.findLast((message) => message.kind === "books");
   const books = latest?.kind === "books" ? latest.search.books : [];
   const own =
     chosen !== null && chosen.id === latest?.id
       ? chosen
-      : rememberedFilter(messages);
+      : rememberedFilter(messages, routed);
   const filter = own?.filter ?? startFilter(books);
   return {
     id: latest?.id ?? null,
@@ -170,7 +183,9 @@ function withMotion(change: () => void): void {
 
 export function useBookFilter(messages: readonly ChatMessage[]) {
   const [chosen, setChosen] = useState<Chosen | null>(null);
-  const filtering = threadFilter(messages, chosen);
+  const routed = useChatRoute();
+  const saveInRoute = useSaveInRoute();
+  const filtering = threadFilter(messages, chosen, routed);
   function press(chip: FilterChip) {
     const { id, filter } = filtering;
     if (chip.disabled || id === null) return;
@@ -179,6 +194,7 @@ export function useBookFilter(messages: readonly ChatMessage[]) {
     withMotion(() => {
       setChosen({ id, filter: next, turn: (chosen?.turn ?? 0) + 1 });
     });
+    saveInRoute((now) => withFilter(now, id, next));
   }
   return { ...filtering, press };
 }

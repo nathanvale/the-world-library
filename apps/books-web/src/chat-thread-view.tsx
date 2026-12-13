@@ -391,7 +391,7 @@ function settlingOnServer(): "" | undefined {
 function ThreadPlaceScript(props: { readonly place: string }) {
   const key = JSON.stringify(placeKey(props.place));
   return (
-    <ScriptOnce>{`(function(){var t=document.querySelector(".thread[data-settling]");if(t===null)return;try{var s=sessionStorage.getItem(${key});t.scrollTop=s===null||s==="end"?t.scrollHeight:Number(s)}finally{delete t.dataset.settling}})()`}</ScriptOnce>
+    <ScriptOnce>{`(function(){var t=document.querySelector(".thread[data-settling]");if(t===null)return;try{var s=sessionStorage.getItem(${key});if(s===null||s==="end"){t.scrollTop=t.scrollHeight;return}var p=s.split("|"),c=p[1]?document.getElementById(p[1]):null;t.scrollTop=c&&t.contains(c)?Math.round(t.scrollTop+c.getBoundingClientRect().top-t.getBoundingClientRect().top-Number(p[2])):Number(p[0])}finally{delete t.dataset.settling}})()`}</ScriptOnce>
   );
 }
 

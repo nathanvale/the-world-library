@@ -132,6 +132,38 @@ export function placeKey(place: string): string {
   return `thread-place:${place}`;
 }
 
+function anchorCard(thread: HTMLElement): HTMLElement | null {
+  const edge = thread.getBoundingClientRect();
+  const hits = document.elementsFromPoint(
+    edge.left + edge.width / 2,
+    edge.top + 1,
+  );
+  for (const hit of hits) {
+    const card = hit.closest<HTMLElement>(".book[id]");
+    if (card !== null && thread.contains(card)) return card;
+  }
+  return null;
+}
+
+function savedPlace(thread: HTMLElement): string {
+  if (atEnd(thread)) return "end";
+  const top = String(Math.round(thread.scrollTop));
+  const card = anchorCard(thread);
+  if (card === null) return top;
+  const offset =
+    card.getBoundingClientRect().top - thread.getBoundingClientRect().top;
+  return `${top}|${card.id}|${offset.toFixed(2)}`;
+}
+
+function placeTop(thread: HTMLElement, saved: string): number {
+  const [top = "0", id, offset = "0"] = saved.split("|");
+  const card = id === undefined ? null : document.getElementById(id);
+  if (card === null || !thread.contains(card)) return Number(top);
+  const from =
+    card.getBoundingClientRect().top - thread.getBoundingClientRect().top;
+  return Math.round(thread.scrollTop + from - Number(offset));
+}
+
 export function useThreadFollow(
   growth: string,
   restart: string,
@@ -158,7 +190,7 @@ export function useThreadFollow(
       restored.current = place;
       return false;
     }
-    const top = Number(saved);
+    const top = placeTop(thread, saved);
     if (thread.scrollHeight - thread.clientHeight < top) return false;
     restored.current = place;
     delete thread.dataset.settling;
@@ -179,7 +211,10 @@ export function useThreadFollow(
         delete thread.dataset.settling;
         following.current = false;
         thread.scrollTo({
-          top: Number(window.sessionStorage.getItem(placeKey(place))),
+          top: placeTop(
+            thread,
+            window.sessionStorage.getItem(placeKey(place)) ?? "0",
+          ),
           behavior: "instant",
         });
         lastTop.current = thread.scrollTop;
@@ -247,10 +282,7 @@ export function useThreadFollow(
     setAway(!following.current);
     if (following.current) setFresh(false);
     if (restored.current !== place) return;
-    window.sessionStorage.setItem(
-      placeKey(place),
-      atEnd(thread) ? "end" : String(Math.round(thread.scrollTop)),
-    );
+    window.sessionStorage.setItem(placeKey(place), savedPlace(thread));
   }
 
   function onPress(event: MouseEvent) {
