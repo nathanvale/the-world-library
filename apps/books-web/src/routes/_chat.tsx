@@ -2,25 +2,25 @@ import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import {
   createFileRoute,
-  useMatch,
   useNavigate,
   useParams,
 } from "@tanstack/react-router";
 import type { BookCard } from "../book-card";
 import { BookView, bookTitleId } from "../book-card-view";
 import { WithEnrichment } from "../book-enrichment-view";
-import { readChatPageOnce, useChatRead } from "../chat-read";
+import { useChatRead } from "../chat-read";
 import type { Chat } from "../chat-thread";
 import { ChatTitleView, chatTitleId, useTextSize } from "../chat-title-view";
 import { ChatThreadView } from "../chat-thread-view";
 import { ChatsView } from "../chats-view";
-import { emptyCard, ideasFor } from "../reader-card";
+import { ideasFor } from "../reader-card";
 import {
   FirstQuestionsView,
   ReaderCardDialog,
   ReaderNoteView,
 } from "../reader-card-view";
 import { type ReaderPageState, useReaderPage } from "../reader-page";
+import { serverRead } from "../server-read";
 import {
   focusById,
   focusSend,
@@ -38,7 +38,12 @@ import {
   useBookFilter,
 } from "../book-filter-view";
 export const Route = createFileRoute("/_chat")({
-  loader: () => readChatPageOnce(),
+  loader: async ({ context }) => {
+    await Promise.all([
+      context.queryClient.query(serverRead.chats),
+      context.queryClient.query(serverRead.readerPage),
+    ]);
+  },
   component: BooksChat,
 });
 
@@ -70,7 +75,6 @@ function OpenBookView(props: { readonly opened: Opened }) {
 
 function introFor(reader: ReaderPageState): ReactNode {
   const { page } = reader;
-  if (page === null) return null;
   if (page.note !== null) {
     return (
       <ReaderNoteView
@@ -89,18 +93,7 @@ function introFor(reader: ReaderPageState): ReactNode {
 }
 
 function greetingFor(reader: ReaderPageState): string {
-  const name = reader.page?.name;
-  return name === undefined
-    ? "What would you like to read?"
-    : `Hi ${name}, what would you like to read?`;
-}
-
-function cardOf(reader: ReaderPageState) {
-  return reader.page?.card ?? emptyCard;
-}
-
-function shelfOf(reader: ReaderPageState) {
-  return reader.page?.shelf ?? [];
+  return `Hi ${reader.page.name}, what would you like to read?`;
 }
 
 function ReaderCardFor(props: {
@@ -112,8 +105,8 @@ function ReaderCardFor(props: {
   return (
     <ReaderCardDialog
       open={open}
-      card={cardOf(reader)}
-      notes={reader.page?.notes ?? ""}
+      card={reader.page.card}
+      notes={reader.page.notes}
       onSave={(card) => {
         void reader.save(card);
         onClose();
@@ -143,28 +136,15 @@ function useNewChatAddress(place: string | null, session: string | null) {
 
 function useOpenChat() {
   const { session: place = null } = useParams({ strict: false });
-  const page = Route.useLoaderData();
-  const open =
-    useMatch({ from: "/_chat/chat/$session", shouldThrow: false })
-      ?.loaderData ?? null;
-  const read = useChatRead(place, page, open);
+  const read = useChatRead(place);
   useNewChatAddress(place, read.active.session);
-  const [enrichment] = useState(() => new Map(open?.enrichment ?? []));
-  return { ...read, firstReader: page?.reader ?? null, enrichment };
+  const [enrichment] = useState(() => new Map(read.enrichment));
+  return { ...read, enrichment };
 }
 
 function BooksChat() {
-  const {
-    chats,
-    active,
-    startNew,
-    busy,
-    chatsLoaded,
-    working,
-    search,
-    firstReader,
-    enrichment,
-  } = useOpenChat();
+  const { chats, active, startNew, busy, working, search, enrichment } =
+    useOpenChat();
   const navigate = useNavigate();
   const [draft, setDraft] = useState("");
   const [textSize, chooseSize] = useTextSize();
@@ -174,7 +154,7 @@ function BooksChat() {
   const filtering = useBookFilter(active.messages);
   const announcement = useAnnouncement(active, working, filtering.spoken);
   const empty = active.messages.length === 0;
-  const reader = useReaderPage(firstReader);
+  const reader = useReaderPage();
   const [cardOpen, setCardOpen] = useState(false);
 
   useEffect(() => {
@@ -251,12 +231,12 @@ function BooksChat() {
           open={drawer.open}
           modal={drawer.modal}
           inert={opened.modal || drawer.hidden}
-          loading={!chatsLoaded}
+          loading={false}
           newChatRef={drawer.newChatRef}
           onNew={startChat}
           onChoose={chooseChat}
           onOpenBook={openBookFrom}
-          shelf={shelfOf(reader)}
+          shelf={reader.page.shelf}
           onCard={openCard}
         />
 
@@ -280,7 +260,7 @@ function BooksChat() {
             filtering={filtering}
             onFilter={filtering.press}
             greeting={greetingFor(reader)}
-            ideas={ideasFor(cardOf(reader))}
+            ideas={ideasFor(reader.page.card)}
             intro={introFor(reader)}
           />
         </main>

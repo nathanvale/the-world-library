@@ -1,54 +1,35 @@
-import { useEffect, useState } from "react";
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import type { ReaderCard } from "./reader-card";
 import type { ReaderPage } from "./reader-state.server";
 import {
   answerFirstQuestions,
   discardReaderCard,
   closeReaderNote,
-  readReader,
   saveReaderCard,
 } from "./reader-server";
+import { serverRead } from "./server-read";
 
 export type ReaderPageState = {
-  readonly page: ReaderPage | null;
+  readonly page: ReaderPage;
   readonly save: (card: ReaderCard) => Promise<void>;
   readonly clear: () => Promise<void>;
   readonly answer: (card: ReaderCard | null) => Promise<void>;
   readonly closeNote: () => Promise<void>;
 };
 
-let remembered: ReaderPage | null = null;
+export function useReaderPage(): ReaderPageState {
+  const client = useQueryClient();
+  const { data: page } = useSuspenseQuery(serverRead.readerPage);
 
-export function isReaderPageRead(): boolean {
-  return remembered !== null;
-}
-
-export function useReaderPage(first: ReaderPage | null): ReaderPageState {
-  const [page, setPage] = useState<ReaderPage | null>(
-    () => remembered ?? first,
-  );
-
-  useEffect(() => {
-    remembered = page;
-  }, [page]);
-
-  useEffect(() => {
-    if (page !== null) return;
-    let live = true;
-    void readReader().then((loaded) => {
-      if (live) setPage(loaded);
-    });
-    return () => {
-      live = false;
-    };
-  }, []);
+  async function saved(answer: Promise<ReaderPage>) {
+    serverRead.readerPageSaved(client, await answer);
+  }
 
   return {
     page,
-    save: async (card) => setPage(await saveReaderCard({ data: card })),
-    clear: async () => setPage(await discardReaderCard()),
-    answer: async (card) =>
-      setPage(await answerFirstQuestions({ data: { card } })),
-    closeNote: async () => setPage(await closeReaderNote()),
+    save: (card) => saved(saveReaderCard({ data: card })),
+    clear: () => saved(discardReaderCard()),
+    answer: (card) => saved(answerFirstQuestions({ data: { card } })),
+    closeNote: () => saved(closeReaderNote()),
   };
 }

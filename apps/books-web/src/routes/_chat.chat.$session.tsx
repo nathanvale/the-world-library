@@ -1,5 +1,5 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { readOpenChatOnce } from "../chat-read";
+import { serverRead } from "../server-read";
 
 const sessionPattern = /^[\w-]{1,64}$/;
 
@@ -10,12 +10,11 @@ export const Route = createFileRoute("/_chat/chat/$session")({
       return { session };
     },
   },
-  loader: async ({ params }) => {
-    const reading = readOpenChatOnce(params.session);
-    if (reading === null) return null;
-    const open = await reading;
+  loader: async ({ context, params }) => {
+    const open = await context.queryClient.query(
+      serverRead.chat(params.session),
+    );
     if (open === null) throw notFound();
-    return open;
   },
   component: () => null,
 });

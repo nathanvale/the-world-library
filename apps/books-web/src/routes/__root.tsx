@@ -3,12 +3,15 @@ import {
   HeadContent,
   Outlet,
   Scripts,
-  createRootRoute,
+  createRootRouteWithContext,
 } from "@tanstack/react-router";
+import type { QueryClient } from "@tanstack/react-query";
 import { readTextSize } from "../reader-server";
 import "../styles.css";
 
-export const Route = createRootRoute({
+export const Route = createRootRouteWithContext<{
+  readonly queryClient: QueryClient;
+}>()({
   loader: () => readTextSize(),
   staleTime: Number.POSITIVE_INFINITY,
   head: () => ({

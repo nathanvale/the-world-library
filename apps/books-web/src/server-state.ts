@@ -1,0 +1,104 @@
+import { type QueryClient, queryOptions } from "@tanstack/react-query";
+import type { readOpenChat } from "./book-server";
+import type { ChatMessage } from "./chat-thread";
+import type { ReaderPage } from "./reader-state.server";
+
+export type OpenChat = NonNullable<Awaited<ReturnType<typeof readOpenChat>>>;
+type StreamedChat = OpenChat["chat"];
+
+type ChatSummary = { readonly session: string; readonly title: string };
+
+export type ServerReads = {
+  readonly chats: () => Promise<readonly ChatSummary[]>;
+  readonly openChat: (session: string) => Promise<OpenChat | null>;
+  readonly readerPage: () => Promise<ReaderPage>;
+};
+
+const keptUntilChanged = Number.POSITIVE_INFINITY;
+
+function titleOf(messages: readonly ChatMessage[]): string | null {
+  const asked = messages.find((message) => message.kind === "asked");
+  return asked === undefined ? null : asked.text.slice(0, 60);
+}
+
+function withTitle(
+  chats: readonly ChatSummary[],
+  session: string,
+  title: string | null,
+): readonly ChatSummary[] {
+  if (title === null) return chats;
+  const known = chats.find((chat) => chat.session === session);
+  if (known === undefined) return [{ session, title }, ...chats];
+  if (known.title === title) return chats;
+  return chats.map((chat) => (chat === known ? { session, title } : chat));
+}
+
+function withStreamed(open: OpenChat, streamed: StreamedChat): OpenChat {
+  const messages =
+    streamed.messages.length > 0 ? streamed.messages : open.chat.messages;
+  return { ...open, chat: { ...streamed, messages } };
+}
+
+function startedChat(session: string): OpenChat {
+  return {
+    session,
+    chat: { state: "starting", waitingFor: null, step: null, messages: [] },
+    enrichment: [],
+  };
+}
+
+export function serverState(reads: ServerReads) {
+  const chats = queryOptions({
+    queryKey: ["chats"],
+    queryFn: reads.chats,
+    staleTime: keptUntilChanged,
+    refetchOnWindowFocus: "always",
+  });
+  const chat = (session: string) =>
+    queryOptions({
+      queryKey: ["chat", session],
+      queryFn: () => reads.openChat(session),
+      staleTime: keptUntilChanged,
+    });
+  const readerPage = queryOptions({
+    queryKey: ["reader-page"],
+    queryFn: reads.readerPage,
+    staleTime: keptUntilChanged,
+  });
+
+  function listed(client: QueryClient, session: string, title: string | null) {
+    client.setQueryData(chats.queryKey, (all) =>
+      all === undefined ? all : withTitle(all, session, title),
+    );
+  }
+
+  return {
+    chats,
+    chat,
+    readerPage,
+    started: (client: QueryClient, session: string, title: string) => {
+      client.setQueryData(chat(session).queryKey, startedChat(session));
+      listed(client, session, title);
+    },
+    streamed: (
+      client: QueryClient,
+      session: string,
+      streamed: StreamedChat,
+    ) => {
+      const open = client.setQueryData(chat(session).queryKey, (known) =>
+        known == null ? known : withStreamed(known, streamed),
+      );
+      if (open != null) listed(client, session, titleOf(open.chat.messages));
+    },
+    sent: (client: QueryClient, session: string) => {
+      client.setQueryData(chat(session).queryKey, (known) =>
+        known == null
+          ? known
+          : { ...known, chat: { ...known.chat, state: "working" as const } },
+      );
+    },
+    readerPageSaved: (client: QueryClient, page: ReaderPage) => {
+      client.setQueryData(readerPage.queryKey, page);
+    },
+  };
+}
