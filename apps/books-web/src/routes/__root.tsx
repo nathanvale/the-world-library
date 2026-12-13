@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-router";
 import type { QueryClient } from "@tanstack/react-query";
 import { readTextSize } from "../reader-server";
+import { useOpenPage } from "../open-page";
 import "../styles.css";
 
 export const Route = createRootRouteWithContext<{
@@ -78,6 +79,7 @@ function useHeldControls() {
 
 function RootDocument({ children }: { readonly children: ReactNode }) {
   useHeldControls();
+  useOpenPage();
   return (
     <html lang="en">
       <head>

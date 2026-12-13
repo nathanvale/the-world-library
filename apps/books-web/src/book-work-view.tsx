@@ -17,6 +17,7 @@ import { type BookWork, bookWorks, coverRoute, coverTint } from "./book-work";
 import { EnrichmentView } from "./book-enrichment-view";
 import { workName } from "./book-work-link";
 import { SendLinkControl } from "./send-link-control";
+import { pageOpen, usePageKey } from "./open-page";
 
 type Open = (book: BookCard) => void;
 
@@ -253,7 +254,10 @@ export function BookSearchView(props: {
   const { search, filter } = props;
   const works = bookWorks(filterBooks(search.books, filter));
   const [open, setOpen] = useState(false);
-  const [arriving] = useState(() => !arrivedSearches.has(props.place));
+  const key = usePageKey();
+  const [arriving] = useState(
+    () => pageOpen(key) && !arrivedSearches.has(props.place),
+  );
   const fresh = props.fresh && arriving;
 
   useEffect(() => {

@@ -264,6 +264,47 @@ describe.skipIf(process.env.BOOKS_WEB_FRAMES !== "on")("frames", () => {
       );
 
       test(
+        "a refreshed chat shows its books at rest",
+        async () => {
+          const plain = await browser.newContext(devices[device]);
+          const opened = await plain.newPage();
+          await opened.addInitScript(() => {
+            const risen: string[] = [];
+            const tick = () => {
+              for (const animation of document.getAnimations()) {
+                if (
+                  animation instanceof CSSAnimation &&
+                  animation.animationName === "book-arrive"
+                )
+                  risen.push(animation.animationName);
+              }
+              requestAnimationFrame(tick);
+            };
+            requestAnimationFrame(tick);
+            Object.assign(window, { readRisen: () => risen.length });
+          });
+          const read = () =>
+            opened.evaluate(() =>
+              Reflect.apply(Reflect.get(window, "readRisen"), window, []),
+            );
+          await opened.goto(`${world.base}/chat/${chatWithBooks}`);
+          await opened.waitForTimeout(settled);
+          const first = await read();
+          await opened.reload();
+          await opened.waitForTimeout(settled);
+          const again = await read();
+          const books = await opened.locator("section.thread li.book").count();
+          await plain.close();
+          expect({ first, again, books }).toEqual({
+            first: 0,
+            again: 0,
+            books: 4,
+          });
+        },
+        slow,
+      );
+
+      test(
         "a browser without view transitions moves to a book page and back at once",
         async () => {
           const plain = await browser.newContext(devices[device]);

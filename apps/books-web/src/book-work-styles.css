@@ -404,3 +404,7 @@
     font-size: 0.58em;
   }
 }
+
+.more-books[hidden] {
+  position: absolute;
+}
