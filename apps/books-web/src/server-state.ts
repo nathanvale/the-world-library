@@ -10,10 +10,16 @@ type StreamedChat = OpenChat["chat"];
 type ChatSummary = { readonly session: string; readonly title: string };
 
 export type ServerReads = {
-  readonly chats: () => Promise<readonly ChatSummary[]>;
-  readonly openChat: (session: string) => Promise<OpenChat | null>;
-  readonly readerPage: () => Promise<ReaderPage>;
-  readonly bookPage: (md5: string) => Promise<BookPage | null>;
+  readonly chats: (signal: AbortSignal) => Promise<readonly ChatSummary[]>;
+  readonly openChat: (
+    session: string,
+    signal: AbortSignal,
+  ) => Promise<OpenChat | null>;
+  readonly readerPage: (signal: AbortSignal) => Promise<ReaderPage>;
+  readonly bookPage: (
+    md5: string,
+    signal: AbortSignal,
+  ) => Promise<BookPage | null>;
 };
 
 const keptUntilChanged = Number.POSITIVE_INFINITY;
@@ -52,26 +58,26 @@ function startedChat(session: string): OpenChat {
 export function serverState(reads: ServerReads) {
   const chats = queryOptions({
     queryKey: ["chats"],
-    queryFn: reads.chats,
+    queryFn: ({ signal }) => reads.chats(signal),
     staleTime: keptUntilChanged,
     refetchOnWindowFocus: "always",
   });
   const chat = (session: string) =>
     queryOptions({
       queryKey: ["chat", session],
-      queryFn: () => reads.openChat(session),
+      queryFn: ({ signal }) => reads.openChat(session, signal),
       staleTime: keptUntilChanged,
     });
   const bookPage = (md5: string) =>
     queryOptions({
       queryKey: ["book-page", md5],
-      queryFn: () => reads.bookPage(md5),
+      queryFn: ({ signal }) => reads.bookPage(md5, signal),
       staleTime: (query) =>
         query.state.data?.enrichment == null ? 0 : keptUntilChanged,
     });
   const readerPage = queryOptions({
     queryKey: ["reader-page"],
-    queryFn: reads.readerPage,
+    queryFn: ({ signal }) => reads.readerPage(signal),
     staleTime: keptUntilChanged,
   });
 

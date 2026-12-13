@@ -138,7 +138,7 @@ describe.skipIf(process.env.BOOKS_WEB_FRAMES !== "on")("frames", () => {
           document
             .getAnimations()
             .map((animation) => animation.effect?.getComputedTiming())
-            .filter((timing) => (timing?.endTime ?? 0) > 5000)
+            .filter((timing) => Number(timing?.endTime ?? 0) > 5000)
             .map((timing) => String(timing?.endTime)),
         );
         expect(endless).toEqual([]);
