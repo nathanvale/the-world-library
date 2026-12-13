@@ -2,6 +2,7 @@ import {
   type FormEvent,
   type KeyboardEvent,
   type ReactNode,
+  memo,
   useMemo,
   useRef,
 } from "react";
@@ -23,6 +24,7 @@ import {
   readerMessageCount,
 } from "./chat-thread";
 import { placeKey, useThreadFollow } from "./reader-focus";
+import { useStreamTiming } from "./stream-timing";
 import { ScriptOnce } from "@tanstack/react-router";
 
 type ThreadProps = {
@@ -97,6 +99,51 @@ function Emphasis(props: { readonly text: string; readonly links: WorkLinks }) {
   });
 }
 
+const SettledEmphasis = memo(function SettledEmphasis(props: {
+  readonly text: string;
+  readonly start: number;
+  readonly end: number;
+  readonly links: WorkLinks;
+}) {
+  return (
+    <Emphasis
+      text={props.text.slice(props.start, props.end)}
+      links={props.links}
+    />
+  );
+});
+
+function RevealingSaid(props: {
+  readonly text: string;
+  readonly blocks: readonly number[];
+  readonly cut: number;
+  readonly links: WorkLinks;
+}) {
+  const starts = [0];
+  for (const block of props.blocks) {
+    if (block > props.cut) break;
+    starts.push(block);
+  }
+  const settled = starts.at(-1) ?? 0;
+  return (
+    <p className="said" data-revealing="" aria-busy="true">
+      {starts.slice(1).map((end, index) => (
+        <SettledEmphasis
+          key={end}
+          text={props.text}
+          start={starts[index] ?? 0}
+          end={end}
+          links={props.links}
+        />
+      ))}
+      <Emphasis
+        text={props.text.slice(settled, props.cut)}
+        links={props.links}
+      />
+    </p>
+  );
+}
+
 function Notice({ text }: { readonly text: string }) {
   return (
     <p className="notice">
@@ -114,7 +161,9 @@ function ThreadMessage({
   onOpen,
   links,
   appeal,
+  paced,
 }: {
+  readonly paced: boolean;
   readonly message: ChatMessage;
   readonly filtering: ThreadFilter;
   readonly onOpen: (book: BookCard) => void;
@@ -130,7 +179,7 @@ function ThreadMessage({
   }
   if (message.kind === "said") {
     return (
-      <p className="said">
+      <p className="said" data-paced={paced ? "" : undefined}>
         <Emphasis text={message.text} links={links} />
       </p>
     );
@@ -161,6 +210,56 @@ function ThreadMessage({
       named={latest}
       onOpen={onOpen}
     />
+  );
+}
+
+function ThreadEntry(props: {
+  readonly message: ChatMessage;
+  readonly reveal: ReturnType<typeof useStreamTiming>;
+  readonly filtering: ThreadFilter;
+  readonly onOpen: (book: BookCard) => void;
+  readonly links: WorkLinks;
+  readonly appeal: ReadonlyMap<string, string>;
+}) {
+  const { message, reveal } = props;
+  const index = reveal.fresh.get(message.id);
+  if (index !== undefined && index >= reveal.shown.count) return null;
+  const cut = index === reveal.shown.count - 1 ? reveal.shown.cut : null;
+  if (cut !== null && message.kind === "said") {
+    return (
+      <RevealingSaid
+        text={message.text}
+        blocks={reveal.textOf(message).blocks}
+        cut={cut}
+        links={props.links}
+      />
+    );
+  }
+  return (
+    <ThreadMessage
+      message={message}
+      filtering={props.filtering}
+      onOpen={props.onOpen}
+      links={props.links}
+      appeal={props.appeal}
+      paced={reveal.paced.has(message.id)}
+    />
+  );
+}
+
+function WorkingNote(props: {
+  readonly working: boolean;
+  readonly step: string | null;
+  readonly quiet: boolean;
+}) {
+  if (!props.working) return null;
+  return (
+    <p className="working" data-quiet={props.quiet}>
+      {(props.step ?? "The librarian is looking.").replace(/\.$/, "")}
+      <span>.</span>
+      <span>.</span>
+      <span>.</span>
+    </p>
   );
 }
 
@@ -307,6 +406,12 @@ export function ChatThreadView(props: ThreadProps) {
   );
   const links = useMemo(() => threadWorkLinks(chat.messages), [chat.messages]);
   const appeal = useMemo(() => threadAppeal(chat.messages), [chat.messages]);
+  const reveal = useStreamTiming(
+    chat.messages,
+    chat.session ?? chat.id,
+    !working,
+    (message) => [...(links.get(message.id) ?? noLinks).keys()],
+  );
 
   if (count === 0 && chat.session !== null) {
     return (
@@ -344,23 +449,21 @@ export function ChatThreadView(props: ThreadProps) {
       >
         <div className="messages column">
           {chat.messages.map((message) => (
-            <ThreadMessage
+            <ThreadEntry
               key={message.id}
               message={message}
+              reveal={reveal}
               filtering={props.filtering}
               onOpen={props.onOpen}
               links={links.get(message.id) ?? noLinks}
               appeal={appeal}
             />
           ))}
-          {working ? (
-            <p className="working">
-              {(chat.step ?? "The librarian is looking.").replace(/\.$/, "")}
-              <span>.</span>
-              <span>.</span>
-              <span>.</span>
-            </p>
-          ) : null}
+          <WorkingNote
+            working={working}
+            step={chat.step}
+            quiet={reveal.fresh.size > 0}
+          />
           {chat.waitingFor !== null ? (
             <Notice
               text={`The librarian needs Nathan before going on: ${chat.waitingFor}`}
