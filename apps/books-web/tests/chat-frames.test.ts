@@ -77,6 +77,8 @@ async function openChats(page: Page, device: keyof typeof devices) {
   }
 }
 
+const cutStreamOnLeaving = "Stream processing error: AbortError";
+
 describe.skipIf(process.env.BOOKS_WEB_FRAMES !== "on")("frames", () => {
   beforeAll(async () => {
     world = await startWorld();
@@ -257,6 +259,57 @@ describe.skipIf(process.env.BOOKS_WEB_FRAMES !== "on")("frames", () => {
           const glides = await quiet.evaluate(() => window.readGlides());
           await still.close();
           expect(glides).toEqual([]);
+        },
+        slow,
+      );
+
+      test(
+        "a browser without view transitions moves to a book page and back at once",
+        async () => {
+          const plain = await browser.newContext(devices[device]);
+          const older = await plain.newPage();
+          await older.addInitScript(() => {
+            Reflect.deleteProperty(Document.prototype, "startViewTransition");
+          });
+          await older.addInitScript(recordFrames);
+          await older.addInitScript(recordGlides);
+          const faults: string[] = [];
+          older.on("pageerror", (error) => faults.push(error.message));
+          older.on("console", (message) => {
+            const cover = message.location().url.includes("/covers/");
+            const leftStream = message.text().startsWith(cutStreamOnLeaving);
+            if (message.type() === "error" && !cover && !leftStream)
+              faults.push(message.text());
+          });
+          const loaded = await load(older, `/chat/${chatWithBooks}`);
+          const title = older.locator("section.thread a.title-link").first();
+          const there = await step(older, () => title.click());
+          const landed = await older.evaluate(() => {
+            const facts = [
+              ".work-book > .cover",
+              ".work-title",
+              ".work-author",
+            ];
+            return facts.map((selector) => {
+              const found = document.querySelector(selector);
+              const look = found === null ? null : getComputedStyle(found);
+              return `${look?.opacity} ${look?.transform} ${look?.translate}`;
+            });
+          });
+          const back = await step(older, () => older.goBack());
+          const glides = await older.evaluate(() => window.readGlides());
+          const supported = await older.evaluate(
+            () => "startViewTransition" in document,
+          );
+          await plain.close();
+          expect([loaded.wrong, there.wrong, back.wrong]).toEqual([[], [], []]);
+          expect([there.end.page, back.end.page]).toEqual(["book", "chat"]);
+          expect(landed).toEqual(Array(3).fill("1 none none"));
+          expect({ supported, glides, faults }).toEqual({
+            supported: false,
+            glides: [],
+            faults: [],
+          });
         },
         slow,
       );
