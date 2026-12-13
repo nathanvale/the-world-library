@@ -153,7 +153,7 @@ export const engines = {
   webkit: (launch: Launch = {}) => webkit.launch({ headless: true, ...launch }),
 } as const;
 
-type Engine = keyof typeof engines;
+export type Engine = keyof typeof engines;
 export type Device = keyof typeof devices;
 
 export const runs = (Object.keys(engines) as Engine[]).flatMap((engine) =>
