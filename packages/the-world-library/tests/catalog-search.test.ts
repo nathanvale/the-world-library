@@ -224,6 +224,9 @@ describe("catalog index search and record commands", () => {
         "file_unified_data.filesize_best",
         "file_unified_data.content_type_best",
         "file_unified_data.identifiers_unified.md5",
+        "file_unified_data.publisher_best",
+        "file_unified_data.identifiers_unified.goodreads",
+        "file_unified_data.classifications_unified.oclc_holdings",
       ],
       query: {
         bool: {

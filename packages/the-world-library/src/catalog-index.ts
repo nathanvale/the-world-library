@@ -6,6 +6,13 @@ import {
 } from "./catalog-record.ts";
 import { queryTerms } from "./catalog-query.ts";
 import { type Milliseconds, parseMilliseconds } from "./fast-download.ts";
+import {
+  parseSearchRanking,
+  rankCatalogRecords,
+  type SearchPage,
+  type SearchRanking,
+  searchPage,
+} from "./search-ranking.ts";
 
 const searchQueryTag: unique symbol = Symbol("SearchQuery");
 const searchLimitTag: unique symbol = Symbol("SearchLimit");
@@ -47,6 +54,7 @@ type CatalogIndexSearchRequest = {
   readonly yearTo?: number | undefined;
   readonly limit?: number | undefined;
   readonly offset?: number | undefined;
+  readonly ranking?: string | undefined;
   readonly indexUrl?: string | undefined;
 };
 
@@ -248,13 +256,12 @@ function resolveIndexTarget(
 
 function buildSearchPayload(
   query: SearchQuery,
-  limit: SearchLimit,
-  offset: SearchOffset,
+  page: SearchPage,
   request: CatalogIndexSearchRequest,
 ): object {
   return {
-    from: offset.value,
-    size: limit.value,
+    from: page.from,
+    size: page.size,
     track_total_hits: SEARCH_TOTAL_HITS_CAP,
     _source: [...catalogSearchResultNames],
     query: {
@@ -381,6 +388,7 @@ function validateSearchInputs(
       readonly query: SearchQuery;
       readonly limit: SearchLimit;
       readonly offset: SearchOffset;
+      readonly ranking: SearchRanking;
       readonly target: IndexTarget;
     }
   | { readonly ok: false; readonly message: string } {
@@ -390,6 +398,8 @@ function validateSearchInputs(
   if (!limit.ok) return limit;
   const offset = parseSearchOffset(request.offset);
   if (!offset.ok) return offset;
+  const ranking = parseSearchRanking(request.ranking);
+  if (!ranking.ok) return ranking;
   if (
     request.yearFrom !== undefined &&
     request.yearTo !== undefined &&
@@ -407,6 +417,7 @@ function validateSearchInputs(
     query: query.value,
     limit: limit.value,
     offset: offset.value,
+    ranking: ranking.value,
     target: target.value,
   };
 }
@@ -417,20 +428,26 @@ export async function searchCatalogIndex(
 ): Promise<CatalogIndexSearchResult> {
   const parsed = validateSearchInputs(request, host);
   if (!parsed.ok) return { kind: "invalid-input", message: parsed.message };
-  const payload = buildSearchPayload(
-    parsed.query,
-    parsed.limit,
-    parsed.offset,
-    request,
+  const page = searchPage(
+    parsed.limit.value,
+    parsed.offset.value,
+    parsed.ranking,
   );
+  const payload = buildSearchPayload(parsed.query, page, request);
   const fetched = await postIndexSearch(parsed.target, payload, host.signal);
   if (!fetched.ok) return { kind: fetched.kind, message: fetched.message };
+  const found = parseSearchResult(fetched.body);
+  const start = parsed.offset.value - page.from;
   return {
     kind: "completed",
     query: parsed.query,
     limit: parsed.limit,
     offset: parsed.offset,
-    ...parseSearchResult(fetched.body),
+    ...found,
+    records: rankCatalogRecords(
+      found.records,
+      page.from === 0 ? parsed.ranking : "plain",
+    ).slice(start, start + parsed.limit.value),
   };
 }
 

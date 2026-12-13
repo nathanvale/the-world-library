@@ -1,4 +1,5 @@
 import type { JsonValue } from "agent-cli-kernel";
+import { searchRankings } from "./search-ranking.ts";
 
 type McpToolAnnotations = {
   readonly title: string;
@@ -126,6 +127,13 @@ export const mcpCatalogServer = [
           default: 0,
           description: "Number of leading records to skip for pagination.",
           examples: [0, 10],
+        },
+        ranking: {
+          type: "string",
+          enum: [...searchRankings],
+          default: "plain",
+          description:
+            "Search Ranking. plain keeps the catalog index's own relevance; filler-last moves Filler (books made to be found in a search rather than read) below every other result.",
         },
       },
     },

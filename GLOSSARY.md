@@ -70,6 +70,14 @@ _Avoid_: Disk, data drive
 A stateless read-only metadata query against the Catalog Index that matches free-text queries and optional filters into Catalog Records without downloading file bytes. See also **Catalog Index**, **Catalog Record**.
 _Avoid_: Federated lookup
 
+**Search Ranking**:
+How a Catalog Search orders its results. `plain` is the Catalog Index's own relevance and the default; `filler-last` moves Filler below every other result, keeping each group in its own order. See also **Catalog Search**, **Filler**.
+_Avoid_: Sort, scoring
+
+**Filler**:
+A Work made to be found in a Catalog Search rather than to be read: keyword-stuffed, mass-produced or self-published padding. It belongs to the Work, not the Edition: a Work is Filler only when every Edition looks like filler, and one Edition with a Goodreads id or library holdings saves it. See also **Search Ranking**, **Work**.
+_Avoid_: Junk, spam, content farm
+
 **Catalog Record**:
 A normalized bibliographic metadata document returned from the Catalog Index (`file_unified_data`), carrying display metadata and standard identifiers without file bytes or download links. See also **Catalog Index**, **Catalog Record Identifier**.
 _Avoid_: Hit, item

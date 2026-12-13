@@ -222,6 +222,7 @@ async function runSearchTool(
       yearTo: readMcpIndex(args, "year_to"),
       limit: readMcpIndex(args, "limit"),
       offset: readMcpIndex(args, "offset"),
+      ranking: readMcpArgument(args, "ranking"),
     },
     host,
   );

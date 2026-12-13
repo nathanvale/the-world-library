@@ -5,6 +5,7 @@ type CatalogRecordIdentifiers = {
   readonly isbn13: readonly string[];
   readonly doi: readonly string[];
   readonly openLibrary: readonly string[];
+  readonly goodreads: readonly string[];
 };
 
 export type CatalogRecord = {
@@ -21,6 +22,7 @@ export type CatalogRecord = {
   readonly contentType: string | null;
   readonly description: string;
   readonly identifiers: CatalogRecordIdentifiers;
+  readonly libraryHoldings: number;
   readonly score: number | null;
 };
 
@@ -98,7 +100,17 @@ function extractIdentifiers(
     isbn13: fieldStringList(identifiers, "isbn13"),
     doi: fieldStringList(identifiers, "doi"),
     openLibrary: fieldStringList(identifiers, "ol"),
+    goodreads: fieldStringList(identifiers, "goodreads"),
   };
+}
+
+function mostHoldings(classifications: object | undefined): number {
+  let most = 0;
+  for (const entry of fieldStringList(classifications, "oclc_holdings")) {
+    const count = /^\d+$/.test(entry) ? Number.parseInt(entry, 10) : 0;
+    if (count > most) most = count;
+  }
+  return most;
 }
 
 function parseHitScore(hit: object): number | null {
@@ -140,6 +152,11 @@ function mapCatalogHit(rawHit: unknown): CatalogRecord | undefined {
     contentType: fieldNullableString(unified, "content_type_best"),
     description: fieldString(unified, "stripped_description_best"),
     identifiers: extractIdentifiers(identifiers),
+    libraryHoldings: mostHoldings(
+      unified === undefined
+        ? undefined
+        : parseRecord(readRecordKey(unified, "classifications_unified")),
+    ),
     score: parseHitScore(hit),
   };
 }
@@ -154,6 +171,9 @@ export const catalogSearchResultNames: readonly string[] = [
   "file_unified_data.filesize_best",
   "file_unified_data.content_type_best",
   "file_unified_data.identifiers_unified.md5",
+  "file_unified_data.publisher_best",
+  "file_unified_data.identifiers_unified.goodreads",
+  "file_unified_data.classifications_unified.oclc_holdings",
 ];
 
 export function catalogSearchResult(record: CatalogRecord): JsonValue {

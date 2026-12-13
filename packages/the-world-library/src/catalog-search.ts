@@ -6,6 +6,7 @@ import {
 } from "./catalog-index.ts";
 import { catalogRecordResult, catalogSearchResult } from "./catalog-record.ts";
 import { libraryCauses } from "./library-causes.ts";
+import { searchRankings } from "./search-ranking.ts";
 
 const searchIdentity = "the-world-library.search";
 const recordIdentity = "the-world-library.record";
@@ -237,6 +238,21 @@ export function createCatalogSearch(host: CatalogIndexHost) {
           repeatable: false,
           value: { kind: "integer", minimum: 0, maximum: 10_000 },
         },
+        {
+          name: "--ranking",
+          aliases: [],
+          summary:
+            "Search Ranking: plain (the catalog index's own relevance, the default) or filler-last (moves Filler below every other result).",
+          required: false,
+          repeatable: false,
+          value: {
+            kind: "string",
+            minLength: 1,
+            maxLength: 16,
+            choices: [...searchRankings],
+            pattern: null,
+          },
+        },
         indexUrlOption,
       ],
       constraints: [],
@@ -257,6 +273,7 @@ export function createCatalogSearch(host: CatalogIndexHost) {
           yearTo: input["--year-to"],
           limit: input["--limit"],
           offset: input["--offset"],
+          ranking: input["--ranking"],
           indexUrl: input["--index-url"],
         },
         { ...host, signal: context.signal },
