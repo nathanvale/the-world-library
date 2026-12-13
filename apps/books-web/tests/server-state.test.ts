@@ -1,0 +1,217 @@
+import { describe, expect, test } from "bun:test";
+import {
+  QueryClient,
+  QueryObserver,
+  focusManager,
+} from "@tanstack/react-query";
+import { emptyCard } from "../src/reader-card";
+import type { ReaderPage } from "../src/reader-state.server";
+import {
+  type OpenChat,
+  type ServerReads,
+  serverState,
+} from "../src/server-state";
+
+const session = "11111111-1111-4111-8111-111111111111";
+const other = "22222222-2222-4222-8222-222222222222";
+
+function openChat(said: string): OpenChat {
+  return {
+    session,
+    chat: {
+      state: "idle",
+      waitingFor: null,
+      step: null,
+      messages: [
+        { kind: "asked", id: "asked", text: "Gentle books about gardens" },
+        { kind: "said", id: "said", text: said },
+      ],
+    },
+    enrichment: [],
+  };
+}
+
+const readerPage: ReaderPage = {
+  name: "Frame",
+  card: emptyCard,
+  notes: "",
+  shelf: [],
+  note: null,
+  once: { firstQuestions: "answered", noteSeen: true },
+};
+
+function world(
+  saved: readonly { readonly session: string; readonly title: string }[] = [],
+) {
+  const calls: string[] = [];
+  const reads: ServerReads = {
+    chats: async () => {
+      calls.push("chats");
+      return saved;
+    },
+    openChat: async (wanted) => {
+      calls.push(`chat ${wanted}`);
+      return wanted === session ? openChat("I found four.") : null;
+    },
+    readerPage: async () => {
+      calls.push("reader page");
+      return readerPage;
+    },
+  };
+  const client = new QueryClient();
+  return { calls, client, state: serverState(reads) };
+}
+
+function idle(client: QueryClient): Promise<void> {
+  return new Promise((settle) => {
+    if (client.isFetching() === 0) {
+      settle();
+      return;
+    }
+    const stop = client.getQueryCache().subscribe(() => {
+      if (client.isFetching() > 0) return;
+      stop();
+      settle();
+    });
+  });
+}
+
+describe("server state in memory", () => {
+  test("a chat read once is answered from memory the second time", async () => {
+    const { calls, client, state } = world();
+    const first = await client.query(state.chat(session));
+    const second = await client.query(state.chat(session));
+    expect(second).toBe(first);
+    expect(calls).toEqual([`chat ${session}`]);
+  });
+
+  test("an unknown chat reads as nothing", async () => {
+    const { calls, client, state } = world();
+    expect(await client.query(state.chat(other))).toBeNull();
+    expect(calls).toEqual([`chat ${other}`]);
+  });
+
+  test("a started chat is in memory before any server read", async () => {
+    const saved = [{ session: other, title: "Books about rivers" }];
+    const { calls, client, state } = world(saved);
+    await client.query(state.chats);
+    state.started(client, session, "Gentle books about gardens");
+    expect(await client.query(state.chat(session))).toEqual({
+      session,
+      chat: { state: "starting", waitingFor: null, step: null, messages: [] },
+      enrichment: [],
+    });
+    expect(await client.query(state.chats)).toEqual([
+      { session, title: "Gentle books about gardens" },
+      ...saved,
+    ]);
+    expect(calls).toEqual(["chats"]);
+  });
+
+  test("a started chat leaves an unread chat list to the server", async () => {
+    const saved = [{ session: other, title: "Books about rivers" }];
+    const { calls, client, state } = world(saved);
+    state.started(client, session, "Gentle books about gardens");
+    expect(await client.query(state.chats)).toEqual(saved);
+    expect(calls).toEqual(["chats"]);
+  });
+
+  test("a streamed chat replaces the one in memory and leaves the old one whole", async () => {
+    const { client, state } = world([
+      { session, title: "Chat" },
+      { session: other, title: "Books about rivers" },
+    ]);
+    await client.query(state.chats);
+    const before = await client.query(state.chat(session));
+    const kept = structuredClone(before);
+    const streamed = openChat("Here are two more.").chat;
+    state.streamed(client, session, { ...streamed, state: "working" });
+    expect(await client.query(state.chat(session))).toEqual({
+      ...openChat("Here are two more."),
+      chat: { ...streamed, state: "working" },
+    });
+    expect(before).toEqual(kept);
+    expect(await client.query(state.chats)).toEqual([
+      { session, title: "Gentle books about gardens" },
+      { session: other, title: "Books about rivers" },
+    ]);
+  });
+
+  test("a streamed chat with no messages yet keeps the messages in memory", async () => {
+    const { client, state } = world();
+    const before = await client.query(state.chat(session));
+    state.streamed(client, session, {
+      state: "working",
+      waitingFor: "a reply",
+      step: "searching",
+      messages: [],
+    });
+    expect(await client.query(state.chat(session))).toEqual({
+      ...openChat("I found four."),
+      chat: {
+        state: "working",
+        waitingFor: "a reply",
+        step: "searching",
+        messages: before?.chat.messages ?? [],
+      },
+    });
+  });
+
+  test("a streamed chat that is not in memory stays out of it", async () => {
+    const { client, state } = world();
+    state.streamed(client, other, openChat("Lost.").chat);
+    expect(client.getQueryData(state.chat(other).queryKey)).toBeUndefined();
+  });
+
+  test("a sent message marks the chat in memory as working", async () => {
+    const { client, state } = world();
+    await client.query(state.chat(session));
+    state.sent(client, session);
+    state.sent(client, other);
+    expect(await client.query(state.chat(session))).toEqual({
+      ...openChat("I found four."),
+      chat: { ...openChat("I found four.").chat, state: "working" },
+    });
+    expect(client.getQueryData(state.chat(other).queryKey)).toBeUndefined();
+  });
+
+  test("a saved reader card page is answered from memory", async () => {
+    const { calls, client, state } = world();
+    await client.query(state.readerPage);
+    const saved: ReaderPage = { ...readerPage, notes: "Likes rivers" };
+    state.readerPageSaved(client, saved);
+    expect(await client.query(state.readerPage)).toEqual(saved);
+    expect(calls).toEqual(["reader page"]);
+  });
+
+  test("regaining focus reads the chat list again, never an open chat or the reader page", async () => {
+    const { calls, client, state } = world();
+    await client.query(state.chats);
+    await client.query(state.chat(session));
+    await client.query(state.readerPage);
+    client.mount();
+    const watching = [
+      new QueryObserver(client, state.chats).subscribe(() => {}),
+      new QueryObserver(client, state.chat(session)).subscribe(() => {}),
+      new QueryObserver(client, state.readerPage).subscribe(() => {}),
+    ];
+    await idle(client);
+    calls.length = 0;
+    const readAgain = new Promise<void>((settle) => {
+      const stop = client.getQueryCache().subscribe((event) => {
+        if (event.type === "updated" && event.action.type === "success") {
+          stop();
+          settle();
+        }
+      });
+    });
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+    await readAgain;
+    await idle(client);
+    for (const stop of watching) stop();
+    client.unmount();
+    focusManager.setFocused(undefined);
+    expect(calls).toEqual(["chats"]);
+  });
+});

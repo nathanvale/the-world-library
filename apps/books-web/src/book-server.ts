@@ -20,7 +20,6 @@ import { bookWorks } from "./book-work";
 import { bookPageFromEnvironment, bookPageRequest } from "./book-page.server";
 import { getReader } from "./reader-server";
 import type { Reader } from "./reader-assertion";
-import { readReaderPage } from "./reader-state.server";
 
 function sessionOf(input: unknown): string {
   if (typeof input !== "string" || input.length > 64) {
@@ -55,17 +54,6 @@ function chatBookMd5s(messages: readonly ChatMessage[]): string[] {
   );
 }
 
-export const readChatPage = createServerFn({ method: "POST" }).handler(
-  async () => {
-    const reader = await getReader();
-    const [page, chats] = await Promise.all([
-      readReaderPage(reader),
-      readAgentChats(reader),
-    ]);
-    return { reader: page, chats };
-  },
-);
-
 export const readOpenChat = createServerFn({ method: "POST" })
   .validator(sessionOf)
   .handler(async ({ data }) => {
@@ -74,10 +62,6 @@ export const readOpenChat = createServerFn({ method: "POST" })
     const enrichment = await readEnrichments(chatBookMd5s(open.chat.messages));
     return { ...open, enrichment };
   });
-
-export const readChat = createServerFn({ method: "POST" })
-  .validator(sessionOf)
-  .handler(async ({ data }) => readAgentChat(await getReader(), data));
 
 export const streamChat = createServerFn({ method: "POST" })
   .validator(sessionOf)
