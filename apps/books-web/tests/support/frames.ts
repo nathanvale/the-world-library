@@ -192,3 +192,46 @@ export function wrongBetween(frames: readonly Frame[], from: Frame): Frame[] {
     samePage(frame, end) ? !same(frame, end) : !samePage(frame, from),
   );
 }
+
+declare global {
+  interface Window {
+    readonly readMovedGroups: () => number;
+    readonly readRisen: () => number;
+  }
+}
+
+export function recordMovedGroups() {
+  const moved = new Set<Animation>();
+  const own = /^::view-transition-group\((?!root|dock|top-ground)/;
+  const tick = () => {
+    for (const animation of document.getAnimations()) {
+      const { effect } = animation;
+      const pseudo =
+        effect instanceof KeyframeEffect ? effect.pseudoElement : null;
+      if (pseudo !== null && own.test(pseudo)) moved.add(animation);
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+  const recorded: Pick<Window, "readMovedGroups"> = {
+    readMovedGroups: () => moved.size,
+  };
+  Object.assign(window, recorded);
+}
+
+export function recordRisen() {
+  let risen = 0;
+  const tick = () => {
+    for (const animation of document.getAnimations()) {
+      if (
+        animation instanceof CSSAnimation &&
+        animation.animationName === "book-arrive"
+      )
+        risen += 1;
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+  const recorded: Pick<Window, "readRisen"> = { readRisen: () => risen };
+  Object.assign(window, recorded);
+}

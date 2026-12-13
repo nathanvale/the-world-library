@@ -155,6 +155,10 @@ html .cover-link:is(:active, [data-pressed]) > .cover {
   filter: brightness(0.9);
 }
 
+:where(button, a[href], summary) {
+  touch-action: manipulation;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   html
     :is(

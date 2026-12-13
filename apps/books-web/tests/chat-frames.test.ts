@@ -8,6 +8,8 @@ import {
   frameNow,
   readFrames,
   recordFrames,
+  recordMovedGroups,
+  recordRisen,
   recordGlides,
   runs,
   wrongBetween,
@@ -343,25 +345,8 @@ describe.skipIf(process.env.BOOKS_WEB_FRAMES !== "on")("frames", () => {
       async () => {
         const plain = await browser.newContext(devices[device]);
         const opened = await plain.newPage();
-        await opened.addInitScript(() => {
-          const risen: string[] = [];
-          const tick = () => {
-            for (const animation of document.getAnimations()) {
-              if (
-                animation instanceof CSSAnimation &&
-                animation.animationName === "book-arrive"
-              )
-                risen.push(animation.animationName);
-            }
-            requestAnimationFrame(tick);
-          };
-          requestAnimationFrame(tick);
-          Object.assign(window, { readRisen: () => risen.length });
-        });
-        const read = () =>
-          opened.evaluate(() =>
-            Reflect.apply(Reflect.get(window, "readRisen"), window, []),
-          );
+        await opened.addInitScript(recordRisen);
+        const read = () => opened.evaluate(() => window.readRisen());
         await opened.goto(`${world.base}/chat/${chatWithBooks}`);
         await opened.waitForTimeout(settled);
         const first = await read();
@@ -590,34 +575,36 @@ describe.skipIf(process.env.BOOKS_WEB_FRAMES !== "on")("frames", () => {
     );
 
     test(
+      "pressable controls answer a tap without waiting for a double tap",
+      async () => {
+        await load(page, `/chat/${chatWithBooks}`);
+        const actions = await page.evaluate(() =>
+          [
+            ...new Set(
+              [...document.querySelectorAll("button, a[href], summary")].map(
+                (control) => getComputedStyle(control).touchAction,
+              ),
+            ),
+          ].sort(),
+        );
+        expect(actions).toEqual(["manipulation"]);
+      },
+      slow,
+    );
+
+    test(
       "filtering books shows no wrong frame",
       async () => {
         await load(page, `/chat/${chatWithBooks}`);
         const steps = [];
-        await page.evaluate(() => {
-          const moved = new Set<Animation>();
-          const own = /^::view-transition-group\((?!root|dock|top-ground)/;
-          const tick = () => {
-            for (const animation of document.getAnimations()) {
-              const { effect } = animation;
-              const pseudo =
-                effect instanceof KeyframeEffect ? effect.pseudoElement : null;
-              if (pseudo !== null && own.test(pseudo)) moved.add(animation);
-            }
-            requestAnimationFrame(tick);
-          };
-          requestAnimationFrame(tick);
-          Object.assign(window, { movedBooks: moved });
-        });
+        await page.evaluate(recordMovedGroups);
         for (const name of ["EPUB", "EPUB", "PDF"]) {
           const chip = page
             .locator(".dock .filter-chip[aria-disabled=false]")
             .filter({ hasText: name });
           steps.push((await step(page, () => chip.click())).wrong);
         }
-        const groups = await page.evaluate(
-          () => Reflect.get(window, "movedBooks").size,
-        );
+        const groups = await page.evaluate(() => window.readMovedGroups());
         expect({ steps, books: groups >= 2 }).toEqual({
           steps: steps.map(() => []),
           books: true,
