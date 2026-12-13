@@ -1,75 +1,24 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { type Browser, type Page, chromium, webkit } from "playwright-core";
+import type { Browser, Page } from "playwright-core";
 import {
-  type Frame,
+  type Device,
   countTransitions,
+  devices,
+  engines,
+  frameNow,
+  readFrames,
   recordFrames,
   recordGlides,
+  runs,
+  wrongBetween,
+  wrongWhileLoading,
 } from "./support/frames";
 import { chatWithBooks, firstBook, startWorld } from "./support/frame-world";
-
-const devices = {
-  desktop: { viewport: { width: 1280, height: 800 } },
-  phone: {
-    viewport: { width: 390, height: 844 },
-    deviceScaleFactor: 3,
-    isMobile: true,
-    hasTouch: true,
-  },
-} as const;
 
 const settled = 1500;
 const slow = 60_000;
 
-type Launch = { readonly ignoreDefaultArgs?: string[] };
-
-const engines = {
-  chromium: (launch: Launch = {}) =>
-    chromium.launch({ channel: "chrome", headless: true, ...launch }),
-  webkit: (launch: Launch = {}) => webkit.launch({ headless: true, ...launch }),
-} as const;
-
-type Engine = keyof typeof engines;
-type Device = keyof typeof devices;
-
-const runs = (Object.keys(engines) as Engine[]).flatMap((engine) =>
-  (Object.keys(devices) as Device[]).map(
-    (device): readonly [Engine, Device] => [engine, device],
-  ),
-);
-
 let world: Awaited<ReturnType<typeof startWorld>>;
-
-function readFrames(page: Page): Promise<Frame[]> {
-  return page.evaluate(() =>
-    window.readFrames().filter((frame) => frame.page !== "none"),
-  );
-}
-
-function frameNow(page: Page): Promise<Frame> {
-  return page.evaluate(() => window.frameNow());
-}
-
-function same(a: Frame, b: Frame): boolean {
-  return JSON.stringify(a) === JSON.stringify(b);
-}
-
-function samePage(a: Frame, b: Frame): boolean {
-  return a.page === b.page && a.title === b.title;
-}
-
-function wrongWhileLoading(frames: readonly Frame[]): Frame[] {
-  const end = frames.at(-1);
-  return end === undefined ? [] : frames.filter((frame) => !same(frame, end));
-}
-
-function wrongBetween(frames: readonly Frame[], from: Frame): Frame[] {
-  const end = frames.at(-1);
-  if (end === undefined) return [];
-  return frames.filter((frame) =>
-    samePage(frame, end) ? !same(frame, end) : !samePage(frame, from),
-  );
-}
 
 async function step(page: Page, act: () => Promise<unknown>) {
   const from = await frameNow(page);
@@ -156,6 +105,27 @@ describe.skipIf(process.env.BOOKS_WEB_FRAMES !== "on")("frames", () => {
         const loaded = await load(page, `/works/${firstBook}`);
         expect(loaded.wrong).toEqual([]);
         expect(loaded.end.page).toBe("book");
+      },
+      slow,
+    );
+
+    test(
+      "the tab names the chat from the first frame",
+      async () => {
+        const html = await (
+          await fetch(`${world.base}/chat/${chatWithBooks}`)
+        ).text();
+        const loaded = await load(page, "/");
+        const fresh = await page.title();
+        expect({
+          served: /<title>([^<]*)<\/title>/.exec(html)?.[1],
+          fresh,
+          wrong: loaded.wrong,
+        }).toEqual({
+          served: "Gentle books about gardens · Bestie Books",
+          fresh: "New chat · Bestie Books",
+          wrong: [],
+        });
       },
       slow,
     );

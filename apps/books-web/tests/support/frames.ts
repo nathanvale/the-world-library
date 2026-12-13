@@ -1,4 +1,6 @@
-export type Frame = {
+import { type Page, chromium, webkit } from "playwright-core";
+
+type Frame = {
   readonly page: "chat" | "book" | "none";
   readonly url: string;
   readonly title: string | null;
@@ -131,4 +133,62 @@ export function countTransitions() {
     readTransitions: () => started,
   };
   Object.assign(window, recorded);
+}
+
+export const devices = {
+  desktop: { viewport: { width: 1280, height: 800 } },
+  phone: {
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 3,
+    isMobile: true,
+    hasTouch: true,
+  },
+} as const;
+
+type Launch = { readonly ignoreDefaultArgs?: string[] };
+
+export const engines = {
+  chromium: (launch: Launch = {}) =>
+    chromium.launch({ channel: "chrome", headless: true, ...launch }),
+  webkit: (launch: Launch = {}) => webkit.launch({ headless: true, ...launch }),
+} as const;
+
+type Engine = keyof typeof engines;
+export type Device = keyof typeof devices;
+
+export const runs = (Object.keys(engines) as Engine[]).flatMap((engine) =>
+  (Object.keys(devices) as Device[]).map(
+    (device): readonly [Engine, Device] => [engine, device],
+  ),
+);
+
+export function readFrames(page: Page): Promise<Frame[]> {
+  return page.evaluate(() =>
+    window.readFrames().filter((frame) => frame.page !== "none"),
+  );
+}
+
+export function frameNow(page: Page): Promise<Frame> {
+  return page.evaluate(() => window.frameNow());
+}
+
+function same(a: Frame, b: Frame): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+function samePage(a: Frame, b: Frame): boolean {
+  return a.page === b.page && a.title === b.title;
+}
+
+export function wrongWhileLoading(frames: readonly Frame[]): Frame[] {
+  const end = frames.at(-1);
+  return end === undefined ? [] : frames.filter((frame) => !same(frame, end));
+}
+
+export function wrongBetween(frames: readonly Frame[], from: Frame): Frame[] {
+  const end = frames.at(-1);
+  if (end === undefined) return [];
+  return frames.filter((frame) =>
+    samePage(frame, end) ? !same(frame, end) : !samePage(frame, from),
+  );
 }

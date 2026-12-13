@@ -11,10 +11,18 @@ export const Route = createFileRoute("/_chat/chat/$session")({
     },
   },
   loader: async ({ context, params }) => {
-    const open = await context.queryClient.query(
-      serverRead.chat(params.session),
-    );
+    const [open, chats] = await Promise.all([
+      context.queryClient.query(serverRead.chat(params.session)),
+      context.queryClient.query(serverRead.chats),
+    ]);
     if (open === null) throw notFound();
+    return {
+      title:
+        chats.find((chat) => chat.session === params.session)?.title ?? "Chat",
+    };
   },
+  head: ({ loaderData }) => ({
+    meta: [{ title: `${loaderData?.title ?? "Chat"} · Bestie Books` }],
+  }),
   component: () => null,
 });
