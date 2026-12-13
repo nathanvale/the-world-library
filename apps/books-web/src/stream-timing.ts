@@ -210,28 +210,39 @@ function sameShown(a: RevealShown, b: RevealShown): boolean {
   return a.count === b.count && a.cut === b.cut;
 }
 
-function unseenMessages(
-  messages: readonly ChatMessage[],
-  known: Set<string>,
-  clock: RevealClock,
-): readonly ChatMessage[] {
-  const fresh = messages.filter((message) => !known.has(message.id));
-  if (fresh.length === 0) return fresh;
-  const now = fresh.some((message) => message.kind === "asked");
-  if (!now && !clock.still()) return fresh;
-  for (const message of fresh) known.add(message.id);
-  return [];
+type RevealSeen = {
+  readonly place: string;
+  readonly known: ReadonlySet<string>;
+  readonly shown: number;
+};
+
+function seenAt(place: string, messages: readonly ChatMessage[]): RevealSeen {
+  return { place, known: new Set(messages.map(({ id }) => id)), shown: 0 };
 }
 
-function settleMessages(
+function withKnown(
+  seen: RevealSeen,
   messages: readonly ChatMessage[],
-  known: Set<string>,
-  paced: Set<string>,
-): void {
-  for (const message of messages) {
-    known.add(message.id);
-    if (message.kind === "said") paced.add(message.id);
-  }
+): RevealSeen {
+  return {
+    ...seen,
+    known: new Set([...seen.known, ...messages.map(({ id }) => id)]),
+    shown: 0,
+  };
+}
+
+const revealedTexts = new Map<string, RevealedText>();
+
+function revealedText(
+  message: ChatMessage,
+  titlesOf: (message: ChatMessage) => readonly string[],
+): RevealedText {
+  const text = message.kind === "said" ? message.text : "";
+  const kept = revealedTexts.get(message.id);
+  if (kept?.text === text) return kept;
+  const made = { text, ...wordStream(text, titlesOf(message)) };
+  revealedTexts.set(message.id, made);
+  return made;
 }
 
 export function useStreamTiming(
@@ -241,47 +252,51 @@ export function useStreamTiming(
   titlesOf: (message: ChatMessage) => readonly string[],
   clock: RevealClock = browserClock,
 ): ReplyReveal {
-  const seen = useRef<{ place: string; ids: Set<string> } | null>(null);
-  const paced = useRef(new Set<string>());
-  const texts = useRef(new Map<string, RevealedText>());
+  const [stored, setSeen] = useState(() => seenAt(place, messages));
+  const [paced, setPaced] = useState<ReadonlySet<string>>(() => new Set());
+  const seen = stored.place === place ? stored : seenAt(place, messages);
+  if (seen !== stored) setSeen(seen);
+  const unseen = messages.filter((message) => !seen.known.has(message.id));
+  const atOnce =
+    unseen.length > 0 &&
+    (unseen.some((message) => message.kind === "asked") || clock.still());
+  const fresh = atOnce ? [] : unseen;
   const pace = useRef<RevealPace | null>(null);
   const endedAt = useRef<number | null>(null);
-  const lastShown = useRef<RevealShown>(allShown);
-  const [, setTurn] = useState(0);
-
-  if (seen.current === null || seen.current.place !== place) {
-    seen.current = { place, ids: new Set(messages.map(({ id }) => id)) };
-    pace.current = null;
-  }
-  const known = seen.current.ids;
-  const fresh = unseenMessages(messages, known, clock);
-  if (fresh.length === 0) pace.current = null;
   const latest = useRef(fresh);
-  latest.current = fresh;
 
-  function textOf(message: ChatMessage): RevealedText {
-    const text = message.kind === "said" ? message.text : "";
-    const kept = texts.current.get(message.id);
-    if (kept?.text === text) return kept;
-    const made = { text, ...wordStream(text, titlesOf(message)) };
-    texts.current.set(message.id, made);
-    return made;
-  }
+  const textOf = (message: ChatMessage) => revealedText(message, titlesOf);
   const cutsOf = (message: ChatMessage) => textOf(message).cuts;
 
   const arrived = arrivedLength(fresh);
   const shown =
-    fresh.length === 0
-      ? allShown
-      : streamView(fresh, pace.current?.shown ?? 0, cutsOf);
+    fresh.length === 0 ? allShown : streamView(fresh, seen.shown, cutsOf);
+
+  useEffect(() => {
+    if (atOnce && unseen.length > 0) {
+      setSeen((now) => withKnown(now, unseen));
+    }
+  });
+
+  useEffect(() => {
+    latest.current = fresh;
+  });
 
   useEffect(() => {
     endedAt.current = ended ? clock.now() : null;
   }, [ended]);
 
   useEffect(() => {
-    if (latest.current.length === 0) return;
+    if (latest.current.length === 0) {
+      pace.current = null;
+      return;
+    }
     let cancel = () => {};
+    let lastShown = streamView(
+      latest.current,
+      pace.current?.shown ?? 0,
+      cutsOf,
+    );
     const run = () => {
       const now = clock.now();
       const current = latest.current;
@@ -293,20 +308,20 @@ export function useStreamTiming(
         endedAt.current,
       );
       if (pace.current.shown >= total) {
-        settleMessages(current, known, paced.current);
         pace.current = null;
-        lastShown.current = allShown;
-        setTurn((turn) => turn + 1);
+        setPaced((all) => new Set([...all, ...saidIds(current)]));
+        setSeen((now) => withKnown(now, current));
         return;
       }
-      const next = streamView(current, pace.current.shown, cutsOf);
-      if (!sameShown(next, lastShown.current)) {
-        lastShown.current = next;
-        setTurn((turn) => turn + 1);
+      const reached = pace.current.shown;
+      const next = streamView(current, reached, cutsOf);
+      if (!sameShown(next, lastShown)) {
+        lastShown = next;
+        setSeen((now) => ({ ...now, shown: reached }));
       }
       cancel = clock.frame(run);
     };
-    if (pace.current === null) pace.current = newStreamTiming(clock.now());
+    pace.current ??= newStreamTiming(clock.now());
     cancel = clock.frame(run);
     return () => {
       cancel();
@@ -316,7 +331,13 @@ export function useStreamTiming(
   return {
     shown,
     fresh: new Map(fresh.map((message, index) => [message.id, index])),
-    paced: paced.current,
+    paced,
     textOf,
   };
+}
+
+function saidIds(messages: readonly ChatMessage[]): string[] {
+  return messages
+    .filter((message) => message.kind === "said")
+    .map(({ id }) => id);
 }
