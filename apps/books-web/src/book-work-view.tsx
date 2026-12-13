@@ -57,7 +57,7 @@ export function CoverView({
           width={96}
           height={144}
           loading={eager ? "eager" : "lazy"}
-          fetchPriority={eager ? "high" : "auto"}
+          fetchPriority={eager ? "high" : undefined}
           decoding="async"
           referrerPolicy="no-referrer"
           onLoad={(event) => {
