@@ -1,4 +1,10 @@
 import { Link } from "@tanstack/react-router";
+import {
+  shownInFull,
+  useChatRoute,
+  useSaveInRoute,
+  withShownInFull,
+} from "./chat-route";
 import { DownloadControl } from "./book-card-view";
 import {
   type MouseEvent,
@@ -286,6 +292,35 @@ const firstShown = 6;
 const arrivedSearches = new Set<string>();
 const openSearches = new Set<string>();
 
+function useShownInFull(place: string) {
+  const routed = useChatRoute();
+  const saveInRoute = useSaveInRoute();
+  const [chosenOpen, setOpen] = useState(() => openSearches.has(place));
+  function showInFull() {
+    openSearches.add(place);
+    setOpen(true);
+    saveInRoute((now) => withShownInFull(now, place));
+  }
+  return { open: chosenOpen || shownInFull(routed, place), showInFull };
+}
+
+function useShownWhenFound(more: boolean, showInFull: () => void) {
+  const rest = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const later = rest.current;
+    if (later === null) return;
+    if ("onbeforematch" in HTMLElement.prototype && later.hidden) {
+      later.setAttribute("hidden", "until-found");
+    }
+    const reveal = () => {
+      showInFull();
+    };
+    later.addEventListener("beforematch", reveal);
+    return () => later.removeEventListener("beforematch", reveal);
+  }, [more]);
+  return rest;
+}
+
 export function BookSearchView(props: {
   readonly place: string;
   readonly appeal?: ReadonlyMap<string, string>;
@@ -301,7 +336,7 @@ export function BookSearchView(props: {
     () => bookWorks(filterBooks(search.books, filter)),
     [search.books, filterKey],
   );
-  const [open, setOpen] = useState(() => openSearches.has(props.place));
+  const { open, showInFull } = useShownInFull(props.place);
   const key = usePageKey();
   const [arriving] = useState(
     () => pageOpen(key) && !arrivedSearches.has(props.place),
@@ -311,22 +346,8 @@ export function BookSearchView(props: {
   useEffect(() => {
     arrivedSearches.add(props.place);
   }, [props.place]);
-  const rest = useRef<HTMLDivElement>(null);
   const more = works.length > firstShown;
-
-  useEffect(() => {
-    const later = rest.current;
-    if (later === null) return;
-    if ("onbeforematch" in HTMLElement.prototype && later.hidden) {
-      later.setAttribute("hidden", "until-found");
-    }
-    const reveal = () => {
-      openSearches.add(props.place);
-      setOpen(true);
-    };
-    later.addEventListener("beforematch", reveal);
-    return () => later.removeEventListener("beforematch", reveal);
-  }, [more]);
+  const rest = useShownWhenFound(more, showInFull);
 
   const view = (work: BookWork) => (
     <BookWorkView
@@ -359,14 +380,7 @@ export function BookSearchView(props: {
         </div>
       ) : null}
       {more && !open ? (
-        <button
-          type="button"
-          className="show-books"
-          onClick={() => {
-            openSearches.add(props.place);
-            setOpen(true);
-          }}
-        >
+        <button type="button" className="show-books" onClick={showInFull}>
           Show {works.length - firstShown} more{" "}
           {works.length - firstShown === 1 ? "book" : "books"}
         </button>

@@ -1,6 +1,10 @@
 import { expect, test } from "bun:test";
 import type { Page } from "playwright-core";
-import { chatWithManyBooks, manyBooks } from "./support/frame-world";
+import {
+  chatWithManyBooks,
+  emptyBooks,
+  manyBooks,
+} from "./support/frame-world";
 import { describeFrames, load, settled, slow, step } from "./support/frame-run";
 
 type Moved = { readonly at: number; readonly top: number };
@@ -119,9 +123,52 @@ async function openFromManyBooks(
   return { before, back, more, pdf, after: await placeOf() };
 }
 
+function addressOf(page: Page): string {
+  const { pathname, search } = new URL(page.url());
+  return `${pathname}${search}`;
+}
+
+async function reloaded(page: Page) {
+  const loaded = await load(page, addressOf(page));
+  const served = await page.evaluate(async () => {
+    const seen = (from: Document) =>
+      JSON.stringify({
+        headings: [...from.querySelectorAll("h1, h2")].map((heading) =>
+          heading.textContent?.trim(),
+        ),
+        more: from.querySelectorAll("section.thread button.show-books").length,
+        hidden: from.querySelectorAll(".more-books[hidden]").length,
+        pressed: [...from.querySelectorAll(".dock .filter-chip")].map(
+          (chosen) => chosen.getAttribute("aria-pressed"),
+        ),
+      });
+    const raw = new DOMParser().parseFromString(
+      await (await fetch(location.href)).text(),
+      "text/html",
+    );
+    return seen(raw) === seen(document);
+  });
+  const more = await page.locator("section.thread button.show-books").count();
+  const pdf = await chip(page, "PDF").getAttribute("aria-pressed");
+  return { wrong: loaded.wrong, books: loaded.end.books, more, pdf, served };
+}
+
+async function gapsOf(page: Page, indexes: readonly number[]) {
+  return page.evaluate(
+    (chosen) =>
+      chosen.map((index) => {
+        const card = document.querySelectorAll("section.thread li.book")[index];
+        const slot = card?.querySelector(".enrichment");
+        return Math.round(slot?.getBoundingClientRect().height ?? -1);
+      }),
+    indexes,
+  );
+}
+
 const openedIndex = 12;
 const filteredOpenedIndex = 9;
 const epubWorks = 18;
+const firstShown = 6;
 
 describeFrames((run) => {
   test(
@@ -164,6 +211,78 @@ describeFrames((run) => {
         pdf: "false",
         place: opened.before,
       });
+    },
+    slow,
+  );
+
+  test(
+    "a reload keeps a list shown in full open, straight from the server",
+    async () => {
+      await load(run.page, `/chat/${chatWithManyBooks}`);
+      run.world.enrichManyBooks();
+      await step(run.page, () =>
+        run.page.locator("section.thread button.show-books").click(),
+      );
+      expect(await reloaded(run.page)).toEqual({
+        wrong: [],
+        books: manyBooks,
+        more: 0,
+        pdf: "true",
+        served: true,
+      });
+    },
+    slow,
+  );
+
+  test(
+    "a reload keeps the chosen filter, straight from the server",
+    async () => {
+      await load(run.page, `/chat/${chatWithManyBooks}`);
+      await step(run.page, () => chip(run.page, "PDF").click());
+      expect(await reloaded(run.page)).toEqual({
+        wrong: [],
+        books: firstShown,
+        more: 1,
+        pdf: "false",
+        served: true,
+      });
+    },
+    slow,
+  );
+
+  test(
+    "a reload keeps a filtered list shown in full, straight from the server",
+    async () => {
+      await load(run.page, `/chat/${chatWithManyBooks}`);
+      await step(run.page, () => chip(run.page, "PDF").click());
+      await step(run.page, () =>
+        run.page.locator("section.thread button.show-books").click(),
+      );
+      expect(await reloaded(run.page)).toEqual({
+        wrong: [],
+        books: epubWorks,
+        more: 0,
+        pdf: "false",
+        served: true,
+      });
+    },
+    slow,
+  );
+
+  test(
+    "a book with no rating or description leaves no gap once it is known",
+    async () => {
+      await load(run.page, `/chat/${chatWithManyBooks}`);
+      run.world.enrichManyBooks();
+      await showMore(run.page);
+      await run.page
+        .locator("section.thread li.book")
+        .nth(emptyBooks.at(-1) ?? 0)
+        .scrollIntoViewIfNeeded();
+      await run.page.waitForTimeout(settled);
+      expect(await gapsOf(run.page, emptyBooks)).toEqual(
+        emptyBooks.map(() => 0),
+      );
     },
     slow,
   );

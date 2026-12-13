@@ -61,10 +61,10 @@ function recordsOf(chosen: readonly Listed[]) {
 }
 
 const books = recordsOf(listed);
-const shelf = recordsOf(manyListed);
+const manyRecords = recordsOf(manyListed);
 const firstShownBooks = 6;
-export const manyBooks = shelf.length;
-const everyBook = [...books, ...shelf];
+export const manyBooks = manyRecords.length;
+const everyBook = [...books, ...manyRecords];
 
 export const firstBook = books[0]?.md5 ?? "";
 
@@ -167,14 +167,25 @@ function serveEngine() {
   });
 }
 
-function writeEnrichment(booksWeb: string, book: Listed, rated = true) {
+type Known = "plain" | "rated" | "empty";
+
+export const emptyBooks = [2, 8];
+
+function knownOf(index: number): Known {
+  return emptyBooks.includes(index) ? "empty" : "rated";
+}
+
+function writeEnrichment(booksWeb: string, book: Listed, known: Known) {
   write(
     join(booksWeb, "enrichment", `${book.md5}.json`),
     line({
       savedAt: Date.now(),
       enrichment: {
-        description: `${book.title} is a quiet book about ${book.author}'s year.`,
-        rating: rated ? { average: 4.2, count: 120 } : null,
+        description:
+          known === "empty"
+            ? null
+            : `${book.title} is a quiet book about ${book.author}'s year.`,
+        rating: known === "rated" ? { average: 4.2, count: 120 } : null,
       },
     }),
   );
@@ -186,9 +197,11 @@ function writeState(folder: string) {
   for (const book of everyBook) {
     write(join(books_web, "covers", `${book.md5}.none`), "");
   }
-  for (const book of books) writeEnrichment(books_web, book, false);
-  for (const book of shelf.slice(0, firstShownBooks)) {
-    writeEnrichment(books_web, book);
+  for (const book of books) writeEnrichment(books_web, book, "plain");
+  for (const [index, book] of manyRecords.entries()) {
+    if (index < firstShownBooks) {
+      writeEnrichment(books_web, book, knownOf(index));
+    }
   }
   const chats = join(
     folder,
@@ -209,7 +222,7 @@ function writeState(folder: string) {
     transcript(
       "Books for a long winter",
       ["I found thirty-five.", ...filler.slice(0, 3)],
-      shelf,
+      manyRecords,
     ),
   );
   write(
@@ -237,8 +250,10 @@ function writeState(folder: string) {
     bin,
     withBooks,
     enrichManyBooks: () => {
-      for (const book of shelf.slice(firstShownBooks)) {
-        writeEnrichment(books_web, book);
+      for (const [index, book] of manyRecords.entries()) {
+        if (index >= firstShownBooks) {
+          writeEnrichment(books_web, book, knownOf(index));
+        }
       }
     },
   };

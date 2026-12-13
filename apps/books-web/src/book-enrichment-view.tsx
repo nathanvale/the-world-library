@@ -127,41 +127,45 @@ function Shown(props: {
   const { description, rating } = props.enrichment;
   if (description === null && rating === null) return null;
   return (
-    <div className="enrichment-arrived" data-again={props.again}>
-      {rating === null ? null : (
-        <p
-          className="book-rating"
-          role="img"
-          aria-label={`Rated ${String(rating.average)} out of 5 by ${rating.count.toLocaleString("en-AU")} readers on Open Library`}
-        >
-          <Stars average={rating.average} />
-          <span aria-hidden="true">
-            {rating.average.toFixed(1)} · {rating.count.toLocaleString("en-AU")}{" "}
-            ratings
-          </span>
-        </p>
-      )}
-      {description === null ? null : <Description text={description} />}
+    <div className="enrichment-slot">
+      <div className="enrichment-arrived" data-again={props.again}>
+        {rating === null ? null : (
+          <p
+            className="book-rating"
+            role="img"
+            aria-label={`Rated ${String(rating.average)} out of 5 by ${rating.count.toLocaleString("en-AU")} readers on Open Library`}
+          >
+            <Stars average={rating.average} />
+            <span aria-hidden="true">
+              {rating.average.toFixed(1)} ·{" "}
+              {rating.count.toLocaleString("en-AU")} ratings
+            </span>
+          </p>
+        )}
+        {description === null ? null : <Description text={description} />}
+      </div>
     </div>
   );
 }
 
 function Waiting() {
   return (
-    <div className="enrichment-waiting" aria-hidden="true">
-      <span className="waiting-rating">
-        <svg viewBox="0 0 120 24" className="waiting-stars">
-          {[0, 1, 2, 3, 4].map((index) => (
-            <path
-              key={index}
-              d={star}
-              transform={`translate(${String(index * 24)} 0)`}
-            />
-          ))}
-        </svg>
-        <span className="waiting-bar waiting-count" />
-      </span>
-      <span className="waiting-bar waiting-line" />
+    <div className="enrichment-slot">
+      <div className="enrichment-waiting" aria-hidden="true">
+        <span className="waiting-rating">
+          <svg viewBox="0 0 120 24" className="waiting-stars">
+            {[0, 1, 2, 3, 4].map((index) => (
+              <path
+                key={index}
+                d={star}
+                transform={`translate(${String(index * 24)} 0)`}
+              />
+            ))}
+          </svg>
+          <span className="waiting-bar waiting-count" />
+        </span>
+        <span className="waiting-bar waiting-line" />
+      </div>
     </div>
   );
 }
@@ -221,13 +225,11 @@ export function EnrichmentView(props: {
         </p>
       )}
       {!wanted ? null : (
-        <div className="enrichment-slot">
-          <EnrichmentSlot
-            ready={ready}
-            near={near}
-            read={() => enrichmentOf(props.work, editions)}
-          />
-        </div>
+        <EnrichmentSlot
+          ready={ready}
+          near={near}
+          read={() => enrichmentOf(props.work, editions)}
+        />
       )}
     </div>
   );
