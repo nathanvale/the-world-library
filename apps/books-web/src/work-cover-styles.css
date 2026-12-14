@@ -85,14 +85,6 @@
       glow-breathe 1800ms ease-in-out 1400ms 2 alternate,
       glow-alive 9.1s ease-in-out 5s infinite alternate var(--alive-play);
   }
-
-  :root:active-view-transition-type(work) .work-page[data-alive] .work-book,
-  :root:active-view-transition-type(work)
-    .work-page[data-alive]
-    .work-book
-    > .cover::before {
-    animation: none;
-  }
 }
 
 @keyframes book-breeze {

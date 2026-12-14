@@ -9,7 +9,44 @@ const swayTime = 3500;
 declare global {
   interface Window {
     readonly readMorphTurns: () => string[];
+    readonly readLeave: () => { jump: number | null; gaps: number[] };
   }
+}
+
+function recordLeave() {
+  let live: DOMRect | null = null;
+  let captured: DOMRect | null = null;
+  let last = 0;
+  const gaps: number[] = [];
+  const tick = (now: number) => {
+    const cover = document.querySelector(".work-book > .cover");
+    const gliding = document.documentElement.matches(":active-view-transition");
+    if (gliding && last > 0) gaps.push(Math.round(now - last));
+    if (cover !== null && !gliding) live = cover.getBoundingClientRect();
+    if (cover !== null && gliding && captured === null)
+      captured = cover.getBoundingClientRect();
+    last = gliding ? now : 0;
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+  const recorded: Pick<Window, "readLeave"> = {
+    readLeave: () => {
+      const from = live;
+      const to = captured;
+      const jump =
+        from === null || to === null
+          ? null
+          : Math.max(
+              Math.abs(from.x - to.x),
+              Math.abs(from.y - to.y),
+              Math.abs(from.width - to.width),
+              Math.abs(from.height - to.height),
+            );
+      captured = null;
+      return { jump, gaps: gaps.splice(0) };
+    },
+  };
+  Object.assign(window, recorded);
 }
 
 function recordMorphTurns() {
@@ -76,7 +113,7 @@ async function turnsOver(page: Page, milliseconds: number) {
 
 describeFrames((run) => {
   test(
-    "the book sways only after its cover lands, and never while a cover glides",
+    "the book sways only after its cover has glided in",
     async () => {
       await run.page.addInitScript(recordMorphTurns);
       await load(run.page, `/chat/${chatWithBooks}`);
@@ -84,14 +121,31 @@ describeFrames((run) => {
       const there = await step(run.page, () => title.click());
       const arriving = await run.page.evaluate(() => window.readMorphTurns());
       const swaying = await turnsOver(run.page, swayTime);
-      const back = await step(run.page, () => run.page.goBack());
-      const leaving = await run.page.evaluate(() => window.readMorphTurns());
-      expect([there.wrong, back.wrong]).toEqual([[], []]);
-      expect({ arriving, leaving }).toEqual({
-        arriving: ["none none none"],
-        leaving: ["none none none"],
-      });
+      expect(there.wrong).toEqual([]);
+      expect(arriving).toEqual(["none none none"]);
       expect(swaying).toBeGreaterThan(3);
+    },
+    slow,
+  );
+
+  test(
+    "Back glides a swaying cover out from where it is, with no jump and no long frame",
+    async () => {
+      await run.page.addInitScript(recordLeave);
+      await load(run.page, `/chat/${chatWithBooks}`);
+      const title = run.page.locator("section.thread a.title-link").first();
+      await step(run.page, () => title.click());
+      await run.page.waitForTimeout(swayTime);
+      await run.page.evaluate(() => window.readLeave());
+      const back = await step(run.page, () => run.page.goBack());
+      const leave = await run.page.evaluate(() => window.readLeave());
+      const [, ...gliding] = leave.gaps;
+      expect(back.wrong).toEqual([]);
+      expect({
+        jump: leave.jump !== null && leave.jump <= 1,
+        glided: gliding.length > 5,
+        longest: Math.max(0, ...gliding) <= 34,
+      }).toEqual({ jump: true, glided: true, longest: true });
     },
     slow,
   );
