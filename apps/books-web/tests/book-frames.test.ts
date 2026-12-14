@@ -49,7 +49,6 @@ describeFrames((run) => {
       await load(run.page, `/works/${longBook}`);
       const where = () =>
         run.page.evaluate(() => {
-          for (const animation of document.getAnimations()) animation.pause();
           return ["#work-title", ".work-book > .cover"].map((selector) => {
             const box = document
               .querySelector(selector)
@@ -62,6 +61,10 @@ describeFrames((run) => {
           });
         });
       const inView = () => run.page.evaluate(() => window.scrollY);
+      await run.page.evaluate(() => {
+        for (const animation of document.getAnimations()) animation.pause();
+      });
+      await run.page.waitForTimeout(100);
       const toggle = run.page.locator(".work-page .description-more");
       const before = await where();
       const scrolledBefore = await inView();
@@ -86,17 +89,34 @@ describeFrames((run) => {
   );
 
   test(
-    "a book page's motion ends within five seconds",
+    "every book page motion that runs past five seconds stops when the reader holds the book",
     async () => {
       await load(run.page, `/works/${firstBook}`);
-      const endless = await run.page.evaluate(() =>
-        document
+      const moving = await run.page.evaluate(() => {
+        const endless = document
           .getAnimations()
-          .map((animation) => animation.effect?.getComputedTiming())
-          .filter((timing) => Number(timing?.endTime ?? 0) > 5000)
-          .map((timing) => String(timing?.endTime)),
-      );
-      expect(endless).toEqual([]);
+          .filter(
+            (animation) =>
+              Number(animation.effect?.getComputedTiming().endTime ?? 0) > 5000,
+          );
+        Reflect.set(window, "endless", endless);
+        return endless.length;
+      });
+      await run.page
+        .getByRole("button", { name: "Hold the book still" })
+        .click();
+      await run.page.waitForTimeout(1200);
+      const held = await run.page.evaluate(() => {
+        const endless: unknown = Reflect.get(window, "endless");
+        return Array.isArray(endless)
+          ? [
+              ...new Set(
+                endless.map((animation: Animation) => animation.playbackRate),
+              ),
+            ]
+          : [];
+      });
+      expect({ moving: moving > 0, held }).toEqual({ moving: true, held: [0] });
     },
     slow,
   );

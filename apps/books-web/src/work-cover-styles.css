@@ -1,0 +1,194 @@
+.work-page {
+  --alive-wait: 1300ms;
+  --alive-play: running;
+}
+
+.work-page[data-arrival="lifted"] {
+  --alive-wait: 600ms;
+}
+
+.work-page[data-alive="resting"] {
+  --alive-play: paused;
+}
+
+.work-book {
+  transform-origin: 20% 90%;
+}
+
+.work-book > .cover::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  background: linear-gradient(
+    100deg,
+    transparent 30%,
+    rgb(255 255 255 / 0.2) 50%,
+    transparent 70%
+  );
+  opacity: 0;
+  pointer-events: none;
+}
+
+.work-hold {
+  display: none;
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 1.5em;
+  background: none;
+  cursor: pointer;
+}
+
+.work-hold:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: -0.25em;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .work-page[data-alive] .work-hold {
+    display: block;
+  }
+
+  .work-page[data-alive] .work-book {
+    animation:
+      book-swing-in 1300ms var(--spring) both,
+      book-breeze 23s ease-in-out var(--alive-wait) infinite var(--alive-play),
+      book-breath 6.7s ease-in-out var(--alive-wait) infinite alternate
+      var(--alive-play);
+  }
+
+  .work-page[data-alive][data-arrival="lifted"] .work-book {
+    animation:
+      book-breeze 23s ease-in-out var(--alive-wait) infinite var(--alive-play),
+      book-breath 6.7s ease-in-out var(--alive-wait) infinite alternate
+      var(--alive-play);
+  }
+
+  .work-page[data-alive] .work-book > .cover::before {
+    animation: cover-sheen 23s ease-in-out var(--alive-wait) infinite
+      var(--alive-play);
+  }
+
+  .work-page[data-alive] .work-floor {
+    animation:
+      floor-settle 1100ms var(--ease) 120ms both,
+      floor-breath 6.7s ease-in-out var(--alive-wait) infinite alternate
+      var(--alive-play);
+  }
+
+  .work-page[data-alive] .work-glow {
+    animation:
+      glow-bloom 1400ms var(--ease) both,
+      glow-breathe 1800ms ease-in-out 1400ms 2 alternate,
+      glow-alive 9.1s ease-in-out 5s infinite alternate var(--alive-play);
+  }
+
+  :root:active-view-transition-type(work) .work-page[data-alive] .work-book,
+  :root:active-view-transition-type(work)
+    .work-page[data-alive]
+    .work-book
+    > .cover::before {
+    animation: none;
+  }
+}
+
+@keyframes book-breeze {
+  0%,
+  100% {
+    rotate: 0 1 0 0deg;
+  }
+
+  13% {
+    rotate: 0.06 1 0.14 1.5deg;
+  }
+
+  24% {
+    rotate: 0.04 1 0.08 0.5deg;
+  }
+
+  38% {
+    rotate: 0.08 1 0.18 2.5deg;
+  }
+
+  49% {
+    rotate: 0.03 1 0.1 0.9deg;
+  }
+
+  60% {
+    rotate: 0.05 1 0.12 1.7deg;
+  }
+
+  74% {
+    rotate: -0.04 1 -0.1 -0.5deg;
+  }
+
+  87% {
+    rotate: 0.05 1 0.12 1.2deg;
+  }
+}
+
+@keyframes cover-sheen {
+  0%,
+  100% {
+    opacity: 0;
+    translate: 0 0;
+  }
+
+  13% {
+    opacity: 0.6;
+    translate: -9% 0;
+  }
+
+  24% {
+    opacity: 0.4;
+    translate: -3% 0;
+  }
+
+  38% {
+    opacity: 0.85;
+    translate: -15% 0;
+  }
+
+  49% {
+    opacity: 0.5;
+    translate: -5% 0;
+  }
+
+  60% {
+    opacity: 0.65;
+    translate: -10% 0;
+  }
+
+  74% {
+    opacity: 0.25;
+    translate: 3% 0;
+  }
+
+  87% {
+    opacity: 0.55;
+    translate: -7% 0;
+  }
+}
+
+@keyframes book-breath {
+  to {
+    translate: 0 -0.05em;
+    scale: 1.008;
+  }
+}
+
+@keyframes floor-breath {
+  to {
+    opacity: 0.82;
+    scale: 0.95 1;
+  }
+}
+
+@keyframes glow-alive {
+  to {
+    opacity: 0.86;
+  }
+}
