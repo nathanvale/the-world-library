@@ -13,6 +13,8 @@ type Glide = {
   readonly gaps: readonly (readonly [number, number])[];
   readonly boxTops: readonly (readonly [number, number])[];
   readonly shifts: readonly (readonly [number, number])[];
+  readonly submittedAt: number | null;
+  readonly animated: readonly string[];
 };
 
 declare global {
@@ -22,12 +24,28 @@ declare global {
 }
 
 function watchGlide() {
+  const glideWindow = 400;
+  const keyframeFields = new Set([
+    "offset",
+    "computedOffset",
+    "easing",
+    "composite",
+  ]);
   let starts = 0;
   let ready: number | null = null;
   let done: number | null = null;
   const gaps: [number, number][] = [];
   const boxTops: [number, number][] = [];
   const shifts: [number, number][] = [];
+  let submittedAt: number | null = null;
+  const animated = new Set<string>();
+  document.addEventListener(
+    "submit",
+    () => {
+      submittedAt ??= performance.now();
+    },
+    { capture: true },
+  );
   if (PerformanceObserver.supportedEntryTypes.includes("layout-shift")) {
     new PerformanceObserver((list) => {
       for (const entry of list.getEntries()) {
@@ -66,16 +84,36 @@ function watchGlide() {
     last = now;
     const box = document.querySelector("form.box");
     if (box !== null) boxTops.push([now, box.getBoundingClientRect().top]);
+    const gliding = submittedAt !== null && now - submittedAt <= glideWindow;
+    for (const running of gliding ? document.getAnimations() : []) {
+      if (!(running.effect instanceof KeyframeEffect)) continue;
+      for (const frame of running.effect.getKeyframes()) {
+        for (const property of Object.keys(frame)) {
+          if (!keyframeFields.has(property)) animated.add(property);
+        }
+      }
+    }
     requestAnimationFrame(beat);
   };
   requestAnimationFrame(beat);
   const recorded: Pick<Window, "readGlide"> = {
-    readGlide: () => ({ starts, ready, done, gaps, boxTops, shifts }),
+    readGlide: () => ({
+      starts,
+      ready,
+      done,
+      gaps,
+      boxTops,
+      shifts,
+      submittedAt,
+      animated: [...animated].sort(),
+    }),
   };
   Object.assign(window, recorded);
 }
 
 const longestGlideFrame = 50;
+const longestResponseFrame = 100;
+const compositorOnly = ["opacity", "transform", "translate"];
 const longestGlide = 400;
 const glideStops = 4;
 const longestArrivalFrame = 90;
@@ -108,6 +146,19 @@ function framesOver(
     .map(([, gap]) => Math.round(gap));
 }
 
+function responseFrame(glide: Glide): readonly [number, number] | undefined {
+  const { submittedAt } = glide;
+  if (submittedAt === null) return undefined;
+  return glide.gaps.find(([at]) => at >= submittedAt);
+}
+
+function glideFramesOver(glide: Glide, to: number, longest: number): number[] {
+  const response = responseFrame(glide);
+  if (response === undefined) return [Number.POSITIVE_INFINITY];
+  const [respondedAt, responseGap] = response;
+  return framesOver(glide, respondedAt + responseGap, to, longest);
+}
+
 function boxStops(glide: Glide, from: number, to: number): number {
   const tops = glide.boxTops
     .filter(([at]) => at >= from - 100 && at <= to)
@@ -117,14 +168,17 @@ function boxStops(glide: Glide, from: number, to: number): number {
 
 describeFrames((run) => {
   test(
-    "a first search glides the message box down in one move with no dropped frame",
+    "a first search answers the tap in one frame, then glides the message box down on the compositor with no dropped frame",
     async () => {
       const { glide, sentAt } = await searchFirst(run.page);
       const moveEnd = sentAt + longestGlide;
+      const response = responseFrame(glide)?.[1] ?? Number.POSITIVE_INFINITY;
       expect({
         glides: boxStops(glide, sentAt, moveEnd) >= glideStops,
-        dropped: framesOver(glide, sentAt, moveEnd, longestGlideFrame),
-      }).toEqual({ glides: true, dropped: [] });
+        responds: response <= longestResponseFrame,
+        dropped: glideFramesOver(glide, moveEnd, longestGlideFrame),
+        layout: glide.animated.filter((name) => !compositorOnly.includes(name)),
+      }).toEqual({ glides: true, responds: true, dropped: [], layout: [] });
     },
     slow,
   );
