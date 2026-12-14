@@ -291,6 +291,30 @@ describeFrames((run) => {
   );
 
   test(
+    "the alive switch picks a soft, medium or strong motion, and medium for anything else",
+    async () => {
+      const strengths: Record<string, string | null> = {};
+      for (const asked of ["soft", "strong", "medium", "wild", ""]) {
+        await load(run.page, `/works/${firstBook}?alive=${asked}`);
+        strengths[asked] = await run.page.evaluate(() => {
+          const shown = document.querySelector(".work-page");
+          return shown === null
+            ? null
+            : `${shown.getAttribute("data-alive-strength") ?? "medium"} ${getComputedStyle(shown).getPropertyValue("--gust").trim()}`;
+        });
+      }
+      expect(strengths).toEqual({
+        soft: "soft 1.4",
+        strong: "strong 2.5",
+        medium: "medium 2",
+        wild: "medium 2",
+        "": "medium 2",
+      });
+    },
+    slow,
+  );
+
+  test(
     "a reader who asks for less motion sees a still book",
     async () => {
       const still = await run.browser.newContext({

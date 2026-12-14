@@ -1,6 +1,39 @@
 .work-page {
   --alive-wait: 1300ms;
   --alive-play: running;
+  --gust: 2;
+  --breeze-time: 14s;
+  --breath-time: 5s;
+  --lift: -0.12em;
+  --swell: 1.014;
+  --sheen-light: 0.34;
+  --sheen-travel: 1.4;
+  --floor-fade: 0.72;
+  --floor-shrink: 0.92;
+}
+
+.work-page[data-alive-strength="soft"] {
+  --gust: 1.4;
+  --breeze-time: 18s;
+  --breath-time: 6s;
+  --lift: -0.07em;
+  --swell: 1.01;
+  --sheen-light: 0.26;
+  --sheen-travel: 1;
+  --floor-fade: 0.8;
+  --floor-shrink: 0.95;
+}
+
+.work-page[data-alive-strength="strong"] {
+  --gust: 2.5;
+  --breeze-time: 11s;
+  --breath-time: 4.2s;
+  --lift: -0.16em;
+  --swell: 1.018;
+  --sheen-light: 0.42;
+  --sheen-travel: 1.8;
+  --floor-fade: 0.65;
+  --floor-shrink: 0.9;
 }
 
 .work-page[data-arrival="lifted"] {
@@ -24,7 +57,7 @@
   background: linear-gradient(
     100deg,
     transparent 30%,
-    rgb(255 255 255 / 0.2) 50%,
+    rgb(255 255 255 / var(--sheen-light)) 50%,
     transparent 70%
   );
   opacity: 0;
@@ -55,28 +88,30 @@
   .work-page[data-alive] .work-book {
     animation:
       book-swing-in 1300ms var(--spring) both,
-      book-breeze 23s ease-in-out var(--alive-wait) infinite var(--alive-play),
-      book-breath 6.7s ease-in-out var(--alive-wait) infinite alternate
-      var(--alive-play);
+      book-breeze var(--breeze-time) ease-in-out var(--alive-wait) infinite
+      var(--alive-play),
+      book-breath var(--breath-time) ease-in-out var(--alive-wait) infinite
+      alternate var(--alive-play);
   }
 
   .work-page[data-alive][data-arrival="lifted"] .work-book {
     animation:
-      book-breeze 23s ease-in-out var(--alive-wait) infinite var(--alive-play),
-      book-breath 6.7s ease-in-out var(--alive-wait) infinite alternate
-      var(--alive-play);
+      book-breeze var(--breeze-time) ease-in-out var(--alive-wait) infinite
+      var(--alive-play),
+      book-breath var(--breath-time) ease-in-out var(--alive-wait) infinite
+      alternate var(--alive-play);
   }
 
   .work-page[data-alive] .work-book > .cover::before {
-    animation: cover-sheen 23s ease-in-out var(--alive-wait) infinite
-      var(--alive-play);
+    animation: cover-sheen var(--breeze-time) ease-in-out var(--alive-wait)
+      infinite var(--alive-play);
   }
 
   .work-page[data-alive] .work-floor {
     animation:
       floor-settle 1100ms var(--ease) 120ms both,
-      floor-breath 6.7s ease-in-out var(--alive-wait) infinite alternate
-      var(--alive-play);
+      floor-breath var(--breath-time) ease-in-out var(--alive-wait) infinite
+      alternate var(--alive-play);
   }
 
   .work-page[data-alive] .work-glow {
@@ -94,31 +129,31 @@
   }
 
   13% {
-    rotate: 0.06 1 0.14 1.5deg;
+    rotate: 0.06 1 0.14 calc(1.5deg * var(--gust));
   }
 
   24% {
-    rotate: 0.04 1 0.08 0.5deg;
+    rotate: 0.04 1 0.08 calc(0.5deg * var(--gust));
   }
 
   38% {
-    rotate: 0.08 1 0.18 2.5deg;
+    rotate: 0.08 1 0.18 calc(2.5deg * var(--gust));
   }
 
   49% {
-    rotate: 0.03 1 0.1 0.9deg;
+    rotate: 0.03 1 0.1 calc(0.9deg * var(--gust));
   }
 
   60% {
-    rotate: 0.05 1 0.12 1.7deg;
+    rotate: 0.05 1 0.12 calc(1.7deg * var(--gust));
   }
 
   74% {
-    rotate: -0.04 1 -0.1 -0.5deg;
+    rotate: -0.04 1 -0.1 calc(-0.5deg * var(--gust));
   }
 
   87% {
-    rotate: 0.05 1 0.12 1.2deg;
+    rotate: 0.05 1 0.12 calc(1.2deg * var(--gust));
   }
 }
 
@@ -131,51 +166,51 @@
 
   13% {
     opacity: 0.6;
-    translate: -9% 0;
+    translate: calc(-9% * var(--sheen-travel)) 0;
   }
 
   24% {
     opacity: 0.4;
-    translate: -3% 0;
+    translate: calc(-3% * var(--sheen-travel)) 0;
   }
 
   38% {
     opacity: 0.85;
-    translate: -15% 0;
+    translate: calc(-15% * var(--sheen-travel)) 0;
   }
 
   49% {
     opacity: 0.5;
-    translate: -5% 0;
+    translate: calc(-5% * var(--sheen-travel)) 0;
   }
 
   60% {
     opacity: 0.65;
-    translate: -10% 0;
+    translate: calc(-10% * var(--sheen-travel)) 0;
   }
 
   74% {
     opacity: 0.25;
-    translate: 3% 0;
+    translate: calc(3% * var(--sheen-travel)) 0;
   }
 
   87% {
     opacity: 0.55;
-    translate: -7% 0;
+    translate: calc(-7% * var(--sheen-travel)) 0;
   }
 }
 
 @keyframes book-breath {
   to {
-    translate: 0 -0.05em;
-    scale: 1.008;
+    translate: 0 var(--lift);
+    scale: var(--swell);
   }
 }
 
 @keyframes floor-breath {
   to {
-    opacity: 0.82;
-    scale: 0.95 1;
+    opacity: var(--floor-fade);
+    scale: var(--floor-shrink) 1;
   }
 }
 
