@@ -5,7 +5,7 @@ import {
   recordFrames,
   recordGlides,
 } from "./support/frames";
-import { chatWithBooks, firstBook } from "./support/frame-world";
+import { chatWithBooks, firstBook, longBook } from "./support/frame-world";
 import { describeFrames, load, settled, slow, step } from "./support/frame-run";
 
 const cutStreamOnLeaving = "Stream processing error: AbortError";
@@ -38,6 +38,48 @@ describeFrames((run) => {
         heading: "The Garden Year Planting a Small Patch Through Four Seasons",
         tab: "The Garden Year · Bestie Books",
         full: "THE GARDEN YEAR: Planting a Small Patch Through Four Seasons",
+      });
+    },
+    slow,
+  );
+
+  test(
+    "More and Less on a long description leave the cover and the title in place",
+    async () => {
+      await load(run.page, `/works/${longBook}`);
+      const where = () =>
+        run.page.evaluate(() => {
+          for (const animation of document.getAnimations()) animation.pause();
+          return ["#work-title", ".work-book > .cover"].map((selector) => {
+            const box = document
+              .querySelector(selector)
+              ?.getBoundingClientRect();
+            return box === undefined
+              ? null
+              : [box.x, box.y + window.scrollY, box.width, box.height].map(
+                  Math.round,
+                );
+          });
+        });
+      const inView = () => run.page.evaluate(() => window.scrollY);
+      const toggle = run.page.locator(".work-page .description-more");
+      const before = await where();
+      const scrolledBefore = await inView();
+      await toggle.click();
+      await run.page.waitForTimeout(300);
+      const open = await where();
+      const scrolledOpen = await inView();
+      const grew = await run.page.evaluate(
+        () => document.documentElement.scrollHeight > window.innerHeight,
+      );
+      await toggle.click();
+      await run.page.waitForTimeout(300);
+      const closed = await where();
+      expect({ open, closed, scrolledOpen, grew }).toEqual({
+        open: before,
+        closed: before,
+        scrolledOpen: scrolledBefore,
+        grew: true,
       });
     },
     slow,

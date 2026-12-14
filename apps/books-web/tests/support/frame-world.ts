@@ -197,16 +197,27 @@ function knownOf(index: number): Known {
   return emptyBooks.includes(index) ? "empty" : "rated";
 }
 
+export const longBook = listed[3]?.md5 ?? "";
+
+const longDescription = Array.from(
+  { length: 9 },
+  (_, index) =>
+    `Chapter ${String(index + 1)} sets another place at the long table, and the meal runs late into a slow summer evening.`,
+).join(" ");
+
+function descriptionOf(book: Listed): string {
+  return book.md5 === longBook
+    ? longDescription
+    : `${book.title} is a quiet book about ${book.author}'s year.`;
+}
+
 function writeEnrichment(booksWeb: string, book: Listed, known: Known) {
   write(
     join(booksWeb, "enrichment", `${book.md5}.json`),
     line({
       savedAt: Date.now(),
       enrichment: {
-        description:
-          known === "empty"
-            ? null
-            : `${book.title} is a quiet book about ${book.author}'s year.`,
+        description: known === "empty" ? null : descriptionOf(book),
         rating: known === "rated" ? { average: 4.2, count: 120 } : null,
       },
     }),
