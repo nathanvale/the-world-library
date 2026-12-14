@@ -5,6 +5,10 @@
   scroll-padding-block-end: 2em;
 }
 
+.thread:not([data-following="false"]) {
+  overflow-anchor: none;
+}
+
 .thread[data-settling] {
   visibility: hidden;
 }

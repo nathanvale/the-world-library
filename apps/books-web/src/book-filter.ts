@@ -112,13 +112,24 @@ export function toggledFilter(
     : { ...filter, languages: toggled(filter.languages, value) };
 }
 
-function languageName(code: string): string {
+const languageNames = new Intl.DisplayNames(["en"], { type: "language" });
+const namedLanguages = new Map<string, string>();
+
+function freshLanguageName(code: string): string {
   try {
-    const name = new Intl.DisplayNames(["en"], { type: "language" }).of(code);
+    const name = languageNames.of(code);
     return name === undefined || name === code ? code.toUpperCase() : name;
   } catch {
     return code.toUpperCase();
   }
+}
+
+function languageName(code: string): string {
+  const known = namedLanguages.get(code);
+  if (known !== undefined) return known;
+  const name = freshLanguageName(code);
+  namedLanguages.set(code, name);
+  return name;
 }
 
 function labelOf(kind: FilterKind, value: string): string {

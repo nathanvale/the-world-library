@@ -116,10 +116,12 @@ export function threadFollow(box: {
   return box.scrollHeight - box.scrollTop - box.clientHeight <= followSlack;
 }
 
+function stillMotion(): boolean {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
 function settledMotion(): ScrollBehavior {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ? "instant"
-    : "smooth";
+  return stillMotion() ? "instant" : "smooth";
 }
 
 const longestSettle = 600;
@@ -164,6 +166,47 @@ function placeTop(thread: HTMLElement, saved: string): number {
   return Math.round(thread.scrollTop + from - Number(offset));
 }
 
+const readerMoveWindow = 1000;
+const readerMoves = [
+  "wheel",
+  "touchstart",
+  "touchmove",
+  "keydown",
+  "pointerdown",
+  "focusin",
+] as const;
+
+function movesThread(event: Event): boolean {
+  const target = event.target;
+  if (!(target instanceof Element)) return true;
+  if (event.type === "keydown")
+    return target.closest("textarea, input") === null;
+  if (event.type === "pointerdown" || event.type === "focusin") {
+    return target.closest(".thread") !== null;
+  }
+  return true;
+}
+
+function useReaderMoves() {
+  const at = useRef(Number.NEGATIVE_INFINITY);
+  useEffect(() => {
+    const moved = (event: Event) => {
+      if (movesThread(event)) at.current = performance.now();
+    };
+    for (const kind of readerMoves) {
+      document.addEventListener(kind, moved, { capture: true, passive: true });
+    }
+    return () => {
+      for (const kind of readerMoves) {
+        document.removeEventListener(kind, moved, { capture: true });
+      }
+    };
+  }, []);
+  return {
+    recently: () => performance.now() - at.current < readerMoveWindow,
+  };
+}
+
 export function useThreadFollow(
   growth: string,
   restart: string,
@@ -177,6 +220,14 @@ export function useThreadFollow(
   const seen = useRef({ growth: "", restart: "" });
   const [away, setAway] = useState(false);
   const [fresh, setFresh] = useState(false);
+  const readerMovedAt = useReaderMoves();
+  const grewAt = useRef(Number.NEGATIVE_INFINITY);
+
+  function follow(on: boolean) {
+    following.current = on;
+    const thread = box.current;
+    if (thread !== null) thread.dataset.following = String(on);
+  }
 
   function toEnd(behavior: ScrollBehavior) {
     const thread = box.current;
@@ -196,8 +247,7 @@ export function useThreadFollow(
     delete thread.dataset.settling;
     thread.scrollTo({ top, behavior: "instant" });
     lastTop.current = thread.scrollTop;
-    following.current =
-      thread.scrollHeight - thread.scrollTop - thread.clientHeight <= 1;
+    follow(thread.scrollHeight - thread.scrollTop - thread.clientHeight <= 1);
     setAway(!threadFollow(thread));
     return true;
   }
@@ -209,7 +259,7 @@ export function useThreadFollow(
       if (restoredPlace(thread)) return;
       if (restored.current !== place) {
         delete thread.dataset.settling;
-        following.current = false;
+        follow(false);
         thread.scrollTo({
           top: placeTop(
             thread,
@@ -227,7 +277,7 @@ export function useThreadFollow(
         };
       }
     }
-    following.current = restart.length > 0;
+    follow(restart.length > 0);
     setAway(false);
     toEnd("instant");
   }, [restart]);
@@ -245,6 +295,7 @@ export function useThreadFollow(
     const content = end.current?.parentElement;
     if (content === null || content === undefined) return;
     const watch = new ResizeObserver(() => {
+      grewAt.current = performance.now();
       const thread = box.current;
       if (
         thread !== null &&
@@ -274,10 +325,16 @@ export function useThreadFollow(
     if (thread === null) return;
     const movedUp = thread.scrollTop < lastTop.current - 1;
     const movedDown = thread.scrollTop > lastTop.current + 1;
+    const justGrew = performance.now() - grewAt.current < readerMoveWindow;
+    if (movedUp && following.current && justGrew && !readerMovedAt.recently()) {
+      toEnd("instant");
+      lastTop.current = thread.scrollTop;
+      return;
+    }
     lastTop.current = thread.scrollTop;
-    if (movedUp) following.current = threadFollow(thread);
+    if (movedUp) follow(threadFollow(thread));
     else if (movedDown) {
-      following.current = following.current || threadFollow(thread);
+      follow(following.current || threadFollow(thread));
     }
     setAway(!following.current);
     if (following.current) setFresh(false);
@@ -291,12 +348,12 @@ export function useThreadFollow(
       target instanceof Element &&
       target.closest("button, summary") !== null
     ) {
-      following.current = false;
+      follow(false);
     }
   }
 
   function jumpToEnd() {
-    following.current = true;
+    follow(true);
     setAway(false);
     setFresh(false);
     toEnd(settledMotion());
@@ -314,12 +371,40 @@ export function focusSend(
     change();
     return;
   }
-  const settle = () => {
-    flushSync(change);
-    focusById(focusAfter);
-  };
-  if ("startViewTransition" in document) document.startViewTransition(settle);
-  else settle();
+  const still = stillMotion();
+  const before = sendBoxTop(focusAfter);
+  flushSync(change);
+  focusById(focusAfter);
+  if (!still && before !== null) glideFrom(focusAfter, before);
+}
+
+const boxGlide = {
+  duration: 220,
+  easing: "cubic-bezier(0.2, 0.8, 0.2, 1)",
+} as const;
+const threadFade = { duration: 250, easing: "ease-out" } as const;
+
+function sendBox(focusAfter: string): HTMLElement | null {
+  return document.getElementById(focusAfter)?.closest("form") ?? null;
+}
+
+function sendBoxTop(focusAfter: string): number | null {
+  return sendBox(focusAfter)?.getBoundingClientRect().top ?? null;
+}
+
+function glideFrom(focusAfter: string, before: number) {
+  const box = sendBox(focusAfter);
+  if (box === null) return;
+  const moved = before - box.getBoundingClientRect().top;
+  if (Math.abs(moved) >= 1) {
+    box.animate(
+      [{ translate: `0 ${moved}px` }, { translate: "0 0" }],
+      boxGlide,
+    );
+  }
+  document
+    .querySelector("section.thread")
+    ?.animate([{ opacity: 0 }, { opacity: 1 }], threadFade);
 }
 
 export function useDrawer(narrow: boolean) {
