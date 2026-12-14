@@ -291,25 +291,28 @@ describeFrames((run) => {
   );
 
   test(
-    "the alive switch picks a soft, medium or strong motion, and medium for anything else",
+    "the cover turns at least four degrees within eight seconds, so the motion is easy to see",
     async () => {
-      const strengths: Record<string, string | null> = {};
-      for (const asked of ["soft", "strong", "medium", "wild", ""]) {
-        await load(run.page, `/works/${firstBook}?alive=${asked}`);
-        strengths[asked] = await run.page.evaluate(() => {
-          const shown = document.querySelector(".work-page");
-          return shown === null
-            ? null
-            : `${shown.getAttribute("data-alive-strength") ?? "medium"} ${getComputedStyle(shown).getPropertyValue("--gust").trim()}`;
-        });
-      }
-      expect(strengths).toEqual({
-        soft: "soft 1.4",
-        strong: "strong 2.5",
-        medium: "medium 2",
-        wild: "medium 2",
-        "": "medium 2",
-      });
+      await load(run.page, `/works/${firstBook}`);
+      await run.page.waitForTimeout(settled);
+      const widest = await run.page.evaluate(
+        () =>
+          new Promise<number>((done) => {
+            const book = document.querySelector(".work-book");
+            let most = 0;
+            const look = setInterval(() => {
+              if (book === null) return;
+              const angle = /(-?[\d.]+)deg/.exec(getComputedStyle(book).rotate);
+              if (angle !== null)
+                most = Math.max(most, Math.abs(Number(angle[1])));
+            }, 50);
+            setTimeout(() => {
+              clearInterval(look);
+              done(most);
+            }, 8000);
+          }),
+      );
+      expect(widest).toBeGreaterThanOrEqual(4);
     },
     slow,
   );

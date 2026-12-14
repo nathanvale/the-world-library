@@ -56,21 +56,6 @@ function afterTransition(then: () => void) {
 
 type Alive = "swaying" | "resting";
 
-type AliveStrength = "soft" | "strong";
-
-function aliveStrengthOf(search: string): AliveStrength | undefined {
-  const asked = new URLSearchParams(search).get("alive");
-  return asked === "soft" || asked === "strong" ? asked : undefined;
-}
-
-function useAliveStrength(): AliveStrength | undefined {
-  const [strength, setStrength] = useState<AliveStrength>();
-  useEffect(() => {
-    setStrength(aliveStrengthOf(window.location.search));
-  }, []);
-  return strength;
-}
-
 function useAlive(): Alive | undefined {
   const [alive, setAlive] = useState<Alive>();
   useEffect(() => {
@@ -162,7 +147,6 @@ export function BookPageView({
   const navigate = useNavigate();
   const heading = useFocusOnArrival();
   const alive = useAlive();
-  const aliveStrength = useAliveStrength();
   const { page, held, hold } = useHold();
   const [work] = bookWorks([book]);
   if (work === undefined || book.md5 === null) return null;
@@ -176,7 +160,6 @@ export function BookPageView({
       data-text-size={textSize}
       data-arrival={lifted ? "lifted" : undefined}
       data-alive={alive}
-      data-alive-strength={aliveStrength}
     >
       <Link
         to="/"
