@@ -5,7 +5,7 @@ import {
   recordFrames,
   recordGlides,
 } from "./support/frames";
-import { chatWithBooks, firstBook } from "./support/frame-world";
+import { chatWithBooks, firstBook, longBook } from "./support/frame-world";
 import { describeFrames, load, settled, slow, step } from "./support/frame-run";
 
 const cutStreamOnLeaving = "Stream processing error: AbortError";
@@ -44,17 +44,79 @@ describeFrames((run) => {
   );
 
   test(
-    "a book page's motion ends within five seconds",
+    "More and Less on a long description leave the cover and the title in place",
+    async () => {
+      await load(run.page, `/works/${longBook}`);
+      const where = () =>
+        run.page.evaluate(() => {
+          return ["#work-title", ".work-book > .cover"].map((selector) => {
+            const box = document
+              .querySelector(selector)
+              ?.getBoundingClientRect();
+            return box === undefined
+              ? null
+              : [box.x, box.y + window.scrollY, box.width, box.height].map(
+                  Math.round,
+                );
+          });
+        });
+      const inView = () => run.page.evaluate(() => window.scrollY);
+      await run.page.evaluate(() => {
+        for (const animation of document.getAnimations()) animation.pause();
+      });
+      await run.page.waitForTimeout(100);
+      const toggle = run.page.locator(".work-page .description-more");
+      const before = await where();
+      const scrolledBefore = await inView();
+      await toggle.click();
+      await run.page.waitForTimeout(300);
+      const open = await where();
+      const scrolledOpen = await inView();
+      const grew = await run.page.evaluate(
+        () => document.documentElement.scrollHeight > window.innerHeight,
+      );
+      await toggle.click();
+      await run.page.waitForTimeout(300);
+      const closed = await where();
+      expect({ open, closed, scrolledOpen, grew }).toEqual({
+        open: before,
+        closed: before,
+        scrolledOpen: scrolledBefore,
+        grew: true,
+      });
+    },
+    slow,
+  );
+
+  test(
+    "every book page motion that runs past five seconds stops when the reader holds the book",
     async () => {
       await load(run.page, `/works/${firstBook}`);
-      const endless = await run.page.evaluate(() =>
-        document
+      const moving = await run.page.evaluate(() => {
+        const endless = document
           .getAnimations()
-          .map((animation) => animation.effect?.getComputedTiming())
-          .filter((timing) => Number(timing?.endTime ?? 0) > 5000)
-          .map((timing) => String(timing?.endTime)),
-      );
-      expect(endless).toEqual([]);
+          .filter(
+            (animation) =>
+              Number(animation.effect?.getComputedTiming().endTime ?? 0) > 5000,
+          );
+        Reflect.set(window, "endless", endless);
+        return endless.length;
+      });
+      await run.page
+        .getByRole("button", { name: "Hold the book still" })
+        .click();
+      await run.page.waitForTimeout(1200);
+      const held = await run.page.evaluate(() => {
+        const endless: unknown = Reflect.get(window, "endless");
+        return Array.isArray(endless)
+          ? [
+              ...new Set(
+                endless.map((animation: Animation) => animation.playbackRate),
+              ),
+            ]
+          : [];
+      });
+      expect({ moving: moving > 0, held }).toEqual({ moving: true, held: [0] });
     },
     slow,
   );

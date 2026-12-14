@@ -54,6 +54,76 @@ function afterTransition(then: () => void) {
   else then();
 }
 
+type Alive = "swaying" | "resting";
+
+function useAlive(): Alive | undefined {
+  const [alive, setAlive] = useState<Alive>();
+  useEffect(() => {
+    let arrived = false;
+    let gone = false;
+    const show = () => {
+      if (arrived && !gone) setAlive(document.hidden ? "resting" : "swaying");
+    };
+    afterTransition(() => {
+      arrived = true;
+      show();
+    });
+    document.addEventListener("visibilitychange", show);
+    return () => {
+      gone = true;
+      document.removeEventListener("visibilitychange", show);
+    };
+  }, []);
+  return alive;
+}
+
+const aliveMotions = new Set([
+  "book-breeze",
+  "book-breath",
+  "cover-sheen",
+  "floor-breath",
+  "glow-alive",
+]);
+
+const settleMilliseconds = 900;
+
+function aliveAnimations(page: Element): CSSAnimation[] {
+  return page
+    .getAnimations({ subtree: true })
+    .filter(
+      (animation): animation is CSSAnimation =>
+        animation instanceof CSSAnimation &&
+        aliveMotions.has(animation.animationName),
+    );
+}
+
+function useHold() {
+  const page = useRef<HTMLElement>(null);
+  const settling = useRef(0);
+  const [held, setHeld] = useState(false);
+  function hold(still: boolean) {
+    setHeld(still);
+    const shown = page.current;
+    if (shown === null) return;
+    const motions = aliveAnimations(shown);
+    const from = motions[0]?.playbackRate ?? 1;
+    const to = still ? 0 : 1;
+    const started = performance.now();
+    cancelAnimationFrame(settling.current);
+    const ease = (now: number) => {
+      const done = Math.min(1, (now - started) / settleMilliseconds);
+      const eased = done * done * (3 - 2 * done);
+      for (const motion of motions) {
+        motion.playbackRate = from + (to - from) * eased;
+      }
+      if (done < 1) settling.current = requestAnimationFrame(ease);
+    };
+    settling.current = requestAnimationFrame(ease);
+  }
+  useEffect(() => () => cancelAnimationFrame(settling.current), []);
+  return { page, held, hold };
+}
+
 function useFocusOnArrival() {
   const heading = useRef<HTMLHeadingElement>(null);
   const hydrated = useHydrated();
@@ -76,16 +146,20 @@ export function BookPageView({
   const [lifted] = useState(() => book.md5 !== null && opensFromChat(book.md5));
   const navigate = useNavigate();
   const heading = useFocusOnArrival();
+  const alive = useAlive();
+  const { page, held, hold } = useHold();
   const [work] = bookWorks([book]);
   if (work === undefined || book.md5 === null) return null;
   const shown = shownTitle(work.title);
   const named = `${shown.title}, ${book.format ?? "file"}`;
   return (
     <main
+      ref={page}
       className="work-page"
       data-tint={coverTint(work)}
       data-text-size={textSize}
       data-arrival={lifted ? "lifted" : undefined}
+      data-alive={alive}
     >
       <Link
         to="/"
@@ -110,6 +184,16 @@ export function BookPageView({
             <span className="work-pages" aria-hidden="true" />
           </div>
           <span className="work-floor" aria-hidden="true" />
+          <button
+            type="button"
+            className="work-hold"
+            aria-pressed={held}
+            onClick={() => {
+              hold(!held);
+            }}
+          >
+            <span className="sr-only">Hold the book still</span>
+          </button>
         </div>
         <div className="work-facts">
           <h1
