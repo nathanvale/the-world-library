@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { mkdir, rm, utimes } from "node:fs/promises";
+import { chmod, mkdir, rm, utimes } from "node:fs/promises";
 import { join } from "node:path";
 import { testFolder } from "./support/test-folder";
 import {
@@ -45,12 +45,21 @@ function restore(name: string, value: string | undefined): void {
 const kept = {
   state: process.env.XDG_STATE_HOME,
   claude: process.env.CLAUDE_CONFIG_DIR,
+  path: process.env.PATH,
 };
+
+async function withoutLibrarian(): Promise<void> {
+  const bin = join(home, "bin");
+  await Bun.write(join(bin, "hc"), "#!/bin/sh\nexit 1\n");
+  await chmod(join(bin, "hc"), 0o755);
+  process.env.PATH = `${bin}:${kept.path ?? ""}`;
+}
 
 beforeAll(async () => {
   home = testFolder("books-web-chats-");
   process.env.XDG_STATE_HOME = join(home, "state");
   process.env.CLAUDE_CONFIG_DIR = join(home, "claude");
+  await withoutLibrarian();
   const logs = logFolder("nathan");
   await mkdir(logs, { recursive: true });
   await mkdir(logFolder("melanie"), { recursive: true });
@@ -69,6 +78,7 @@ beforeAll(async () => {
 afterAll(async () => {
   restore("XDG_STATE_HOME", kept.state);
   restore("CLAUDE_CONFIG_DIR", kept.claude);
+  restore("PATH", kept.path);
   await rm(home, { recursive: true, force: true });
 });
 
