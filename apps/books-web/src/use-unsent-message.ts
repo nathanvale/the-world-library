@@ -1,13 +1,8 @@
-import {
-  type FormEvent,
-  useLayoutEffect,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { type FormEvent, useLayoutEffect, useSyncExternalStore } from "react";
 import type { ChatRead } from "./chat-read";
 import { chatTitleId } from "./chat-title-view";
 import { focusSend } from "./reader-focus";
-import { type UnsentMessage, createUnsentMessages } from "./unsent-message";
+import type { UnsentMessage, UnsentMessages } from "./unsent-message";
 
 export const messageBoxId = "message-box";
 
@@ -20,9 +15,9 @@ type MessageBoxRead = {
 
 export function useUnsentMessage(
   read: Pick<ChatRead, "active" | "chat" | "busy" | "search">,
+  messages: UnsentMessages,
 ): MessageBoxRead {
   const { active, chat, busy, search } = read;
-  const [messages] = useState(() => createUnsentMessages(chat));
   const draft = useSyncExternalStore(
     messages.subscribe,
     messages.read,

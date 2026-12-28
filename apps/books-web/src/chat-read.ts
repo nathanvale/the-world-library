@@ -1,16 +1,15 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useSyncExternalStore } from "react";
 import {
   useQueryClient,
   useSuspenseQueries,
   useSuspenseQuery,
 } from "@tanstack/react-query";
 import { sendToChat, startChat, streamChat } from "./book-server";
+import { type ChatNote, type ChatState, quietNote } from "./chat-state";
 import {
   type Chat,
   chatFrom,
-  newChat,
   readerMessageCount,
-  readerFailure,
   threadMessages,
   withMessages,
 } from "./chat-thread";
@@ -43,12 +42,6 @@ async function followChat(
   }
 }
 
-let nextId = 0;
-function newId(prefix: string): string {
-  nextId += 1;
-  return `${prefix}-${String(nextId)}`;
-}
-
 export type ChatRead = {
   readonly chats: readonly Chat[];
   readonly active: Chat;
@@ -60,11 +53,6 @@ export type ChatRead = {
   readonly search: (text: string) => Promise<SendResult>;
 };
 
-type ChatNote = Pick<Chat, "sending" | "failure">;
-
-const quiet: ChatNote = { sending: null, failure: null };
-
-const newChatId = "chat-0";
 const toChatKey = "last-chat";
 
 export function toChat(): string | null {
@@ -125,149 +113,90 @@ function useFollowChat(session: string | null) {
   }, [session]);
 }
 
-function useUnsentChats() {
-  const [unsent, setUnsent] = useState<readonly Chat[]>(() => [
-    newChat(newChatId),
-  ]);
-  const [shownId, setShownId] = useState(newChatId);
-  const shown = unsent.find((chat) => chat.id === shownId) ?? newChat(shownId);
-
-  function change(chatId: string, next: (chat: Chat) => Chat) {
-    setUnsent((all) =>
-      all.map((chat) => (chat.id === chatId ? next(chat) : chat)),
-    );
-  }
-
-  function startNew() {
-    const waiting = unsent.find((chat) => chat.session === null);
-    if (waiting !== undefined) {
-      setShownId(waiting.id);
-      return;
-    }
-    const fresh = newChat(newId("chat"));
-    setUnsent((all) => [fresh, ...all]);
-    setShownId(fresh.id);
-  }
-
-  function startedAs(session: string): string | undefined {
-    return unsent.find((chat) => chat.session === session)?.id;
-  }
-
-  return {
-    waiting: unsent.filter((chat) => chat.session === null),
-    shown,
-    startedAs,
-    change,
-    startNew,
-  };
+function useIndexPresence(place: string | null, state: ChatState) {
+  useLayoutEffect(() => {
+    if (place !== null) return;
+    state.enterIndex();
+    return () => {
+      state.leaveIndex();
+    };
+  }, [place, state]);
 }
 
-type UnsentChats = ReturnType<typeof useUnsentChats>;
-
-function useChatSearch(
-  active: Chat,
-  unsent: UnsentChats,
-  note: (session: string, next: ChatNote) => void,
-) {
+function useChatSearch(active: Chat, state: ChatState) {
   const client = useQueryClient();
-  const [busy, setBusy] = useState(false);
-  const inFlight = useRef(false);
 
-  function markSending(
-    chatId: string,
-    session: string | null,
-    sending: NonNullable<Chat["sending"]>,
-    title: string,
-  ): void {
-    if (session === null) {
-      unsent.change(chatId, (entry) => ({
-        ...entry,
-        sending,
-        failure: null,
-        title,
-      }));
-    } else {
-      note(session, { sending, failure: null });
-    }
-  }
-
-  function markFailed(
-    chatId: string,
-    session: string | null,
-    error: unknown,
-  ): void {
-    const failure = {
-      kind: "problem" as const,
-      id: newId("msg"),
-      text: readerFailure(String(error)),
-    };
-    if (session === null) {
-      unsent.change(chatId, (entry) => ({
-        ...entry,
-        sending: null,
-        failure,
-        title: "New chat",
-      }));
-    } else {
-      note(session, { sending: null, failure });
-    }
-  }
-
-  async function ensureSession(
-    chatId: string,
-    current: string | null,
-    sending: NonNullable<Chat["sending"]>,
-    title: string,
-  ): Promise<string> {
-    if (current !== null) return current;
+  async function ensureSession(attempt: {
+    readonly chatId: string;
+    readonly current: string | null;
+    readonly sending: NonNullable<Chat["sending"]>;
+    readonly title: string;
+  }): Promise<string> {
+    if (attempt.current !== null) return attempt.current;
     const started = await startChat();
-    serverRead.started(client, started, title);
-    note(started, { sending, failure: null });
-    unsent.change(chatId, (entry) => ({
-      ...entry,
-      ...quiet,
+    serverRead.started(client, started, attempt.title);
+    state.promote({
+      chatId: attempt.chatId,
       session: started,
-    }));
+      sending: attempt.sending,
+    });
     return started;
   }
 
   async function search(text: string): Promise<SendResult> {
-    if (busy || inFlight.current) return "busy";
+    if (state.read().busy) return "busy";
     const query = text.trim();
     if (query.length === 0) return "failed";
+    if (!state.beginSend()) return "busy";
     const chatId = active.id;
     const title = query.slice(0, 60);
     const sending = {
-      id: newId("msg"),
+      id: state.newId("msg"),
       text: query,
       after: readerMessageCount(active.messages),
     };
-    inFlight.current = true;
-    setBusy(true);
     let session = active.session;
-    markSending(chatId, session, sending, title);
+    state.markSending({ chatId, session, sending, title });
     try {
-      session = await ensureSession(chatId, session, sending, title);
+      session = await ensureSession({
+        chatId,
+        current: session,
+        sending,
+        title,
+      });
       await sendToChat({ data: { session, text: query } });
       serverRead.sent(client, session);
       return "sent";
     } catch (error) {
-      markFailed(chatId, session, error);
+      state.markFailed({ chatId, session, error });
       return "failed";
     } finally {
-      inFlight.current = false;
-      setBusy(false);
+      state.finishSend();
     }
   }
 
-  return { busy, search };
+  return search;
 }
 
-export function useChatRead(place: string | null): ChatRead {
-  const [notes, setNotes] = useState<Readonly<Record<string, ChatNote>>>({});
-  const unsent = useUnsentChats();
+function waitingChats(
+  place: string | null,
+  shown: Chat,
+  waiting: readonly Chat[],
+): readonly Chat[] {
+  if (place !== null || shown.session !== null) return waiting;
+  return waiting.some((entry) => entry.id === shown.id)
+    ? waiting
+    : [shown, ...waiting];
+}
+
+export function useChatRead(place: string | null, state: ChatState): ChatRead {
+  const snapshot = useSyncExternalStore(
+    state.subscribe,
+    state.read,
+    state.read,
+  );
   const { data: saved } = useSuspenseQuery(serverRead.chats);
-  const activeSession = place ?? unsent.shown.session;
+  const activeSession = place ?? snapshot.shown.session;
   const [read] = useSuspenseQueries({
     queries: (activeSession === null ? [] : [activeSession]).map((session) =>
       serverRead.chat(session),
@@ -276,15 +205,16 @@ export function useChatRead(place: string | null): ChatRead {
   const open = read?.data;
   const active =
     activeSession === null
-      ? unsent.shown
+      ? snapshot.shown
       : sessionChat(
           activeSession,
           saved.find((chat) => chat.session === activeSession)?.title,
           open,
-          notes[activeSession] ?? quiet,
+          snapshot.notes[activeSession] ?? quietNote,
         );
+  const waiting = waitingChats(place, snapshot.shown, snapshot.waiting);
   const chats = [
-    ...unsent.waiting,
+    ...waiting,
     ...saved.map((chat) =>
       chat.session === activeSession
         ? active
@@ -294,26 +224,23 @@ export function useChatRead(place: string | null): ChatRead {
 
   const chat =
     activeSession === null
-      ? unsent.shown.id
-      : (unsent.startedAs(activeSession) ?? activeSession);
+      ? snapshot.shown.id
+      : (state.startedAs(activeSession) ?? activeSession);
 
+  useIndexPresence(place, state);
   useLastChat(active);
   useFollowChat(activeSession);
 
-  function note(session: string, next: ChatNote) {
-    setNotes((all) => ({ ...all, [session]: next }));
-  }
-
-  const { busy, search } = useChatSearch(active, unsent, note);
+  const search = useChatSearch(active, state);
 
   return {
     chats,
     active: { ...active, messages: threadMessages(active) },
     chat,
     enrichment: open?.enrichment ?? [],
-    startNew: unsent.startNew,
-    busy,
-    working: busy || active.state === "working",
+    startNew: state.startNew,
+    busy: snapshot.busy,
+    working: snapshot.busy || active.state === "working",
     search,
   };
 }

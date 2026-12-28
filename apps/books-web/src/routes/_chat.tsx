@@ -16,6 +16,7 @@ import type { BookCard } from "../book-card";
 import { BookView, bookTitleId } from "../book-card-view";
 import { WithEnrichment } from "../book-enrichment-view";
 import { useChatRead } from "../chat-read";
+import type { ChatState } from "../chat-state";
 import type { Chat } from "../chat-thread";
 import { ChatTitleView, chatTitleId, useTextSize } from "../chat-title-view";
 import { ChatThreadView } from "../chat-thread-view";
@@ -141,9 +142,9 @@ function useNewChatAddress(place: string | null, session: string | null) {
   }, [place, session]);
 }
 
-function useOpenChat() {
+function useOpenChat(chatState: ChatState) {
   const { session: place = null } = useParams({ strict: false });
-  const read = useChatRead(place);
+  const read = useChatRead(place, chatState);
   useNewChatAddress(place, read.active.session);
   const [enrichment] = useState(() => new Map(read.enrichment));
   return { ...read, enrichment };
@@ -160,10 +161,11 @@ function useSteadyOpen(open: (book: BookCard) => void) {
 }
 
 function BooksChat() {
-  const openChat = useOpenChat();
+  const { chatState } = Route.useRouteContext();
+  const openChat = useOpenChat(chatState);
   const { chats, active, startNew, busy, working, enrichment } = openChat;
   const navigate = useNavigate();
-  const messageBox = useUnsentMessage(openChat);
+  const messageBox = useUnsentMessage(openChat, chatState.messages);
   const [textSize, chooseSize] = useTextSize();
   const narrow = useNarrow();
   const drawer = useDrawer(narrow);

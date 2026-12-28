@@ -22,7 +22,7 @@ export type UnsentMessage = {
   readonly wasFailed: boolean;
 };
 
-type UnsentMessages = {
+export type UnsentMessages = {
   readonly read: () => string;
   readonly subscribe: (listener: () => void) => () => void;
   readonly opened: (chat: string) => void;

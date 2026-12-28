@@ -213,6 +213,51 @@ describe("unsent messages", () => {
     harness.openChat("rivers");
     expect(harness.box(), rerun).toBe("a fresh book idea");
   });
+
+  test("a failed message that is retried and fails again keeps its first place among several", () => {
+    const harness = createHarness("gardens");
+    harness.type("a funny book about penguins");
+    expect(harness.pressEnter(), rerun).toBe("started");
+    harness.type("a cosy mystery with cats");
+    expect(harness.settle("failed"), rerun).toBe(true);
+    expect(harness.box(), rerun).toBe("a cosy mystery with cats");
+
+    expect(harness.pressEnter(), rerun).toBe("started");
+    expect(harness.settle("failed"), rerun).toBe(true);
+    expect(harness.box(), rerun).toBe("a funny book about penguins");
+
+    expect(harness.pressEnter(), rerun).toBe("started");
+    expect(harness.settle("failed"), rerun).toBe(true);
+    expect(harness.box(), rerun).toBe("a funny book about penguins");
+
+    expect(harness.pressEnter(), rerun).toBe("started");
+    expect(harness.settle("sent"), rerun).toBe(true);
+    expect(harness.box(), rerun).toBe("a cosy mystery with cats");
+  });
+
+  test("a send refused as busy with newer words or another chat open keeps its words for its own chat", () => {
+    const newerBox = createUnsentMessages("gardens");
+    newerBox.write("a quiet novel about baking");
+    const first = newerBox.takeWritten();
+    expect(first, rerun).not.toBeNull();
+    newerBox.write("a newer idea about sailing");
+    if (first !== null) newerBox.ended(first, "busy");
+    expect(newerBox.read(), rerun).toBe("a newer idea about sailing");
+    const second = newerBox.takeWritten();
+    expect(second, rerun).not.toBeNull();
+    if (second !== null) newerBox.ended(second, "sent");
+    expect(newerBox.read(), rerun).toBe("a quiet novel about baking");
+
+    const switched = createUnsentMessages("gardens");
+    switched.write("a field guide to ferns");
+    const held = switched.takeWritten();
+    expect(held, rerun).not.toBeNull();
+    switched.opened("rivers");
+    if (held !== null) switched.ended(held, "busy");
+    expect(switched.read(), rerun).toBe("");
+    switched.opened("gardens");
+    expect(switched.read(), rerun).toBe("a field guide to ferns");
+  });
 });
 
 function dice(seed: number) {
