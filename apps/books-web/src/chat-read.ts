@@ -227,7 +227,7 @@ export function useChatRead(place: string | null): ChatRead {
         }));
       }
       await sendToChat({ data: { session, text: query } });
-      serverRead.sent(client, session);
+      serverRead.sent(client, session, sending.after);
       return true;
     } catch (error) {
       const failure = {

@@ -124,4 +124,50 @@ describeFrames((run) => {
     },
     slow,
   );
+
+  test(
+    "a reply that ends before the send resolves clears the working note and keeps it gone",
+    async () => {
+      const question = "A quick question about owls";
+      const release = Promise.withResolvers<void>();
+      let held = false;
+      const intercept = async (
+        route: Parameters<Parameters<Page["route"]>[1]>[0],
+      ) => {
+        const body = route.request().postData() ?? "";
+        if (!body.includes(question)) {
+          await route.continue();
+          return;
+        }
+        held = true;
+        const response = await route.fetch();
+        await release.promise;
+        await route.fulfill({ response });
+      };
+      await run.page.route("**/_serverFn/*", intercept);
+      try {
+        await load(run.page, "/");
+        await run.page.locator("#message-box").fill(question);
+        await run.page.locator("button.send").click();
+        await run.page
+          .locator("section.thread .said:not([data-revealing])", {
+            hasText: "The first few are novels.",
+          })
+          .waitFor({ timeout: 15_000 });
+        expect(held).toBe(true);
+        const working = run.page.locator("section.thread p.working");
+        expect(await working.getAttribute("data-quiet")).toBe("false");
+        release.resolve();
+        await run.page
+          .locator('section.thread p.working[data-quiet="true"]')
+          .waitFor({ state: "attached", timeout: 3000 });
+        await run.page.waitForTimeout(settled);
+        expect(await working.getAttribute("data-quiet")).toBe("true");
+      } finally {
+        release.resolve();
+        await run.page.unroute("**/_serverFn/*", intercept);
+      }
+    },
+    slow,
+  );
 });
