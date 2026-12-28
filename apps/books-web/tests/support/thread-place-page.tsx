@@ -3,8 +3,8 @@ import { createRoot } from "react-dom/client";
 import { useThreadFollow } from "../../src/reader-focus";
 
 export const threadPlacePage = import.meta.path;
+export const threadPlace = "reopened-chat";
 
-const place = "reopened-chat";
 const notes = Array.from({ length: 24 }, (_, index) => ({
   id: `note-${String(index + 1)}`,
   text: `Plain reading note number ${String(index + 1)} for a quiet winter afternoon by the window. `.repeat(
@@ -16,8 +16,8 @@ function ThreadPlaceView() {
   const [asked, setAsked] = useState(1);
   const follow = useThreadFollow(
     `${String(notes.length)}:false:`,
-    `${place}:${String(asked)}`,
-    place,
+    `${threadPlace}:${String(asked)}`,
+    threadPlace,
   );
   return (
     <div

@@ -7,7 +7,10 @@ import { describeFrames, load, settled, slow } from "./support/frame-run";
 async function openChats(page: Page, device: Device) {
   if (device === "phone") {
     await page.locator('button[aria-label="Chats"]').click();
-    await page.waitForTimeout(settled / 2);
+    await page
+      .locator('ul[aria-labelledby="chats-label"] button.side-row')
+      .first()
+      .waitFor({ state: "visible", timeout: 4000 });
   }
 }
 
@@ -92,6 +95,7 @@ describeFrames((run) => {
       );
       expect(mouseOutline).toBe("none");
 
+      await run.page.goto(`${run.world.base}/`);
       await run.page.evaluate(() => {
         window.sessionStorage.clear();
       });

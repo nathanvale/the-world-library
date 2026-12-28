@@ -394,37 +394,25 @@ export async function startWorld() {
       return app.fetch(request);
     },
   });
+  const appendReply = (file: string, text: string) => {
+    const before = readFileSync(file, "utf8");
+    appendFileSync(
+      file,
+      `\n${line({
+        type: "assistant",
+        uuid: `later-${String(Date.now())}`,
+        message: { content: [{ type: "text", text }] },
+      })}`,
+    );
+    return () => {
+      writeFileSync(file, before);
+    };
+  };
   return {
     base: server.url.origin,
     enrichManyBooks,
-    librarianSays: (text: string) => {
-      const before = readFileSync(withBooks, "utf8");
-      appendFileSync(
-        withBooks,
-        `\n${line({
-          type: "assistant",
-          uuid: `later-${String(Date.now())}`,
-          message: { content: [{ type: "text", text }] },
-        })}`,
-      );
-      return () => {
-        writeFileSync(withBooks, before);
-      };
-    },
-    librarianSaysPlain: (text: string) => {
-      const before = readFileSync(plainLong, "utf8");
-      appendFileSync(
-        plainLong,
-        `\n${line({
-          type: "assistant",
-          uuid: `later-${String(Date.now())}`,
-          message: { content: [{ type: "text", text }] },
-        })}`,
-      );
-      return () => {
-        writeFileSync(plainLong, before);
-      };
-    },
+    librarianSays: (text: string) => appendReply(withBooks, text),
+    librarianSaysPlain: (text: string) => appendReply(plainLong, text),
     stop: () => {
       void server.stop(true);
     },

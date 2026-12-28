@@ -1,10 +1,10 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { Browser, Page } from "playwright-core";
+import { placeKey } from "../src/reader-focus";
 import { devices, engines, runs } from "./support/frames";
-import { settled, slow } from "./support/frame-run";
-import { threadPlacePage } from "./support/thread-place-page";
+import { slow } from "./support/frame-run";
+import { threadPlace, threadPlacePage } from "./support/thread-place-page";
 
-const place = "reopened-chat";
 const namedNoteId = "note-8";
 
 async function startPlaceServer() {
@@ -61,6 +61,31 @@ async function fromEnd(page: Page): Promise<number> {
     );
 }
 
+async function waitAtEnd(page: Page): Promise<void> {
+  await page.waitForFunction(
+    () => {
+      const box = document.querySelector("section.thread");
+      return (
+        box !== null &&
+        Math.round(box.scrollHeight - box.scrollTop - box.clientHeight) <= 2
+      );
+    },
+    undefined,
+    { timeout: 5000 },
+  );
+}
+
+async function nextPaint(page: Page): Promise<void> {
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => resolve());
+        });
+      }),
+  );
+}
+
 describe.skipIf(process.env.BOOKS_WEB_FRAMES !== "on")(
   "reopened chat place",
   () => {
@@ -95,7 +120,7 @@ describe.skipIf(process.env.BOOKS_WEB_FRAMES !== "on")(
           if (server === null) throw new Error("Strict server did not start");
           await page.goto(server.base);
           await page.locator(`#${namedNoteId}`).waitFor({ timeout: 10_000 });
-          await page.waitForTimeout(settled);
+          await waitAtEnd(page);
           expect(await fromEnd(page)).toBeLessThanOrEqual(2);
 
           await page.locator(`#${namedNoteId}`).evaluate((note) => {
@@ -107,19 +132,19 @@ describe.skipIf(process.env.BOOKS_WEB_FRAMES !== "on")(
               const saved = window.sessionStorage.getItem(key);
               return saved !== null && saved !== "end";
             },
-            `thread-place:${place}`,
+            placeKey(threadPlace),
             { timeout: 4000 },
           );
           const before = await topOfNamedNote(page);
 
           await page.reload();
           await page.locator(`#${namedNoteId}`).waitFor({ timeout: 10_000 });
-          await page.waitForTimeout(settled / 2);
+          await nextPaint(page);
           const after = await topOfNamedNote(page);
           expect(Math.abs(after - before)).toBeLessThanOrEqual(1);
 
           await page.locator("button", { hasText: "Ask" }).click();
-          await page.waitForTimeout(settled / 2);
+          await waitAtEnd(page);
           expect(await fromEnd(page)).toBeLessThanOrEqual(2);
         },
         slow,
