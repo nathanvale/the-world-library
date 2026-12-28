@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   useQueryClient,
   useSuspenseQueries,
@@ -16,6 +16,7 @@ import {
 } from "./chat-thread";
 import { serverRead } from "./server-read";
 import type { OpenChat } from "./server-state";
+import type { SendResult } from "./unsent-message";
 
 type StreamedChat = OpenChat["chat"];
 
@@ -48,14 +49,15 @@ function newId(prefix: string): string {
   return `${prefix}-${String(nextId)}`;
 }
 
-type ChatRead = {
+export type ChatRead = {
   readonly chats: readonly Chat[];
   readonly active: Chat;
+  readonly chat: string;
   readonly enrichment: OpenChat["enrichment"];
   readonly startNew: () => void;
   readonly busy: boolean;
   readonly working: boolean;
-  readonly search: (text: string) => Promise<boolean>;
+  readonly search: (text: string) => Promise<SendResult>;
 };
 
 type ChatNote = Pick<Chat, "sending" | "failure">;
@@ -147,17 +149,121 @@ function useUnsentChats() {
     setShownId(fresh.id);
   }
 
+  function startedAs(session: string): string | undefined {
+    return unsent.find((chat) => chat.session === session)?.id;
+  }
+
   return {
     waiting: unsent.filter((chat) => chat.session === null),
     shown,
+    startedAs,
     change,
     startNew,
   };
 }
 
-export function useChatRead(place: string | null): ChatRead {
+type UnsentChats = ReturnType<typeof useUnsentChats>;
+
+function useChatSearch(
+  active: Chat,
+  unsent: UnsentChats,
+  note: (session: string, next: ChatNote) => void,
+) {
   const client = useQueryClient();
   const [busy, setBusy] = useState(false);
+  const inFlight = useRef(false);
+
+  function markSending(
+    chatId: string,
+    session: string | null,
+    sending: NonNullable<Chat["sending"]>,
+    title: string,
+  ): void {
+    if (session === null) {
+      unsent.change(chatId, (entry) => ({
+        ...entry,
+        sending,
+        failure: null,
+        title,
+      }));
+    } else {
+      note(session, { sending, failure: null });
+    }
+  }
+
+  function markFailed(
+    chatId: string,
+    session: string | null,
+    error: unknown,
+  ): void {
+    const failure = {
+      kind: "problem" as const,
+      id: newId("msg"),
+      text: readerFailure(String(error)),
+    };
+    if (session === null) {
+      unsent.change(chatId, (entry) => ({
+        ...entry,
+        sending: null,
+        failure,
+        title: "New chat",
+      }));
+    } else {
+      note(session, { sending: null, failure });
+    }
+  }
+
+  async function ensureSession(
+    chatId: string,
+    current: string | null,
+    sending: NonNullable<Chat["sending"]>,
+    title: string,
+  ): Promise<string> {
+    if (current !== null) return current;
+    const started = await startChat();
+    serverRead.started(client, started, title);
+    note(started, { sending, failure: null });
+    unsent.change(chatId, (entry) => ({
+      ...entry,
+      ...quiet,
+      session: started,
+    }));
+    return started;
+  }
+
+  async function search(text: string): Promise<SendResult> {
+    if (busy || inFlight.current) return "busy";
+    const query = text.trim();
+    if (query.length === 0) return "failed";
+    const chatId = active.id;
+    const title = query.slice(0, 60);
+    const sending = {
+      id: newId("msg"),
+      text: query,
+      after: readerMessageCount(active.messages),
+    };
+    inFlight.current = true;
+    setBusy(true);
+    let session = active.session;
+    markSending(chatId, session, sending, title);
+    try {
+      session = await ensureSession(chatId, session, sending, title);
+      await sendToChat({ data: { session, text: query } });
+      serverRead.sent(client, session);
+      return "sent";
+    } catch (error) {
+      markFailed(chatId, session, error);
+      return "failed";
+    } finally {
+      inFlight.current = false;
+      setBusy(false);
+    }
+  }
+
+  return { busy, search };
+}
+
+export function useChatRead(place: string | null): ChatRead {
   const [notes, setNotes] = useState<Readonly<Record<string, ChatNote>>>({});
   const unsent = useUnsentChats();
   const { data: saved } = useSuspenseQuery(serverRead.chats);
@@ -186,6 +292,11 @@ export function useChatRead(place: string | null): ChatRead {
     ),
   ];
 
+  const chat =
+    activeSession === null
+      ? unsent.shown.id
+      : (unsent.startedAs(activeSession) ?? activeSession);
+
   useLastChat(active);
   useFollowChat(activeSession);
 
@@ -193,67 +304,12 @@ export function useChatRead(place: string | null): ChatRead {
     setNotes((all) => ({ ...all, [session]: next }));
   }
 
-  async function search(text: string): Promise<boolean> {
-    const query = text.trim();
-    if (query.length === 0 || busy) return true;
-    const chatId = active.id;
-    const sending = {
-      id: newId("msg"),
-      text: query,
-      after: readerMessageCount(active.messages),
-    };
-    setBusy(true);
-    let session = active.session;
-    if (session === null) {
-      unsent.change(chatId, (chat) => ({
-        ...chat,
-        sending,
-        failure: null,
-        title: query.slice(0, 60),
-      }));
-    } else {
-      note(session, { sending, failure: null });
-    }
-    try {
-      if (session === null) {
-        const started = await startChat();
-        session = started;
-        serverRead.started(client, started, query.slice(0, 60));
-        note(started, { sending, failure: null });
-        unsent.change(chatId, (chat) => ({
-          ...chat,
-          ...quiet,
-          session: started,
-        }));
-      }
-      await sendToChat({ data: { session, text: query } });
-      serverRead.sent(client, session);
-      return true;
-    } catch (error) {
-      const failure = {
-        kind: "problem" as const,
-        id: newId("msg"),
-        text: readerFailure(String(error)),
-      };
-      if (session === null) {
-        unsent.change(chatId, (chat) => ({
-          ...chat,
-          sending: null,
-          failure,
-          title: "New chat",
-        }));
-      } else {
-        note(session, { sending: null, failure });
-      }
-      return false;
-    } finally {
-      setBusy(false);
-    }
-  }
+  const { busy, search } = useChatSearch(active, unsent, note);
 
   return {
     chats,
     active: { ...active, messages: threadMessages(active) },
+    chat,
     enrichment: open?.enrichment ?? [],
     startNew: unsent.startNew,
     busy,
