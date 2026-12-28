@@ -192,6 +192,15 @@ describe("unsent messages", () => {
     expect(harness.attempts, rerun).toEqual([
       { chat: "gardens", text: "a winter story by the sea", outcome: "sent" },
     ]);
+
+    const store = createUnsentMessages("gardens");
+    const asked = store.takeAsked("a short history of tea");
+    expect(asked, rerun).not.toBeNull();
+    if (asked !== null) store.ended(asked, "busy");
+    expect(store.read(), rerun).toBe("");
+    store.opened("rivers");
+    store.opened("gardens");
+    expect(store.read(), rerun).toBe("");
   });
 
   test("emptying a failed message detaches it from its old chat", () => {

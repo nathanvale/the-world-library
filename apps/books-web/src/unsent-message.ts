@@ -18,6 +18,7 @@ type BoxDraft = {
 export type UnsentMessage = {
   readonly text: string;
   readonly origin: UnsentOrigin;
+  readonly source: "written" | "asked";
   readonly wasFailed: boolean;
 };
 
@@ -88,6 +89,7 @@ export function createUnsentMessages(firstChat: string): UnsentMessages {
     return {
       text: leaving.text,
       origin,
+      source: "written",
       wasFailed: leaving.failed !== null,
     };
   }
@@ -97,6 +99,7 @@ export function createUnsentMessages(firstChat: string): UnsentMessages {
     return {
       text,
       origin: { chat, turn: (turns += 1) },
+      source: "asked",
       wasFailed: false,
     };
   }
@@ -111,6 +114,7 @@ export function createUnsentMessages(firstChat: string): UnsentMessages {
         comeBack();
         return;
       case "busy":
+        if (message.source === "asked") return;
         if (chat === message.origin.chat && isEmpty(box.text)) {
           show({
             text: message.text,

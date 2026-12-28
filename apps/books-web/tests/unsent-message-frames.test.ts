@@ -357,7 +357,7 @@ describeFrames((run) => {
   );
 
   test(
-    "a tapped idea that fails returns to its own chat and does nothing while busy",
+    "a tapped idea that fails returns to its own chat",
     async () => {
       await load(run.page, "/");
       const skip = run.page.locator("button", { hasText: "Skip" });
