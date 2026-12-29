@@ -1,5 +1,4 @@
 import {
-  type FormEvent,
   type ReactNode,
   useCallback,
   useEffect,
@@ -17,6 +16,7 @@ import type { BookCard } from "../book-card";
 import { BookView, bookTitleId } from "../book-card-view";
 import { WithEnrichment } from "../book-enrichment-view";
 import { useChatRead } from "../chat-read";
+import type { ChatState } from "../chat-state";
 import type { Chat } from "../chat-thread";
 import { ChatTitleView, chatTitleId, useTextSize } from "../chat-title-view";
 import { ChatThreadView } from "../chat-thread-view";
@@ -31,13 +31,13 @@ import { type ReaderPageState, useReaderPage } from "../reader-page";
 import { serverRead } from "../server-read";
 import {
   focusById,
-  focusSend,
   useAnnouncement,
   useBookView,
   useDrawer,
   useEscape,
   useNarrow,
 } from "../reader-focus";
+import { messageBoxId, useUnsentMessage } from "../use-unsent-message";
 
 import { startFilter } from "../book-filter";
 import {
@@ -142,9 +142,9 @@ function useNewChatAddress(place: string | null, session: string | null) {
   }, [place, session]);
 }
 
-function useOpenChat() {
+function useOpenChat(chatState: ChatState) {
   const { session: place = null } = useParams({ strict: false });
-  const read = useChatRead(place);
+  const read = useChatRead(place, chatState);
   useNewChatAddress(place, read.active.session);
   const [enrichment] = useState(() => new Map(read.enrichment));
   return { ...read, enrichment };
@@ -161,17 +161,17 @@ function useSteadyOpen(open: (book: BookCard) => void) {
 }
 
 function BooksChat() {
-  const { chats, active, startNew, busy, working, search, enrichment } =
-    useOpenChat();
+  const { chatState } = Route.useRouteContext();
+  const openChat = useOpenChat(chatState);
+  const { chats, active, startNew, busy, working, enrichment } = openChat;
   const navigate = useNavigate();
-  const [draft, setDraft] = useState("");
+  const messageBox = useUnsentMessage(openChat, chatState.messages);
   const [textSize, chooseSize] = useTextSize();
   const narrow = useNarrow();
   const drawer = useDrawer(narrow);
   const opened = useBookView<BookCard>(narrow, bookTitleId, chatTitleId);
   const filtering = useBookFilter(active.messages);
   const announcement = useAnnouncement(active, working, filtering.spoken);
-  const empty = active.messages.length === 0;
   const reader = useReaderPage();
   const [cardOpen, setCardOpen] = useState(false);
 
@@ -210,22 +210,6 @@ function BooksChat() {
     opened.show(book, drawer.hide);
   }
   const openBook = useSteadyOpen(openBookFrom);
-
-  async function retry(text: string) {
-    const sent = await search(text);
-    if (!sent) setDraft((now) => (now.length === 0 ? text : now));
-  }
-
-  function send(event: FormEvent) {
-    event.preventDefault();
-    const text = draft;
-    setDraft("");
-    focusSend(empty, () => void retry(text), messageBoxId);
-  }
-
-  function ask(text: string) {
-    focusSend(empty, () => void retry(text), chatTitleId);
-  }
 
   return (
     <WithEnrichment enrichment={enrichment}>
@@ -267,10 +251,10 @@ function BooksChat() {
           <ChatThreadView
             chat={active}
             busy={busy}
-            draft={draft}
-            onDraft={setDraft}
-            onSend={send}
-            onAsk={ask}
+            draft={messageBox.draft}
+            onDraft={messageBox.onDraft}
+            onSend={messageBox.onSend}
+            onAsk={messageBox.onAsk}
             onOpen={openBook}
             filtering={filtering}
             onFilter={filtering.press}
@@ -293,5 +277,3 @@ function BooksChat() {
     </WithEnrichment>
   );
 }
-
-const messageBoxId = "message-box";

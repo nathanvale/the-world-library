@@ -123,8 +123,12 @@ The agent a Reader talks to in a Chat: it searches the catalogue and suggests bo
 _Avoid_: Bot, assistant
 
 **Chat**:
-One exchange between a Reader and the Librarian, kept as a transcript, with its own address. It belongs to one Reader, and a new Chat exists only in the Reader's browser until its first message creates it. See also **Agent Session**, **Reader Card**.
+One exchange between a Reader and the Librarian, kept as a transcript, with its own address. It belongs to one Reader, and a new Chat exists only in the Reader's browser until its first message creates it. See also **Agent Session**, **Reader Card**, **Unsent Message**.
 _Avoid_: Conversation
+
+**Unsent Message**:
+A Reader's message that did not send and waits in the browser for its own Chat, returning to an empty message box oldest first until it is sent or cleared. Part of a **Chat**.
+_Avoid_: Draft queue, retry buffer, failed draft
 
 **Agent Session**:
 The Librarian's run that keeps one Chat's transcript; its id is the Chat's address. Part of a **Chat**. See also **Librarian**.

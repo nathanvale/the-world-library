@@ -1,6 +1,7 @@
 import { QueryClient } from "@tanstack/react-query";
 import { type ParsedLocation, createRouter } from "@tanstack/react-router";
 import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query";
+import { createChatState } from "./chat-state";
 import { routeTree } from "./routeTree.gen";
 
 const workPath = /^\/works\//;
@@ -30,10 +31,11 @@ function workPageScroll(at: {
 
 export function getRouter() {
   const queryClient = new QueryClient();
+  const chatState = createChatState();
   const router = createRouter({
     routeTree,
     scrollRestoration: workPageScroll,
-    context: { queryClient },
+    context: { queryClient, chatState },
     defaultViewTransition: historyMorph(),
     defaultPreload: "intent",
     defaultPreloadStaleTime: 0,
