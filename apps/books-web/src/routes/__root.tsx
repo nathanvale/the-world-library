@@ -6,12 +6,14 @@ import {
   createRootRouteWithContext,
 } from "@tanstack/react-router";
 import type { QueryClient } from "@tanstack/react-query";
+import type { ChatState } from "../chat-state";
 import { readTextSize } from "../reader-server";
 import { useOpenPage } from "../open-page";
 import "../styles.css";
 
 export const Route = createRootRouteWithContext<{
   readonly queryClient: QueryClient;
+  readonly chatState: ChatState;
 }>()({
   loader: () => readTextSize(),
   staleTime: Number.POSITIVE_INFINITY,
