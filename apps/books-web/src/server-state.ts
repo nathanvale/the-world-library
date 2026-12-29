@@ -1,6 +1,6 @@
 import { type QueryClient, queryOptions } from "@tanstack/react-query";
 import type { readBook, readOpenChat } from "./book-server";
-import type { ChatMessage } from "./chat-thread";
+import { type ChatMessage, readerMessageCount } from "./chat-thread";
 import type { ReaderPage } from "./reader-state.server";
 
 export type OpenChat = NonNullable<Awaited<ReturnType<typeof readOpenChat>>>;
@@ -106,9 +106,9 @@ export function serverState(reads: ServerReads) {
       );
       if (open != null) listed(client, session, titleOf(open.chat.messages));
     },
-    sent: (client: QueryClient, session: string) => {
+    sent: (client: QueryClient, session: string, after: number) => {
       client.setQueryData(chat(session).queryKey, (known) =>
-        known == null
+        known == null || readerMessageCount(known.chat.messages) > after
           ? known
           : { ...known, chat: { ...known.chat, state: "working" as const } },
       );

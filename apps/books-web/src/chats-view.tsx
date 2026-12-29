@@ -123,7 +123,7 @@ export function ChatsView(props: ChatsProps) {
             <li key={chat.id}>
               <button
                 type="button"
-                aria-current={chat.id === props.activeId ? "page" : undefined}
+                aria-current={chat.id === props.activeId ? "true" : undefined}
                 className="side-row"
                 onClick={() => props.onChoose(chat)}
               >

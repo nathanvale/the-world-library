@@ -12,6 +12,7 @@ import { testFolder } from "./test-folder";
 export const chatWithBooks = "11111111-1111-4111-8111-111111111111";
 const otherChat = "22222222-2222-4222-8222-222222222222";
 export const chatWithManyBooks = "33333333-3333-4333-8333-333333333333";
+export const plainLongChat = "44444444-4444-4444-8444-444444444444";
 
 type Listed = {
   readonly md5: string;
@@ -71,6 +72,23 @@ export const firstBook = books[0]?.md5 ?? "";
 
 function line(value: unknown): string {
   return JSON.stringify(value);
+}
+
+function plainTranscript(asked: string, said: readonly string[]): string {
+  return [
+    line({
+      type: "user",
+      uuid: "asked",
+      message: { role: "user", content: `Reader: ${asked}` },
+    }),
+    ...said.map((text, index) =>
+      line({
+        type: "assistant",
+        uuid: `said-${String(index)}`,
+        message: { content: [{ type: "text", text }] },
+      }),
+    ),
+  ].join("\n");
 }
 
 function transcript(
@@ -262,6 +280,16 @@ function writeState(folder: string) {
     join(chats, `${otherChat}.jsonl`),
     transcript("Books about rivers", ["Here are some."]),
   );
+  const plainNotes = Array.from({ length: 18 }, (_, index) =>
+    `Plain reading note number ${String(index + 1)} for a quiet winter afternoon by the window. `.repeat(
+      5,
+    ),
+  );
+  const plainLong = join(chats, `${plainLongChat}.jsonl`);
+  write(
+    plainLong,
+    plainTranscript("Tell me about quiet winter reading", plainNotes),
+  );
   const household = join(folder, "household.json");
   write(
     household,
@@ -291,6 +319,7 @@ function writeState(folder: string) {
     transcripts: chats,
     envFile: join(folder, "librarian.env"),
     withBooks,
+    plainLong,
     enrichManyBooks: () => {
       for (const [index, book] of manyRecords.entries()) {
         if (index >= firstShownBooks) {
@@ -329,6 +358,7 @@ export async function startWorld() {
     transcripts,
     envFile,
     withBooks,
+    plainLong,
     enrichManyBooks,
   } = writeState(folder);
   const catalogue = startEngine();
@@ -364,23 +394,25 @@ export async function startWorld() {
       return app.fetch(request);
     },
   });
+  const appendReply = (file: string, text: string) => {
+    const before = readFileSync(file, "utf8");
+    appendFileSync(
+      file,
+      `\n${line({
+        type: "assistant",
+        uuid: `later-${String(Date.now())}`,
+        message: { content: [{ type: "text", text }] },
+      })}`,
+    );
+    return () => {
+      writeFileSync(file, before);
+    };
+  };
   return {
     base: server.url.origin,
     enrichManyBooks,
-    librarianSays: (text: string) => {
-      const before = readFileSync(withBooks, "utf8");
-      appendFileSync(
-        withBooks,
-        `\n${line({
-          type: "assistant",
-          uuid: `later-${String(Date.now())}`,
-          message: { content: [{ type: "text", text }] },
-        })}`,
-      );
-      return () => {
-        writeFileSync(withBooks, before);
-      };
-    },
+    librarianSays: (text: string) => appendReply(withBooks, text),
+    librarianSaysPlain: (text: string) => appendReply(plainLong, text),
     stop: () => {
       void server.stop(true);
     },

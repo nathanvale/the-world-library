@@ -446,6 +446,7 @@ export function ChatThreadView(props: ThreadProps) {
       <section
         aria-label="Chat"
         className="thread"
+        tabIndex={0}
         data-settling={settlingOnServer()}
         ref={follow.box}
         onScroll={follow.onScroll}

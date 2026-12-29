@@ -165,7 +165,7 @@ function useChatSearch(active: Chat, state: ChatState) {
         title,
       });
       await sendToChat({ data: { session, text: query } });
-      serverRead.sent(client, session);
+      serverRead.sent(client, session, sending.after);
       return "sent";
     } catch (error) {
       state.markFailed({ chatId, session, error });

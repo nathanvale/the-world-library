@@ -203,16 +203,80 @@ describe("server state in memory", () => {
     expect(client.getQueryData(state.chat(other).queryKey)).toBeUndefined();
   });
 
-  test("a sent message marks the chat in memory as working", async () => {
+  test("a sent message marks the chat in memory as working before the message shows", async () => {
     const { client, state } = world();
     await client.query(state.chat(session));
-    state.sent(client, session);
-    state.sent(client, other);
+    state.sent(client, session, 1);
+    state.sent(client, other, 0);
     expect(await client.query(state.chat(session))).toEqual({
       ...openChat("I found four."),
       chat: { ...openChat("I found four.").chat, state: "working" },
     });
     expect(client.getQueryData(state.chat(other).queryKey)).toBeUndefined();
+  });
+
+  test("a send that resolves while the reply runs keeps the streamed working state", async () => {
+    const { client, state } = world();
+    await client.query(state.chat(session));
+    const running = {
+      state: "working" as const,
+      waitingFor: null,
+      step: "Searching",
+      messages: [
+        ...openChat("I found four.").chat.messages,
+        { kind: "asked" as const, id: "asked-2", text: "More about owls" },
+      ],
+    };
+    state.streamed(client, session, running);
+    state.sent(client, session, 1);
+    expect((await client.query(state.chat(session)))?.chat).toEqual(running);
+  });
+
+  test("a send that resolves after the reply ended leaves the chat idle", async () => {
+    const { client, state } = world();
+    await client.query(state.chat(session));
+    const finished = {
+      state: "idle" as const,
+      waitingFor: null,
+      step: null,
+      messages: [
+        ...openChat("I found four.").chat.messages,
+        { kind: "asked" as const, id: "asked-2", text: "More about owls" },
+        { kind: "said" as const, id: "said-2", text: "Here are two on owls." },
+      ],
+    };
+    state.streamed(client, session, finished);
+    state.sent(client, session, 1);
+    expect((await client.query(state.chat(session)))?.chat).toEqual(finished);
+  });
+
+  test("sent only marks working when the sent message has not arrived across every initial count, state and arrival offset", async () => {
+    const states = ["starting", "working", "idle"] as const;
+    for (const after of [0, 1, 2, 5]) {
+      for (const current of states) {
+        for (const arrived of [0, 1, 2]) {
+          const { client, state } = world();
+          state.started(client, session, "Topic");
+          const messages = Array.from(
+            { length: after + arrived },
+            (_, index) => ({
+              kind: "asked" as const,
+              id: `asked-${String(index)}`,
+              text: `Question ${String(index)}`,
+            }),
+          );
+          state.streamed(client, session, {
+            state: current,
+            waitingFor: null,
+            step: null,
+            messages,
+          });
+          state.sent(client, session, after);
+          const got = await client.query(state.chat(session));
+          expect(got?.chat.state).toBe(arrived === 0 ? "working" : current);
+        }
+      }
+    }
   });
 
   test("a saved reader card page is answered from memory", async () => {
